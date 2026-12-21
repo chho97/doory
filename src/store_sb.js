@@ -195,9 +195,9 @@ export async function searchRooms(q) {
 // ───────── Day 11: 숏폼 피드 · 좋아요 · 댓글 · 스토리 · 그룹 · 차단 · 열쇠코인 상점 ─────────
 export const mediaUrl = (path) => (path ? sbc().storage.from('media').getPublicUrl(path).data.publicUrl : null);
 export async function uploadMedia(file, kind, onProgress) {
-  const ext = kind === 'doodle' ? 'png' : kind === 'video' ? ((file.type.split('/')[1] || 'mp4').replace('quicktime', 'mov')) : 'jpg';
+  const ext = kind === 'voice' ? ((file.type.split('/')[1] || 'webm').split(';')[0].replace('mpeg', 'mp3')) : kind === 'doodle' ? 'png' : kind === 'video' ? ((file.type.split('/')[1] || 'mp4').replace('quicktime', 'mov')) : 'jpg';
   const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const type = file.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg');
+  const type = (file.type || (kind === 'video' ? 'video/mp4' : kind === 'voice' ? 'audio/webm' : 'image/jpeg')).split(';')[0];
   if (onProgress && typeof XMLHttpRequest !== 'undefined') {
     const { data } = await sbc().auth.getSession(); const tok = data.session && data.session.access_token;
     await new Promise((res, rej) => { const x = new XMLHttpRequest(); x.open('POST', `${cfg.supabaseUrl}/storage/v1/object/media/${path}`); x.setRequestHeader('Authorization', 'Bearer ' + tok); x.setRequestHeader('apikey', cfg.supabaseKey); x.setRequestHeader('Content-Type', type); x.setRequestHeader('x-upsert', 'false');
@@ -288,3 +288,14 @@ export async function visitStats(roomId, days = 14) {
 export async function claimInvite(inviter) { if (!inviter || inviter === uid) return false; const r = await sbc().from('invites').insert({ invitee: uid, inviter }); if (r.error) { if (r.error.code === '23505') return false; throw r.error; } return true; }
 export async function inviteCount() { const r = await sbc().from('invites').select('invitee', { count: 'exact', head: true }).eq('inviter', uid); if (r.error) throw r.error; return r.count || 0; }
 export async function replyNote(id, text) { must(await sbc().from('notes').update({ reply: String(text || '').slice(0, 60) }).eq('id', id).eq('room', uid)); }
+export async function myReplies() {
+  if (!uid) return [];
+  const rows = must(await sbc().from('notes').select('id,room,body,reply,replied_at').eq('author', uid).neq('reply', '').order('replied_at', { ascending: false }).limit(20));
+  const rooms = rows.length ? must(await sbc().from('rooms').select('user_id,name').in('user_id', [...new Set(rows.map((r) => r.room))])) : [];
+  const nm = Object.fromEntries(rooms.map((r) => [r.user_id, r.name]));
+  return rows.map((r) => ({ room: r.room, name: nm[r.room] || '이웃', body: r.body, reply: r.reply, at: Date.parse(r.replied_at) }));
+}
+export function watchMyReplies(cb) {
+  const ch = sbc().channel('my-replies').on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notes', filter: `author=eq.${uid}` }, (p) => { if (p.new.reply && p.new.reply !== (p.old && p.old.reply)) cb({ room: p.new.room, reply: p.new.reply, body: p.new.body }); }).subscribe();
+  return () => sbc().removeChannel(ch);
+}
