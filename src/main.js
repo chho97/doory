@@ -36,6 +36,14 @@ const SAMPLES = [
     items: [it('desk', -2.2, -4.0), it('desk', 1.6, -4.0), it('chair', -2.2, -2.6, Math.PI), it('shelf', 4.1, -4.35), it('beanbag', 2.6, 2.2, -0.5), it('plant', -4.2, -1.6), it('bed', -3.3, 2.6), it('lamp', 4.3, 0.2)],
     notes: [] },
 ];
+const PRESETS = {
+  cafe: { name: '카페', wall: 'mint', floor: 'walnut', items: [it('sofa', -3.6, 0.8, Math.PI / 2), it('rug', 0.2, 0.8), it('turntable', 4.0, 1.8), it('plant', -4.3, -3.0), it('plant', 4.3, -2.4), it('lamp', -4.2, 3.4), it('easel', -1.4, -4.1), it('shelf', 4.1, -4.35), it('cat', 1.4, 2.0, -0.6)] },
+  gamer: { name: '게이머', wall: 'lav', floor: 'wood', items: [it('desk', -2.2, -4.0), it('chair', -2.5, -2.6, Math.PI, 0xff6b9a), it('tv', 2.2, -4.1, 0), it('beanbag', 2.2, -1.6, Math.PI, 0xc7a0ff), it('bed', -3.3, 2.6, 0, 0xc7a0ff), it('lamp', 4.3, 1.0), it('shelf', 4.1, -4.35), it('rug', 1.2, 0.6, 0, 0xc7a0ff)] },
+  camp: { name: '캠핑', wall: 'mint', floor: 'walnut', items: [it('beanbag', 0.6, 1.2, 0.4, 0x7cc576), it('guitar', -1.2, 2.0, 0.8), it('plant', -4.3, -3.0), it('plant', -4.3, 3.6), it('plant', 4.3, -2.4), it('fishbowl', -1.6, -4.1), it('lamp', 4.3, 1.6), it('rug', 0.4, 0.8, 0, 0xe9a35b), it('bed', -3.3, 0.2, 0, 0x7cc576)] },
+  winter: { name: '겨울밤', wall: 'sky', floor: 'wood', items: [it('xtree', 3.6, 2.8), it('snowman', 1.4, 3.6, 0.3), it('gift', 2.4, 1.4, 0.4), it('sofa', -3.6, 0.8, Math.PI / 2, 0x8ec5ff), it('rug', 0.4, 0.8, 0, 0xff6b6b), it('lamp', -4.2, 3.4), it('bed', -3.3, -2.4, 0), it('shelf', 4.1, -4.35)] },
+};
+const COLORABLE = ['bed', 'chair', 'rug', 'sofa', 'beanbag', 'cat', 'gift'];
+const ITEM_COLORS = [0xff8fab, 0xffb3c6, 0x8ec5ff, 0x7ec8e3, 0x7cc576, 0xffd166, 0xc7a0ff, 0xe9a35b, 0x5a4d6b, 0xffffff];
 const NOTE_COLORS = ['#fff7a8', '#ffd1dc', '#c9f2dd', '#e3d9ff'];
 
 // =============== state ===============
@@ -51,7 +59,8 @@ store.setErrorHandler((e) => { if (e && e.code === 'quota_exceeded') toast('저�
 // =============== renderer ===============
 const stage = document.getElementById('stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const SMALL = Math.min(screen.width, screen.height) < 600;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, SMALL ? 1.75 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -82,7 +91,7 @@ const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 // =============== lights ===============
 const hemi = new THREE.HemisphereLight(0xeaf4ff, 0xc9a27a, 1.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff3e0, 2.1);
-sun.position.set(8, 16, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.position.set(8, 16, 10); sun.castShadow = true; sun.shadow.mapSize.set(SMALL ? 1024 : 2048, SMALL ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 50 });
 sun.shadow.bias = -0.0004; sun.shadow.radius = 4; scene.add(sun);
 
@@ -392,7 +401,7 @@ fileIn.addEventListener('change', () => {
 
 // =============== UI ===============
 const $ = (id) => document.getElementById(id);
-let decoTab = 'items';
+let decoTab = 'items', armedPreset = null;
 function setCounter(c) { $('counterT').textContent = `TODAY ${c.today}`; $('counterA').textContent = `TOTAL ${c.total.toLocaleString()}`; }
 async function refreshCounts() {
   const r = room(); if (!r) return;
@@ -404,7 +413,7 @@ function renderUI() {
   const r = room();
   document.body.dataset.view = view;
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-current', b.dataset.go === view || (b.dataset.go === 'me' && view === 'decorate') ? 'page' : 'false');
-  const card = $('card');
+  const card = $('card'); const oldDrawer = card.querySelector('.drawer'); const keepScroll = oldDrawer ? oldDrawer.scrollLeft : 0; const keepTab = decoTab;
   if (view === 'loading') { card.innerHTML = '<div class="who"><h1>문 여는 중…</h1><p>방을 불러오고 있어요.</p></div>'; return; }
   if (view === 'onboard') return renderOnboard(card);
   if (view === 'me') {
@@ -426,17 +435,25 @@ function renderUI() {
     if ($('sEx')) $('sEx').onclick = openExplore;
   } else if (view === 'decorate') {
     const d = selected >= 0 ? state.me.items[selected] : null, cat = d && CATALOG.find((c) => c.type === d.type);
-    const tabs = [['items', '가구'], ['wall', '벽지'], ['floor', '바닥'], ['me', '나']];
+    const tabs = [['items', '가구'], ['theme', '테마'], ['wall', '벽지'], ['floor', '바닥'], ['me', '나']];
     let drawer = '';
     if (decoTab === 'items') drawer = CATALOG.map((c) => `<button class="item" data-add="${c.type}"><span class="sw sw-${c.type}"></span>${c.name}${c.tag ? `<small>${c.tag}</small>` : ''}</button>`).join('');
     else if (decoTab === 'wall') drawer = Object.entries(WALLS).map(([k, w]) => `<button class="item ${state.me.wall === k ? 'sel' : ''}" data-wall="${k}"><span class="sw" style="background:${w.l}"></span>${w.name}</button>`).join('');
+    else if (decoTab === 'theme') drawer = Object.entries(PRESETS).map(([k, p]) => `<button class="item" data-preset="${k}"><span class="sw" style="background:${WALLS[p.wall].l}"></span>${p.name}<small>방 통째로</small></button>`).join('');
     else if (decoTab === 'floor') drawer = Object.entries(FLOORS).map(([k, f]) => `<button class="item ${state.me.floor === k ? 'sel' : ''}" data-floor="${k}"><span class="sw" style="background:${f.a}"></span>${f.name}</button>`).join('');
     else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"><span class="lab">모자</span><div class="chipPick">${Object.entries(HATS).map(([k, v]) => `<button class="${wearOf(state.me).hat === k ? 'on' : ''}" data-hat="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">안경</span><div class="chipPick">${Object.entries(GLASSES).map(([k, v]) => `<button class="${wearOf(state.me).glasses === k ? 'on' : ''}" data-glasses="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">오늘의 기분</span><div class="chipPick">${['', ...MOODS].map((m) => `<button class="${(state.me.mood || '') === m ? 'on' : ''}" data-mood="${esc(m)}">${m ? esc(m) : '없음'}</button>`).join('')}</div><span class="lab">내 방 BGM</span><div class="chipPick">${Object.entries(bgm.BGMS).map(([k, v]) => `<button class="${(state.me.bgm || 'lofi') === k ? 'on' : ''}" data-bgm="${k}">${esc(v.name)}</button>`).join('')}</div></div>`;
     card.innerHTML = `<div class="deco"><div class="decoHead"><b>${d ? esc(cat ? cat.name : d.type) + ' 선택됨' : '가구를 눌러 끌어서 옮겨 보세요'}</b><div class="row">${d ? '<button class="btn" id="dRot">돌리기</button><button class="btn" id="dDel">빼기</button>' : ''}<button class="btn primary" id="dDone">완료</button></div></div>
-      <div class="seg">${tabs.map(([k, n]) => `<button data-t="${k}" class="${decoTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="drawer">${drawer}</div></div>`;
+      ${d && COLORABLE.includes(d.type) ? `<div class="colorRow"><span class="lab">색</span>${ITEM_COLORS.map((c) => `<button class="dot sm ${d.color === c ? 'sel' : ''}" data-icolor="${c}" style="background:${hex(c)}" aria-label="가구 색 고르기"></button>`).join('')}</div>` : ''}<div class="seg">${tabs.map(([k, n]) => `<button data-t="${k}" class="${decoTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="drawer">${drawer}</div></div>`;
     $('dDone').onclick = () => { save(true); go('me'); toast('방을 저장했어요'); };
+    for (const b of card.querySelectorAll('[data-icolor]')) b.onclick = () => { d.color = +b.dataset.icolor; const keep = selected; save(); rebuild(); selected = keep; renderUI(); };
+    for (const b of card.querySelectorAll('[data-preset]')) b.onclick = () => {
+      const k = b.dataset.preset, p = PRESETS[k];
+      openSheet(`'${p.name}' 테마로 바꿀까요?`, '벽지·바닥과 가구 배치가 이 테마로 통째로 바뀌어요. 미니미 옷은 그대로예요.', '<div class="actions"><button class="btn primary" id="pYes">바꾸기</button></div>');
+      $('pYes').onclick = () => { const wear = state.me.items.filter((x) => x.type === '_wear'); state.me.wall = p.wall; state.me.floor = p.floor; state.me.items = [...p.items.map((x) => ({ ...x })), ...wear]; selected = -1; sheet.classList.remove('open'); save(); rebuild(); toast(`'${p.name}' 테마로 바꿨어요`); };
+    };
     if (d) { $('dRot').onclick = () => { d.r = +(((d.r || 0) + Math.PI / 2) % (Math.PI * 2)).toFixed(4); itemMeshes[selected].rotation.y = d.r; save(); }; $('dDel').onclick = () => { state.me.items.splice(selected, 1); selected = -1; save(); rebuild(); toast('가구를 뺐어요'); }; }
     for (const b of card.querySelectorAll('.seg button')) b.onclick = () => { decoTab = b.dataset.t; renderUI(); };
+    const dr = card.querySelector('.drawer'); if (dr && keepTab === decoTab && keepScroll) dr.scrollLeft = keepScroll;
     for (const b of card.querySelectorAll('[data-add]')) b.onclick = () => { if (state.me.items.length >= 24) { toast('가구는 24개까지 놓을 수 있어요'); return; } state.me.items.push(it(b.dataset.add, +(0.5 + Math.random()).toFixed(2), +(0.5 + Math.random()).toFixed(2))); selected = state.me.items.length - 1; save(); rebuild(); toast('가운데에 놓았어요. 끌어서 옮겨 보세요'); };
     for (const b of card.querySelectorAll('[data-wall]')) b.onclick = () => { state.me.wall = b.dataset.wall; save(); applySurfaces(state.me); renderUI(); };
     for (const b of card.querySelectorAll('[data-floor]')) b.onclick = () => { state.me.floor = b.dataset.floor; save(); applySurfaces(state.me); renderUI(); };
@@ -484,7 +501,15 @@ function renderOnboard(card) {
 
 // =============== navigation ===============
 let unwatch = null;
+const GUIDE = [['🌀', '방 돌려 보기', '화면을 끌면 방이 돌아가요. 두 손가락으로 크게 볼 수도 있어요.'], ['👣', '미니미 걷기', '바닥을 톡 누르면 미니미가 그쪽으로 걸어가요.'], ['🌊', '친구 방 놀러 가기', '아래 파도타기로 다른 방에 놀러 가고, \'내 방 링크\'로 친구를 불러요.']];
+function showGuide(i = 0) {
+  if (i >= GUIDE.length) { sheet.classList.remove('open'); try { localStorage.setItem('doory.guide', '1'); } catch (e) {} return; }
+  const [ic, t, b] = GUIDE[i];
+  openSheet(`${ic} ${t}`, b, `<div class="steps" style="margin-bottom:12px">${GUIDE.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><div class="actions"><button class="btn primary" id="gNext">${i < GUIDE.length - 1 ? '다음' : '시작하기'}</button></div>`);
+  $('gNext').onclick = () => showGuide(i + 1);
+}
 function startMine() {
+  setTimeout(() => { let seen = '1'; try { seen = localStorage.getItem('doory.guide'); } catch (e) {} if (!seen && view === 'me') showGuide(0); }, 1200);
   view = 'me';
   if (!unwatch) unwatch = store.watchMyNotes((list, added) => {
     state.myNotes = list;
@@ -627,7 +652,7 @@ function openPyeongs(r) {
   const f = $('pyForm'); if (f) f.addEventListener('submit', async (e) => { e.preventDefault(); const v = $('pyIn').value.trim(); if (!v) return; try { await store.savePyeong(r.id, state.me.name, v); await loadExtras(r); openPyeongs(r); toast('일촌평을 남겼어요'); } catch (err) { toast('일촌평을 남기지 못했어요'); } });
   for (const b of sheetExtra.querySelectorAll('[data-pdel]')) b.onclick = async () => { try { await store.deletePyeong(r.id, b.dataset.pdel); await loadExtras(r); openPyeongs(r); } catch (err) { toast('지우지 못했어요'); } };
 }
-let exTab = 'friends';
+let exTab = 'friends', exQuery = '', exFound = [];
 async function openExplore() {
   openSheet('둘러보기', '놀러 갈 방을 골라 보세요.', '<p class="muted">방을 불러오는 중…</p>');
   await loadOthers(); let hot = {}; try { hot = await store.todayHot(); } catch (e) {}
@@ -635,8 +660,11 @@ async function openExplore() {
   const lists = { friends: real.filter((r) => isFriend(r.id)), hot: [...real].filter((r) => hot[r.id]).sort((a, b) => (hot[b.id] || 0) - (hot[a.id] || 0)), fresh: [...real].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) };
   const draw = () => {
     const L = lists[exTab]; const tabs = [['friends', `일촌 ${lists.friends.length}`], ['hot', '오늘 인기'], ['fresh', '새로 온 방']];
-    sheetExtra.innerHTML = `<div class="seg">${tabs.map(([k, n]) => `<button data-ex="${k}" class="${exTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>` + (L.length ? `<div class="exGrid">${L.slice(0, 30).map((r) => `<button class="exCard" data-go="${esc(r.id)}"><span class="exSw" style="background:${(WALLS[r.wall] || WALLS.sky).l}"><i style="background:${hex(r.shirt || 0xff8fab)}"></i></span><b>${esc(r.name)}의 방</b><small>${esc(r.mood || r.bio || '')}</small>${hot[r.id] ? `<em>오늘 ${hot[r.id]}명</em>` : ''}</button>`).join('')}</div>` : `<p class="muted">${exTab === 'friends' ? '아직 일촌이 없어요.' : exTab === 'hot' ? '오늘은 아직 놀러 간 사람이 없어요.' : '아직 다른 방이 없어요.'}</p>`);
+    const q = exQuery.trim(); const LL = q ? exFound : L;
+    sheetExtra.innerHTML = `<form class="searchRow" id="exSearch"><label class="sr" for="exQ">방 주인 이름으로 찾기</label><input id="exQ" maxlength="10" placeholder="이름으로 방 찾기" value="${esc(exQuery)}" autocomplete="off"><button class="btn" type="submit">찾기</button></form>` + (q ? `<p class="muted">'${esc(q)}' 찾은 방 ${exFound.length}개 · <button class="linkBtn" id="exClear">지우기</button></p>` : `<div class="seg">${tabs.map(([k, n]) => `<button data-ex="${k}" class="${exTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`) + (LL.length ? `<div class="exGrid">${LL.slice(0, 30).map((r) => `<button class="exCard" data-go="${esc(r.id)}"><span class="exSw" style="background:${(WALLS[r.wall] || WALLS.sky).l}"><i style="background:${hex(r.shirt || 0xff8fab)}"></i></span><b>${esc(r.name)}의 방</b><small>${esc(r.mood || r.bio || '')}</small>${hot[r.id] ? `<em>오늘 ${hot[r.id]}명</em>` : ''}</button>`).join('')}</div>` : `<p class="muted">${q ? '그 이름의 방이 없어요.' : exTab === 'friends' ? '아직 일촌이 없어요.' : exTab === 'hot' ? '오늘은 아직 놀러 간 사람이 없어요.' : '아직 다른 방이 없어요.'}</p>`);
     for (const b of sheetExtra.querySelectorAll('[data-ex]')) b.onclick = () => { exTab = b.dataset.ex; draw(); };
+    $('exSearch').addEventListener('submit', async (e) => { e.preventDefault(); exQuery = $('exQ').value; if (!exQuery.trim()) { draw(); return; } try { exFound = (await store.searchRooms(exQuery)).filter((r) => r.name && !/^테스트/.test(r.name)); } catch (err) { exFound = []; } draw(); });
+    if ($('exClear')) $('exClear').onclick = () => { exQuery = ''; exFound = []; draw(); };
     for (const b of sheetExtra.querySelectorAll('[data-go]')) b.onclick = () => { sheet.classList.remove('open'); enterRoomById(b.dataset.go); };
   };
   draw();

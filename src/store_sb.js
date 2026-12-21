@@ -185,3 +185,7 @@ export async function listVisitors(roomId) {
   return rows.filter((r) => by[r.visitor]).map((r) => ({ id: r.visitor, day: r.day, name: by[r.visitor].name, shirt: by[r.visitor].shirt }));
 }
 export async function deleteMyRoom() { must(await sbc().from('rooms').delete().eq('user_id', uid)); }
+export async function searchRooms(q) {
+  const t = String(q || '').trim().slice(0, 10).replace(/[%_\\,()]/g, ''); if (!t) return [];
+  return must(await withTimeout(sbc().from('rooms').select('*').ilike('name', `%${t}%`).neq('user_id', uid).limit(20))).map(toRoom);
+}
