@@ -64,6 +64,7 @@ export async function myHeartActivity() {
   return hs.map((h) => { const n = byId.get(h.note_id); return { at: Date.parse(h.created_at), mine: n.room !== uid, body: n.body, room: n.room }; });
 }
 export async function care(roomId, who, kind) { if (!roomId || roomId === uid || roomId.startsWith('sample:')) return false; const r = await sbc().from('cares').insert({ room: roomId, author: uid, who: String(who).slice(0, 12), kind }); if (r.error) { if (r.error.code === '23505') return false; throw r.error; } return true; }
+export async function waterWeek(rid) { if (!rid || rid.startsWith('sample:')) return 0; return must(await sbc().rpc('doory_water_week', { rid })) || 0; }
 export async function myCares() { return must(await sbc().from('cares').select('who,kind,author,created_at').eq('room', uid).order('created_at', { ascending: false }).limit(20)).map((c) => ({ who: c.who, kind: c.kind, by: c.author, at: Date.parse(c.created_at) })); }
 export function watchCares(cb) { const ch = sbc().channel('my-cares').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'cares', filter: `room=eq.${uid}` }, (p) => cb({ who: p.new.who, kind: p.new.kind, by: p.new.author })).subscribe(); return () => sbc().removeChannel(ch); }
 export function watchNoteHearts(cb) {

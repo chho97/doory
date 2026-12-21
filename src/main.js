@@ -435,7 +435,7 @@ function rebuild() {
   });
   owner = minimi(r.shirt, r.hair, wearOf(r), r.mood); owner.position.set(0.3, 0, 1.0); owner.rotation.y = 0.35; roomGroup.add(owner); walk = null;
   pets = []; attachPet(owner, petOf(r), petNameOf(r));
-  balloons = [];
+  balloons = []; bloomFor(r);
   if (!r.sample && isBday(r)) { const ck = build('cake'); ck.position.set(-1.6, 0, 2.3); roomGroup.add(ck);
     [[0xff6b9a, -2.6, 2.6], [0x6bb8ff, -2.25, 2.9], [0xffd166, -2.9, 2.2], [0x9be3a8, 2.6, -2.4]].forEach(([c, x, z], i) => { const b = new THREE.Group(); const ball = new THREE.Mesh(new THREE.SphereGeometry(0.46, 20, 16), new THREE.MeshStandardMaterial({ color: c, roughness: 0.35 })); ball.scale.set(1, 1.18, 1); ball.position.y = 2.6 + i * 0.25; b.add(ball); const str = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.3 + i * 0.25, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); str.position.y = (2.3 + i * 0.25) / 2 + 0.05; b.add(str); b.position.set(x, 0, z); b.userData.ph = i * 1.3; roomGroup.add(b); balloons.push(b); }); }
   visitor = null;
@@ -884,6 +884,9 @@ function showEmote(m, kind) {
 }
 const BAD = /(씨발|시발|ㅅㅂ|개새|병신|ㅂㅅ|좆|존나|fuck|shit)/gi;
 let careFx = [];
+const blooms = new Map();
+function addBlooms() { for (const g of itemMeshes) { const d = room().items[g.userData.index]; if (!d || d.type !== 'plant' || g.userData.bloom) continue; const fl = new THREE.Group(); [[0.35, 2.3, 0.2, 0xff6b9a], [-0.3, 2.5, -0.1, 0xffd166], [0.05, 2.75, 0.3, 0xffffff], [-0.15, 2.2, 0.38, 0xc7a0ff]].forEach(([x, y, z, c]) => { const f = new THREE.Group(); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; f.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshStandardMaterial({ color: c })).translateX(Math.cos(a) * 0.1).translateZ(Math.sin(a) * 0.1)); } f.add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffb703 }))); f.position.set(x, y, z); fl.add(f); }); g.add(fl); g.userData.bloom = fl; } }
+function bloomFor(r) { if (!r || r.sample || !store.waterWeek) return; const c = blooms.get(r.id); if (c != null) { if (c >= 5) addBlooms(); return; } store.waterWeek(r.id).then((n) => { blooms.set(r.id, n); if (n >= 5 && room() && room().id === r.id) addBlooms(); }).catch(() => {}); }
 function careLog(kind) { const r = room(); if (view !== 'surf' || !state.me || !r || r.sample || !store.care) return; store.care(r.id, state.me.name, kind).then((ok) => { if (ok) toast(`${r.name}님에게 ${kind === 'water' ? '물 준 걸' : '먹이 준 걸'} 알렸어요`); }).catch(() => {}); }
 function careSpray(g, color, fall, y0) { const grp = new THREE.Group(); for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color, transparent: true })); p.position.set((Math.random() - 0.5) * 0.7, y0, (Math.random() - 0.5) * 0.7); grp.add(p); } grp.position.copy(g.position); roomGroup.add(grp); careFx.push({ g: grp, t0: clock.getElapsedTime(), fall, y0 }); }
 function interact(g, d) {
@@ -1294,9 +1297,9 @@ let walk = null, downAt = null;
 const steps = new THREE.Group(); scene.add(steps); const stepGeo = new THREE.CircleGeometry(0.15, 14); let stepAcc = 0, stepSide = 1;
 function dropStep(m) { const mat = new THREE.MeshBasicMaterial({ color: 0x4a3426, transparent: true, opacity: 0.6, depthWrite: false }); const f = new THREE.Mesh(stepGeo, mat); f.scale.set(0.7, 1.15, 1); f.rotation.x = -Math.PI / 2; f.rotation.z = -m.rotation.y; const a = m.rotation.y + Math.PI / 2; f.position.set(m.position.x + Math.sin(a) * 0.16 * stepSide, 0.075, m.position.z + Math.cos(a) * 0.16 * stepSide); if (m.parent) { m.parent.updateMatrixWorld(); f.applyMatrix4(m.parent.matrixWorld); } f.userData.born = performance.now(); stepSide = -stepSide; steps.add(f); if (steps.children.length > 16) { const o = steps.children[0]; o.material.dispose(); steps.remove(o); } }
 function fadeSteps() { const now = performance.now(); for (const f of [...steps.children]) { const age = (now - f.userData.born) / 2600; if (age >= 1) { f.material.dispose(); steps.remove(f); } else f.material.opacity = 0.6 * (1 - age); } }
-const SEATS = { sofa: { y: 0.95, f: 1.3, o: 0.15 }, chair: { y: 1.3, f: 1.0, o: 0.05 }, beanbag: { y: 0.75, f: 1.2, o: 0.1 }, bed: { y: 1.75, f: 2.7, o: 1.35, sleep: true }, cushion: { y: 0.5, f: 0.9, o: 0 } };
+const SEATS = { piano: { y: 0.95, f: 2.0, o: 1.3, flip: true }, sofa: { y: 0.95, f: 1.3, o: 0.15 }, chair: { y: 1.3, f: 1.0, o: 0.05 }, beanbag: { y: 0.75, f: 1.2, o: 0.1 }, bed: { y: 1.75, f: 2.7, o: 1.35, sleep: true }, cushion: { y: 0.5, f: 0.9, o: 0 } };
 function standUp(m) { if (!m || !m.userData.sit) return; m.userData.sit = null; m.userData.body.position.y = 0; m.userData.body.rotation.x = 0; m.position.y = 0; if (m.userData.zzz) { m.userData.zzz.el.remove(); hotspots = hotspots.filter((h) => h !== m.userData.zzz); m.userData.zzz = null; } }
-function sitDown(m, s) { standUp(m); m.position.x = s.x; m.position.z = s.z; m.rotation.y = s.ry; m.userData.sit = s;
+function sitDown(m, s) { standUp(m); m.position.x = s.x; m.position.z = s.z; m.rotation.y = s.ry; m.userData.sit = s; if (s.play) { bgm.jingle("piano"); setTimeout(() => m.userData.sit === s && bgm.jingle("piano"), 1200); }
   if (s.sleep) { m.userData.body.rotation.x = -Math.PI / 2; m.position.y = s.y; const el = document.createElement('div'); el.className = 'bubble zzz'; el.textContent = 'Zzz… 💤'; labelLayer.appendChild(el); const hs = { el, pos: new THREE.Vector3(-Math.sin(s.ry) * 1.9, 1.1, -Math.cos(s.ry) * 1.9), obj: m }; hotspots.push(hs); m.userData.zzz = hs; }
   else m.position.y = s.y - 0.55; }
 const walker = () => (view === 'surf' && visitor ? visitor : view === 'me' ? owner : null);
@@ -1312,7 +1315,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (ray.intersectObjects([sky, ...curtains], false).length && !ray.intersectObjects(itemMeshes, true).length) { toggleCurtain(); return; }
   const hits = ray.intersectObjects(itemMeshes, true);
   if (hits.length) { let o = hits[0].object; while (o && o.userData.index === undefined) o = o.parent; const d = o && room().items[o.userData.index]; const seat = d && SEATS[d.type];
-    if (!seat) { if (d && interact(o, d)) return; const cat = d && CATALOG.find((c) => c.type === d.type); if (cat) { const say = d.type === 'pframe' ? '사진 액자 · 사진첩의 한 장' : `${cat.name}${cat.tag ? ' · ' + cat.tag : ''}`; showItemTip(o, say); } return; } standUp(m); const rr = d.r || 0, lm = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(d.x + Math.sin(rr) * seat.f, -lm, lm), z: THREE.MathUtils.clamp(d.z + Math.cos(rr) * seat.f, -lm, lm), sit: { y: seat.y, ry: rr, sleep: !!seat.sleep, x: d.x + Math.sin(rr) * seat.o, z: d.z + Math.cos(rr) * seat.o } }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), walk.sit); return; }
+    if (!seat) { if (d && interact(o, d)) return; const cat = d && CATALOG.find((c) => c.type === d.type); if (cat) { const say = d.type === 'pframe' ? '사진 액자 · 사진첩의 한 장' : `${cat.name}${cat.tag ? ' · ' + cat.tag : ''}`; showItemTip(o, say); } return; } standUp(m); const rr = d.r || 0, lm = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(d.x + Math.sin(rr) * seat.f, -lm, lm), z: THREE.MathUtils.clamp(d.z + Math.cos(rr) * seat.f, -lm, lm), sit: { y: seat.y, ry: rr + (seat.flip ? Math.PI : 0), play: d.type === 'piano', sleep: !!seat.sleep, x: d.x + Math.sin(rr) * seat.o, z: d.z + Math.cos(rr) * seat.o } }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), walk.sit); return; }
   standUp(m);
   if (!ray.ray.intersectPlane(floorPlane, hit)) return;
   const lim = N / 2 - 0.7; walk = { m, run: dbl, x: THREE.MathUtils.clamp(hit.x, -lim, lim), z: THREE.MathUtils.clamp(hit.z, -lim, lim) }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), null);
@@ -1409,4 +1412,4 @@ window.addEventListener('online', () => { if (offBar) offBar.hidden = true; toas
 if (!navigator.onLine && offBar) offBar.hidden = false;
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) { sheet.classList.remove('open'); if (lastFocus && lastFocus.focus) lastFocus.focus(); } });
 boot();
-window.__doory = { confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { addBlooms, confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
