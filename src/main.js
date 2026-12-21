@@ -1576,13 +1576,17 @@ function tick() {
   requestAnimationFrame(tick);
 }
 
+async function loadMineRetry() {
+  let last; for (let i = 0; i < 3; i++) { try { return await store.loadMyRoom(); } catch (e) { last = e; if (i < 2) { const sp = document.querySelector('#splash .spMsg, #splash small'); if (sp) sp.textContent = `연결이 느려요… 다시 시도하는 중 (${i + 2}/3)`; await new Promise((r) => setTimeout(r, 800 * (i + 1))); } } }
+  throw last;
+}
 async function boot() {
   view = 'loading';
   state.draft = { id: 'draft', name: '', bio: '', tags: [], wall: 'sky', floor: 'wood', shirt: SHIRTS[0], hair: HAIRS[0], items: starterItems() };
   rebuild(); tick(); try { performance.mark('doory:scene'); } catch (e) {}
   try { await store.init(); try { performance.mark('doory:auth'); } catch (e) {} } catch (e) { $('card').innerHTML = '<div class="who"><h1>문을 열지 못했어요</h1><p>잠시 뒤 새로고침해 주세요.</p></div>'; return; }
   let mine = null;
-  try { mine = await store.loadMyRoom(); try { performance.mark('doory:room'); } catch (e) {} }
+  try { mine = await loadMineRetry(); try { performance.mark('doory:room'); } catch (e) {} }
   catch (e) {
     $('card').innerHTML = '<div class="who"><h1>방을 불러오지 못했어요</h1><p>연결이 잠시 불안정해요. 다시 시도해 주세요.</p></div><div class="actions"><button class="btn primary" id="retry">다시 시도</button></div>';
     $('retry').onclick = () => { $('card').innerHTML = ''; bootLoad(); };
@@ -1590,7 +1594,7 @@ async function boot() {
   }
   afterLoad(mine);
 }
-async function bootLoad() { try { afterLoad(await store.loadMyRoom()); } catch (e) { toast('아직 연결이 안 돼요'); } }
+async function bootLoad() { try { afterLoad(await loadMineRetry()); } catch (e) { toast('아직 연결이 안 돼요'); } }
 function afterLoad(mine) {
   if (mine) setTimeout(() => { checkPickedMe().finally(checkNewBadges); }, 6000);
   setInterval(() => { if (state.me && document.visibilityState === 'visible') checkNewBadges(); }, 60000);
