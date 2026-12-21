@@ -1,0 +1,31 @@
+import re,base64,os
+src=open('index.src.html',encoding='utf-8').read()
+js=open('main.js',encoding='utf-8').read()
+used=set(ord(c) for c in src+js if ord(c)>127)
+fd='/home/claude/doory/node_modules/@fontsource'
+css=[]
+def ranges(s):
+    out=[]
+    for part in s.split(','):
+        part=part.strip().replace('U+','')
+        if '-' in part: a,b=part.split('-'); out.append((int(a,16),int(b,16)))
+        else: out.append((int(part,16),int(part,16)))
+    return out
+jcss=open(f'{fd}/jua/400.css').read()
+blocks=re.findall(r'@font-face \{.*?\}',jcss,re.S)
+for b in blocks:
+    rng=re.search(r'unicode-range: ([^;]+);',b).group(1)
+    rs=ranges(rng)
+    if not any(a<=u<=z for u in used for a,z in rs) and 'U+0000' not in rng: continue
+    f=re.search(r'url\(\./files/([^)]+\.woff2)\)',b).group(1)
+    data=base64.b64encode(open(f'{fd}/jua/files/{f}','rb').read()).decode()
+    css.append(f"@font-face{{font-family:'Jua';font-weight:400;font-display:swap;src:url(data:font/woff2;base64,{data}) format('woff2');unicode-range:{rng}}}")
+fr=base64.b64encode(open(f'{fd}/fredoka/files/fredoka-latin-700-normal.woff2','rb').read()).decode()
+css.append(f"@font-face{{font-family:'Fredoka';font-weight:700;src:url(data:font/woff2;base64,{fr}) format('woff2')}}")
+import json,sys
+cfgf=sys.argv[1] if len(sys.argv)>1 else None
+cfg=('window.DOORY_CONFIG='+json.dumps(json.load(open(cfgf)))+';') if cfgf else ''
+out=src.replace('/*CONFIG*/',cfg).replace('/*FONTS*/','\n'.join(css)).replace('/*BUNDLE*/',open('bundle.js',encoding='utf-8').read().replace('</script','<\\/script'))
+dest=sys.argv[2] if len(sys.argv)>2 else 'index.html'
+open(dest,'w',encoding='utf-8').write(out)
+print(len(css),'font faces', os.path.getsize('index.html')//1024,'KB')

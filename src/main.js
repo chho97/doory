@@ -1,0 +1,503 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+
+
+import * as store from './store_index.js';
+
+// =============== data ===============
+const WALLS = {
+  sky: { name: '하늘 땡땡이', l: '#c4e4ff', r: '#fff1dc', door: 0xff9a52 },
+  pink: { name: '딸기 우유', l: '#ffd6e4', r: '#fff4e6', door: 0x7ec8e3 },
+  mint: { name: '민트 초코', l: '#c9f2dd', r: '#fffbe9', door: 0xc7a0ff },
+  lav: { name: '라벤더', l: '#e3d9ff', r: '#fff6ee', door: 0xffc94d },
+};
+const FLOORS = { wood: { name: '밝은 원목', a: '#eab983', b: '#e0ab70' }, walnut: { name: '진한 원목', a: '#c98d5e', b: '#bd8052' }, tile: { name: '하얀 타일', a: '#f5f1ea', b: '#ebe5dc' } };
+const SHIRTS = [0xff8fab, 0x7ec8e3, 0xffd166, 0x7dd3a8, 0xc7a0ff, 0xff9a52];
+const HAIRS = [0x3b2a24, 0x6b4a2f, 0x2e2420, 0xc98b5a, 0x8a8f9c];
+const CATALOG = [
+  { type: 'sofa', name: '구름 소파' }, { type: 'plant', name: '몬스테라' }, { type: 'lamp', name: '스탠드' }, { type: 'tv', name: '레트로 TV' },
+  { type: 'cat', name: '고양이' }, { type: 'beanbag', name: '빈백' }, { type: 'rug', name: '딸기 러그' }, { type: 'turntable', name: '턴테이블' },
+  { type: 'shelf', name: '책장' }, { type: 'bed', name: '침대' }, { type: 'desk', name: '컴퓨터 책상' }, { type: 'chair', name: '의자' },
+];
+const it = (type, x, z, r = 0, color) => (color === undefined ? { type, x, z, r } : { type, x, z, r, color });
+const starterItems = () => [it('bed', -3.3, 2.6), it('desk', -2.2, -4.0), it('chair', -2.5, -2.6, Math.PI), it('shelf', 4.1, -4.35), it('rug', 0.6, 0.9), it('plant', -4.2, -1.4), it('lamp', 4.3, -1.6)];
+const SAMPLES = [
+  { id: 'sample:seoyeon', sample: true, name: '서연', bio: '필름 카메라, 시티팝, 식물 키우기. 주말엔 문 열어둬요.', tags: ['필름사진', '시티팝', '식집사'], wall: 'mint', floor: 'walnut', shirt: 0xffd166, hair: 0x2e2420, base: { today: 48, total: 5210, knock: 128 },
+    items: [it('sofa', -3.6, 0.8, Math.PI / 2), it('tv', -1.4, -4.1, 0), it('plant', -4.3, -3.0), it('plant', 4.3, -2.4), it('rug', 0.2, 0.8), it('shelf', 4.1, -4.35), it('cat', 1.4, 2.0, -0.6), it('lamp', -4.2, 3.4), it('turntable', 4.0, 1.8)],
+    notes: [{ who: '준호', text: '다음에 같이 출사 가요', c: '#c9f2dd' }] },
+  { id: 'sample:minji', sample: true, name: '민지', bio: '퇴근하면 무조건 빈백. 노을 사진 모으는 중.', tags: ['노을', '빈백', '고양이'], wall: 'pink', floor: 'tile', shirt: 0x7ec8e3, hair: 0x5a3a2a, base: { today: 31, total: 2876, knock: 64 },
+    items: [it('bed', -3.3, 1.9, 0), it('beanbag', 1.6, 1.4, 0.6), it('rug', 1.2, 1.0), it('desk', -1.7, -4.0), it('plant', -4.3, -1.7), it('cat', 0.0, 2.6, 0.8), it('lamp', -4.4, -3.4), it('plant', 4.3, -2.6)],
+    notes: [{ who: '서연', text: '고양이 이름 뭐야? 너무 귀여워', c: '#ffd1dc' }] },
+  { id: 'sample:junho', sample: true, name: '준호', bio: '개발자 지망생. 책상 셋업에 진심입니다.', tags: ['데스크셋업', '개발', '커피'], wall: 'lav', floor: 'wood', shirt: 0x7dd3a8, hair: 0x6b4a2f, base: { today: 9, total: 902, knock: 21 },
+    items: [it('desk', -2.2, -4.0), it('desk', 1.6, -4.0), it('chair', -2.2, -2.6, Math.PI), it('shelf', 4.1, -4.35), it('beanbag', 2.6, 2.2, -0.5), it('plant', -4.2, -1.6), it('bed', -3.3, 2.6), it('lamp', 4.3, 0.2)],
+    notes: [] },
+];
+const NOTE_COLORS = ['#fff7a8', '#ffd1dc', '#c9f2dd', '#e3d9ff'];
+
+// =============== state ===============
+const state = { me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [] };
+let view = 'loading'; // loading | onboard | me | decorate | surf
+const visiting = () => state.others[state.visitIndex % Math.max(1, state.others.length)];
+const room = () => (view === 'surf' ? visiting() : view === 'onboard' || view === 'loading' ? state.draft : state.me);
+const save = (now) => store.saveMyRoom(state.me, now);
+store.setErrorHandler((e) => { if (e && e.code === 'quota_exceeded') toast('저장 공간이 가득 찼어요'); else if (e && e.code === 'invalid_argument') toast('이 화면에서는 방을 저장할 수 없어요'); });
+
+// =============== renderer ===============
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
+camera.position.set(17, 15, 17);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.4, 0);
+Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, enablePan: false, minDistance: 14, maxDistance: 34, minPolarAngle: 0.55, maxPolarAngle: 1.25, minAzimuthAngle: -0.15, maxAzimuthAngle: Math.PI / 2 + 0.15, rotateSpeed: 0.7 });
+
+// =============== helpers ===============
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...o });
+const add = (mesh, x, y, z, parent = scene) => { mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh; };
+const rbox = (w, h, d, color, r = 0.12, o) => new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001)), mat(color, o));
+const cyl = (rt, rb, h, color, seg = 32, o) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color, o));
+const sph = (r, color, o) => new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), mat(color, o));
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
+  return t;
+}
+const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+
+// =============== lights ===============
+const hemi = new THREE.HemisphereLight(0xeaf4ff, 0xc9a27a, 1.25); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3e0, 2.1);
+sun.position.set(8, 16, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 50 });
+sun.shadow.bias = -0.0004; sun.shadow.radius = 4; scene.add(sun);
+
+// =============== fixed shell ===============
+const N = 10, H = 6.2, T = 0.35;
+const floorMat = mat(0xffffff, { roughness: 0.6 });
+const wallMatL = mat(0xffffff), wallMatR = mat(0xffffff);
+add(rbox(N, 0.7, N, 0xb98352, 0.18), 0, -0.35, 0);
+const floorTop = add(new THREE.Mesh(new THREE.PlaneGeometry(N - 0.1, N - 0.1), floorMat), 0, 0.005, 0); floorTop.rotation.x = -Math.PI / 2;
+const wx0 = -1.6, wx1 = 1.6, wy0 = 2.2, wy1 = 5.0;
+const pieceL = (z0, z1, y0, y1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(T, y1 - y0, z1 - z0), wallMatL); m.position.set(-N / 2 - T / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = m.receiveShadow = true; scene.add(m); };
+pieceL(-N / 2, wx0, 0, H); pieceL(wx1, N / 2, 0, H); pieceL(wx0, wx1, 0, wy0); pieceL(wx0, wx1, wy1, H);
+const dx0 = 1.2, dx1 = 3.4, dh = 4.4;
+const pieceB = (x0, x1, y0, y1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, T), wallMatR); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, -N / 2 - T / 2); m.castShadow = m.receiveShadow = true; scene.add(m); };
+pieceB(-N / 2 - T, dx0, 0, H); pieceB(dx1, N / 2, 0, H); pieceB(dx0, dx1, dh, H);
+add(rbox(T + 0.06, 0.12, N + T + 0.06, 0xffffff, 0.04), -N / 2 - T / 2, H + 0.06, -T / 2);
+add(rbox(N + T + 0.06, 0.12, T + 0.06, 0xffffff, 0.04), -T / 2, H + 0.06, -N / 2 - T / 2);
+const skirtL = add(rbox(0.08, 0.35, N, 0xa7d2f5, 0.03), -N / 2 + 0.04, 0.18, 0);
+const skirtR = add(rbox(N, 0.35, 0.08, 0xf3d9b8, 0.03), 0, 0.18, -N / 2 + 0.04);
+// window
+const skyTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6fc3ff'); gr.addColorStop(1, '#d8f0ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; [[70, 90, 34], [110, 80, 26], [180, 150, 22], [205, 145, 16]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); });
+const skyMat = new THREE.MeshBasicMaterial({ map: skyTex });
+const sky = new THREE.Mesh(new THREE.PlaneGeometry(wx1 - wx0, wy1 - wy0), skyMat); sky.rotation.y = Math.PI / 2; sky.position.set(-N / 2 - T, (wy0 + wy1) / 2, 0); scene.add(sky);
+const FW = 0xfffaf2;
+add(rbox(0.22, 0.16, wx1 - wx0 + 0.3, FW, 0.05), -N / 2 + 0.05, wy0, 0); add(rbox(0.22, 0.16, wx1 - wx0 + 0.3, FW, 0.05), -N / 2 + 0.05, wy1, 0);
+add(rbox(0.22, wy1 - wy0, 0.16, FW, 0.05), -N / 2 + 0.05, (wy0 + wy1) / 2, wx0); add(rbox(0.22, wy1 - wy0, 0.16, FW, 0.05), -N / 2 + 0.05, (wy0 + wy1) / 2, wx1);
+add(rbox(0.12, wy1 - wy0, 0.08, FW, 0.03), -N / 2 + 0.02, (wy0 + wy1) / 2, 0); add(rbox(0.12, 0.08, wx1 - wx0, FW, 0.03), -N / 2 + 0.02, (wy0 + wy1) / 2, 0);
+add(rbox(0.6, 0.12, wx1 - wx0 + 0.6, FW, 0.05), -N / 2 + 0.3, wy0 - 0.1, 0);
+for (const z of [wx0 - 0.5, wx1 + 0.5]) add(rbox(0.12, 3.3, 0.7, 0xffc2d4, 0.06), -N / 2 + 0.25, 3.75, z);
+add(cyl(0.04, 0.04, wx1 - wx0 + 2.2, 0xd9b48f), -N / 2 + 0.3, 5.45, 0).rotation.x = Math.PI / 2;
+// door
+const glowTex = canvasTex(128, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff8d6'); gr.addColorStop(1, '#ffc96b'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(dx1 - dx0, dh), new THREE.MeshBasicMaterial({ map: glowTex })); glow.position.set((dx0 + dx1) / 2, dh / 2, -N / 2 - T); scene.add(glow);
+add(rbox(0.22, dh + 0.2, 0.3, FW, 0.05), dx0 - 0.1, (dh + 0.2) / 2, -N / 2 + 0.05); add(rbox(0.22, dh + 0.2, 0.3, FW, 0.05), dx1 + 0.1, (dh + 0.2) / 2, -N / 2 + 0.05);
+add(rbox(dx1 - dx0 + 0.42, 0.22, 0.3, FW, 0.05), (dx0 + dx1) / 2, dh + 0.1, -N / 2 + 0.05);
+const doorPivot = new THREE.Group(); doorPivot.position.set(dx0, 0, -N / 2 + 0.05); scene.add(doorPivot);
+const doorW = dx1 - dx0;
+const doorPanel = add(rbox(doorW, dh - 0.05, 0.14, 0xff9a52, 0.06), doorW / 2, dh / 2, 0, doorPivot);
+add(rbox(doorW * 0.6, 1.0, 0.04, 0xffffff, 0.05, { transparent: true, opacity: 0.35 }), doorW / 2, dh * 0.72, 0.08, doorPivot);
+add(sph(0.11, 0xffd166, { metalness: 0.4, roughness: 0.3 }), doorW - 0.25, dh * 0.45, 0.12, doorPivot);
+doorPivot.rotation.y = 1.05;
+let signMat;
+function drawSign(name) {
+  const t = canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#fffaf2'; g.fillRect(0, 0, w, h); g.fillStyle = '#3d7be0'; g.font = `700 ${name.length > 4 ? 72 : 92}px Jua, Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, h / 2 + 6); });
+  if (!signMat) { signMat = mat(0xffffff, { map: t }); const m = new THREE.Mesh(new RoundedBoxGeometry(1.7, 0.55, 0.08, 3, 0.04), [0, 1, 2, 3, 4, 5].map(i => i === 4 ? signMat : mat(0xfffaf2))); add(m, (dx0 + dx1) / 2, dh + 0.62, -N / 2 + 0.06); }
+  else { signMat.map.dispose(); signMat.map = t; signMat.needsUpdate = true; }
+}
+const spillTex = canvasTex(128, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,236,170,.85)'); gr.addColorStop(1, 'rgba(255,236,170,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(w * 0.22, 0); g.lineTo(w * 0.78, 0); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fill(); });
+const spill = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5.2), new THREE.MeshBasicMaterial({ map: spillTex, transparent: true, depthWrite: false })); spill.rotation.x = -Math.PI / 2; spill.position.set((dx0 + dx1) / 2 + 0.3, 0.02, -N / 2 + 2.6); scene.add(spill);
+const doorLight = new THREE.PointLight(0xffc66b, 18, 9, 1.8); doorLight.position.set((dx0 + dx1) / 2, 2.6, -N / 2 + 0.6); scene.add(doorLight);
+// wall decor: today's photo frame + small art + clock
+const photoFrame = add(rbox(1.7, 1.4, 0.1, 0xfffaf2, 0.04), -3.3, 4.6, -N / 2 + 0.05);
+const photoMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+const photo = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.15), photoMat); photo.position.set(-3.3, 4.6, -N / 2 + 0.11); scene.add(photo);
+const tape = add(rbox(0.6, 0.18, 0.03, 0xffd166, 0.02), -3.3, 5.28, -N / 2 + 0.13); tape.rotation.z = 0.12;
+{ add(rbox(1.0, 1.0, 0.1, FW, 0.04), -1.6, 4.9, -N / 2 + 0.05); const t = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff0a8'; g.fillRect(0, 0, w, h); g.fillStyle = '#7ec8e3'; g.beginPath(); g.arc(w / 2, h / 2 + 6, 30, 0, 7); g.fill(); }); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), mat(0xffffff, { map: t })); p.position.set(-1.6, 4.9, -N / 2 + 0.11); scene.add(p); }
+{ const c = add(cyl(0.45, 0.45, 0.1, 0xffffff), -N / 2 + 0.06, 4.0, -3.7); c.rotation.z = Math.PI / 2; const hand = add(rbox(0.05, 0.3, 0.02, 0x2b2340, 0.01), -N / 2 + 0.13, 4.1, -3.7); hand.rotation.y = Math.PI / 2; const hand2 = add(rbox(0.05, 0.22, 0.02, 0x2b2340, 0.01), -N / 2 + 0.13, 4.0, -3.62); hand2.rotation.set(0, Math.PI / 2, 1.2); }
+const placeholderTex = canvasTex(256, 200, (g, w, h) => { g.fillStyle = '#eef4ff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#9db8e6'; g.setLineDash([10, 8]); g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28); g.fillStyle = '#6f89b8'; g.font = '700 30px Jua, sans-serif'; g.textAlign = 'center'; g.fillText('오늘의 한 장', w / 2, h / 2 - 6); g.font = '24px Jua, sans-serif'; g.fillText('아직 비어 있어요', w / 2, h / 2 + 30); });
+const texLoader = new THREE.TextureLoader();
+function setPhoto(dataUrl) {
+  if (photoMat.map && photoMat.map !== placeholderTex) photoMat.map.dispose();
+  if (!dataUrl) { photoMat.map = placeholderTex; photoMat.needsUpdate = true; return; }
+  texLoader.load(dataUrl, (t) => { t.colorSpace = THREE.SRGBColorSpace; photoMat.map = t; photoMat.needsUpdate = true; });
+}
+
+// =============== furniture factories ===============
+function build(type, color) {
+  const g = new THREE.Group();
+  const A = (m, x, y, z) => add(m, x, y, z, g);
+  switch (type) {
+    case 'bed': A(rbox(3.0, 0.9, 4.0, 0xc98b5a, 0.12), 0, 0.45, 0); A(rbox(3.2, 1.9, 0.3, 0xb5784a, 0.12), 0, 0.95, -2.05); A(rbox(2.85, 0.45, 3.8, 0xffffff, 0.2), 0, 1.12, 0.05); A(rbox(2.95, 0.22, 2.5, color ?? 0x8ec5ff, 0.12), 0, 1.4, 0.72); A(rbox(1.5, 0.35, 0.9, 0xfff6e0, 0.17), 0, 1.5, -1.3); const c = A(rbox(0.7, 0.7, 0.2, 0xff8fab, 0.15), 0.85, 1.65, -1.25); c.rotation.z = 0.3; g.userData.r = 2.1; break;
+    case 'desk': { A(rbox(3.6, 0.2, 1.6, 0xd39a68, 0.06), 0, 2.0, 0); for (const [x, z] of [[-1.65, -0.6], [1.65, -0.6], [-1.65, 0.6], [1.65, 0.6]]) A(rbox(0.16, 1.9, 0.16, 0xb57a4c, 0.05), x, 0.95, z); A(rbox(1.2, 1.0, 1.1, 0xb57a4c, 0.08), 1.1, 1.4, 0); A(rbox(1.6, 1.25, 1.2, 0xebe5d6, 0.18), -0.3, 2.75, -0.1); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9), new THREE.MeshBasicMaterial({ map: screenTex })); s.position.set(-0.3, 2.78, 0.51); g.add(s); A(rbox(1.3, 0.08, 0.45, 0xf5f0e4, 0.03), -0.3, 2.15, 0.55); A(rbox(0.35, 0.5, 0.35, 0xff8fab, 0.1), 1.25, 2.35, -0.2); g.userData.r = 1.9; g.userData.spot = new THREE.Vector3(-0.3, 3.7, 0); break; }
+    case 'chair': A(rbox(1.2, 0.2, 1.2, color ?? 0x7ec8e3, 0.08), 0, 1.25, 0); A(rbox(1.2, 1.2, 0.18, color ?? 0x7ec8e3, 0.08), 0, 1.9, -0.55); A(cyl(0.08, 0.08, 1.15, 0x9aa6b8), 0, 0.6, 0); A(cyl(0.55, 0.55, 0.08, 0x9aa6b8), 0, 0.05, 0); g.userData.r = 0.7; break;
+    case 'shelf': { A(rbox(1.5, 3.6, 0.1, 0xb5784a, 0.04), 0, 1.8, -0.45); for (const sx of [-0.7, 0.7]) A(rbox(0.1, 3.6, 1.0, 0xc98b5a, 0.04), sx, 1.8, 0); A(rbox(1.5, 0.12, 1.0, 0xc98b5a, 0.04), 0, 3.6, 0); A(rbox(1.5, 0.12, 1.0, 0xc98b5a, 0.04), 0, 0.06, 0); const bc = [0xff8fab, 0x7ec8e3, 0xffd166, 0x8fd685, 0xc7a0ff, 0xff9a52]; for (let r = 0; r < 3; r++) { A(rbox(1.3, 0.06, 0.85, 0xe8c49b, 0.02), 0, 0.5 + r * 1.1, 0.06); for (let b = 0; b < 5; b++) A(rbox(0.18, 0.7 - (b % 2) * 0.12, 0.6, bc[(b + r * 2) % 6], 0.03), -0.45 + b * 0.22, 0.88 + r * 1.1 - (b % 2) * 0.06, 0.12); } g.userData.r = 0.9; g.userData.spot = new THREE.Vector3(0, 4.1, 0); break; }
+    case 'turntable': { A(rbox(1.6, 1.2, 1.4, 0xffffff, 0.1), 0, 0.6, 0); A(rbox(1.4, 0.22, 1.2, 0x2b2340, 0.08), 0, 1.32, 0); const rec = A(cyl(0.48, 0.48, 0.04, 0x161220), -0.1, 1.45, 0); A(cyl(0.15, 0.15, 0.05, 0xff6f91), -0.1, 1.47, 0); const arm = A(rbox(0.06, 0.06, 0.7, 0xc9ced8, 0.02), 0.45, 1.5, -0.05); arm.rotation.y = 0.5; g.userData.spin = rec; g.userData.r = 1.0; g.userData.spot = new THREE.Vector3(0, 2.1, 0); break; }
+    case 'rug': { const a = A(cyl(2.3, 2.3, 0.05, color ?? 0xffb3c6, 64), 0, 0.03, 0); a.scale.set(1, 1, 0.8); const b = A(cyl(1.7, 1.7, 0.06, 0xffffff, 64, { transparent: true, opacity: 0.45 }), 0, 0.035, 0); b.scale.set(1, 1, 0.8); a.castShadow = b.castShadow = false; g.userData.r = 2.0; g.userData.flat = true; break; }
+    case 'plant': { A(cyl(0.45, 0.35, 0.8, 0xe98a5b), 0, 0.4, 0); const leaf = (x, y, z, s, c) => { const l = A(sph(0.5, c, { roughness: 0.6 }), x, y, z); l.scale.set(0.6 * s, 1.2 * s, 0.6 * s); }; leaf(0, 1.6, 0, 1, 0x7cc576); leaf(-0.35, 1.3, 0.15, 0.85, 0x5fb35a); leaf(0.35, 1.35, -0.1, 0.85, 0x8fd685); leaf(0.05, 1.25, 0.4, 0.7, 0x5fb35a); g.userData.r = 0.5; break; }
+    case 'lamp': { A(cyl(0.4, 0.45, 0.1, 0xffffff), 0, 0.05, 0); A(cyl(0.05, 0.05, 3.0, 0xffffff), 0, 1.55, 0); const sh = A(cyl(0.35, 0.6, 0.7, 0xfff1c9, 32, { emissive: 0xffe2a0, emissiveIntensity: 0.25 }), 0, 3.2, 0); const l = new THREE.PointLight(0xffd59a, 4, 7, 1.6); l.position.set(0, 2.9, 0); g.add(l); g.userData.lamp = { light: l, shade: sh }; g.userData.r = 0.5; break; }
+    case 'sofa': { const c = color ?? 0xffb3c6; A(rbox(3.2, 0.7, 1.5, c, 0.3), 0, 0.55, 0); A(rbox(3.2, 1.2, 0.45, c, 0.22), 0, 1.25, -0.6); A(rbox(0.5, 0.95, 1.5, c, 0.25), -1.55, 0.95, 0); A(rbox(0.5, 0.95, 1.5, c, 0.25), 1.55, 0.95, 0); A(rbox(0.8, 0.6, 0.25, 0xfff6e0, 0.12), -0.7, 1.15, -0.25); for (const x of [-1.3, 1.3]) A(cyl(0.08, 0.06, 0.25, 0xb57a4c), x, 0.12, 0.5); g.userData.r = 1.7; break; }
+    case 'tv': { A(rbox(2.2, 1.0, 1.0, 0xc98b5a, 0.1), 0, 0.5, 0); A(rbox(1.8, 1.4, 1.1, 0x5a4d6b, 0.25), 0, 1.7, -0.05); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0), new THREE.MeshBasicMaterial({ map: tvTex })); s.position.set(0, 1.72, 0.51); g.add(s); for (const sx of [-1, 1]) { const a = A(cyl(0.025, 0.025, 0.9, 0x2b2340), 0.25 * sx, 2.75, -0.1); a.rotation.z = -0.4 * sx; } g.userData.r = 1.2; g.userData.spot = new THREE.Vector3(0, 3.2, 0); break; }
+    case 'beanbag': { const b = A(sph(0.95, color ?? 0xffd166, { roughness: 0.9 }), 0, 0.62, 0); b.scale.set(1, 0.65, 1); const t = A(sph(0.6, color ?? 0xffd166, { roughness: 0.9 }), 0, 1.0, -0.35); t.scale.set(1.1, 0.8, 0.7); g.userData.r = 1.0; break; }
+    case 'cat': { const c = color ?? 0xf4a259; const b = A(sph(0.42, c), 0, 0.38, 0); b.scale.set(1, 0.85, 1.3); A(sph(0.34, c), 0, 0.78, 0.42); for (const sx of [-1, 1]) { const e = A(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 12), mat(c)), 0.17 * sx, 1.08, 0.4); e.rotation.z = -0.2 * sx; A(sph(0.04, 0x2b2340), 0.12 * sx, 0.82, 0.73); } const tail = A(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 8, 20, Math.PI), mat(c)), 0, 0.5, -0.55); tail.rotation.y = Math.PI / 2; g.userData.r = 0.6; break; }
+  }
+  return g;
+}
+const screenTex = canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#7ec8e3'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '700 46px Fredoka, sans-serif'; g.textAlign = 'center'; g.fillText('doory', w / 2, 92); g.fillStyle = '#ff8fab'; g.beginPath(); g.arc(w / 2 - 12, 128, 12, 0, 7); g.arc(w / 2 + 12, 128, 12, 0, 7); g.fill(); g.beginPath(); g.moveTo(w / 2 - 24, 132); g.lineTo(w / 2 + 24, 132); g.lineTo(w / 2, 158); g.fill(); });
+const tvTex = canvasTex(256, 192, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffb38a'); gr.addColorStop(1, '#7a5cff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(w / 2, h * 0.62, 34, 0, 7); g.fill(); g.fillStyle = '#3b2a5a'; g.fillRect(0, h * 0.72, w, h); });
+
+// =============== minimi ===============
+function minimi(shirt, hair) {
+  const g = new THREE.Group();
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ color: 0x3a2a20, transparent: true, opacity: 0.22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.045; g.add(sh);
+  const body = new THREE.Group(); g.add(body); g.userData.body = body;
+  for (const sx of [-1, 1]) add(new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.35, 6, 12), mat(0x5b6ee1)), 0.17 * sx, 0.3, 0, body);
+  add(rbox(0.75, 0.7, 0.5, shirt, 0.22), 0, 0.95, 0, body);
+  const head = new THREE.Group(); head.position.set(0, 1.85, 0); body.add(head);
+  add(sph(0.62, 0xffe0c7, { roughness: 0.55 }), 0, 0, 0, head);
+  const hm = add(new THREE.Mesh(new THREE.SphereGeometry(0.66, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(hair, { roughness: 0.5 })), 0, 0.04, -0.03, head); hm.rotation.x = -0.25;
+  for (const sx of [-1, 1]) { add(sph(0.09, 0x2b2340, { roughness: 0.2 }), 0.21 * sx, 0.02, 0.56, head); add(sph(0.03, 0xffffff), 0.23 * sx, 0.06, 0.64, head); const bl = add(new THREE.Mesh(new THREE.CircleGeometry(0.1, 24), new THREE.MeshBasicMaterial({ color: 0xff9bb0, transparent: true, opacity: 0.75 })), 0.36 * sx, -0.14, 0.52, head); bl.rotation.y = 0.5 * sx; }
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI), mat(0x2b2340)); mouth.position.set(0, -0.17, 0.6); mouth.rotation.z = Math.PI; head.add(mouth);
+  return g;
+}
+
+
+// =============== room build ===============
+const roomGroup = new THREE.Group(); scene.add(roomGroup);
+let itemMeshes = [], owner = null, visitor = null, lamps = [], spinners = [];
+function wallTex(c, kind) {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = c; g.fillRect(0, 0, w, h);
+    if (kind === 'dots') { g.fillStyle = 'rgba(255,255,255,.75)'; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.beginPath(); g.arc(x * 64 + (y % 2) * 32 + 16, y * 64 + 32, 7, 0, 7); g.fill(); } }
+    else { for (let x = 0; x < 16; x++) { g.fillStyle = x % 2 ? 'rgba(255,190,150,.16)' : 'rgba(255,255,255,0)'; g.fillRect(x * 32, 0, 32, h); } }
+  }, kind === 'dots' ? [2, 1.3] : [2, 1]);
+}
+function floorTex(f) {
+  return canvasTex(512, 512, (g, w, h) => {
+    if (f === FLOORS.tile) { g.fillStyle = f.a; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(150,130,110,.35)'; g.lineWidth = 3; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } return; }
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? f.b : f.a; g.fillRect(0, i * 64, w, 62); g.fillStyle = 'rgba(120,70,30,.25)'; g.fillRect(0, i * 64 + 62, w, 2); g.fillRect((i * 157) % 512, i * 64, 2, 64); }
+  });
+}
+function applySurfaces(r) {
+  const W = WALLS[r.wall] || WALLS.sky, F = FLOORS[r.floor] || FLOORS.wood;
+  for (const [m, t] of [[wallMatL, wallTex(W.l, 'dots')], [wallMatR, wallTex(W.r, 'stripes')], [floorMat, floorTex(F)]]) { if (m.map) m.map.dispose(); m.map = t; m.needsUpdate = true; }
+  skirtL.material.color.set(new THREE.Color(W.l).multiplyScalar(0.85)); skirtR.material.color.set(new THREE.Color(W.r).multiplyScalar(0.9));
+  doorPanel.material.color.set(W.door);
+}
+function rebuild() {
+  const r = room();
+  for (const c of [...roomGroup.children]) { roomGroup.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  itemMeshes = []; lamps = []; spinners = [];
+  r.items.forEach((d, i) => {
+    const g = build(d.type, d.color); g.position.set(d.x, 0, d.z); g.rotation.y = d.r || 0; g.userData.index = i; roomGroup.add(g); itemMeshes.push(g);
+    if (g.userData.lamp) lamps.push(g.userData.lamp); if (g.userData.spin) spinners.push(g.userData.spin);
+  });
+  owner = minimi(r.shirt, r.hair); owner.position.set(0.3, 0, 1.0); owner.rotation.y = 0.35; roomGroup.add(owner);
+  visitor = null;
+  if (view === 'surf') { visitor = minimi(state.me.shirt, state.me.hair); visitor.position.set(2.3, 0, -2.6); visitor.rotation.y = 0.5; roomGroup.add(visitor); }
+  applySurfaces(r); drawSign(r.name || '내 방'); setPhoto(store.photoUrl(r)); setNight(night);
+  buildHotspots(); renderUI();
+}
+
+
+// =============== hotspots ===============
+const labelLayer = document.getElementById('labels');
+let hotspots = [];
+function buildHotspots() {
+  labelLayer.innerHTML = ''; hotspots = [];
+  if (view !== 'me' && view !== 'surf') return;
+  const r = room(); if (!r) return;
+  const mk = (label, pos, fn) => { const b = document.createElement('button'); b.className = 'tag'; b.textContent = label; b.addEventListener('click', fn); labelLayer.appendChild(b); hotspots.push({ el: b, pos }); };
+  const n = view === 'me' ? state.myNotes.length : state.notes.length;
+  mk(`문 · 쪽지 ${n}`, new THREE.Vector3((dx0 + dx1) / 2, dh + 1.25, -N / 2), openNotes);
+  const has = !!store.photoUrl(r) && (r.photoDay === store.today() || !!r.photoLocal);
+  mk(has ? '액자 · 오늘의 한 장' : view === 'me' ? '액자 · 오늘의 한 장 남기기' : '액자 · 아직 비어 있음', new THREE.Vector3(-3.3, 5.75, -N / 2), () => {
+    if (view === 'me') pickPhoto();
+    else openSheet('오늘의 한 장', has ? `${r.name}님이 오늘 남긴 사진이 액자에 걸려 있어요.` : `${r.name}님은 아직 오늘의 한 장을 안 남겼어요.`);
+  });
+}
+
+// =============== sheets & toast ===============
+const sheet = document.getElementById('sheet');
+const sheetTitle = document.getElementById('sheetTitle'), sheetBody = document.getElementById('sheetBody'), sheetExtra = document.getElementById('sheetExtra');
+function openSheet(title, body, extraHTML = '') { sheetTitle.textContent = title; sheetBody.textContent = body; sheetExtra.innerHTML = extraHTML; sheet.classList.add('open'); }
+document.getElementById('sheetClose').addEventListener('click', () => sheet.classList.remove('open'));
+const toastEl = document.getElementById('toast'); let toastT;
+function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2400); }
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ago = (t) => { if (!t) return ''; const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; };
+const safeColor = (c) => (NOTE_COLORS.includes(c) ? c : NOTE_COLORS[0]);
+
+async function loadNotes(r) {
+  if (r.sample) { const extra = await store.getNotes(r.id); return [...extra, ...r.notes]; }
+  return store.getNotes(r.id);
+}
+async function openNotes() {
+  const r = room(); if (!r) return;
+  const mine = view === 'me';
+  openSheet(mine ? '내 방 문 앞 쪽지' : `${r.name}의 방 문 앞 쪽지`, mine ? '친구들이 내 방 문에 붙이고 간 쪽지예요.' : '한 줄 포스트잇을 문에 붙이고 가요.', '<p class="muted">쪽지를 불러오는 중…</p>');
+  let list;
+  try { list = mine ? state.myNotes : (state.notes = await loadNotes(r)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">쪽지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
+  const items = list.length ? list.map((n) => `<div class="note" style="background:${safeColor(n.c)}"><b>${esc(n.who)} <span>${esc(ago(n.at))}</span></b>${esc(n.text)}</div>`).join('') : `<p class="muted">${mine ? '아직 붙은 쪽지가 없어요. 친구에게 내 방을 알려 보세요.' : '아직 붙은 쪽지가 없어요. 첫 쪽지를 남겨 보세요.'}</p>`;
+  const form = mine ? '' : `<form id="noteForm" class="noteForm"><label for="noteInput">한 줄 쪽지 (40자)</label><div class="row"><input id="noteInput" maxlength="40" placeholder="문에 붙일 말을 적어요" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`;
+  sheetExtra.innerHTML = `<div class="notes">${items}</div>${form}`;
+  const f = document.getElementById('noteForm');
+  if (f) f.addEventListener('submit', async (e) => {
+    e.preventDefault(); const inp = document.getElementById('noteInput'); const v = inp.value.trim(); if (!v) return;
+    const btn = f.querySelector('button'); btn.disabled = true;
+    try { await store.addNote(r.id, { who: state.me.name, text: v, c: NOTE_COLORS[Math.floor(Math.random() * 4)] }); toast(`${r.name}님 방 문에 쪽지를 붙였어요`); state.notes = await loadNotes(r); buildHotspots(); openNotes(); }
+    catch (err) { btn.disabled = false; toast(err && err.code === 'quota_exceeded' ? '저장 공간이 가득 찼어요' : '쪽지를 붙이지 못했어요'); }
+  });
+}
+
+// =============== today photo ===============
+const fileIn = document.getElementById('photoInput');
+function pickPhoto() { fileIn.value = ''; fileIn.click(); }
+fileIn.addEventListener('change', () => {
+  const f = fileIn.files && fileIn.files[0]; if (!f || !state.me) return;
+  const img = new Image(); const url = URL.createObjectURL(f);
+  img.onload = () => {
+    const c = document.createElement('canvas'); const W = 720, Hh = 572; c.width = W; c.height = Hh; const g = c.getContext('2d');
+    const s = Math.max(W / img.width, Hh / img.height); g.drawImage(img, (W - img.width * s) / 2, (Hh - img.height * s) / 2, img.width * s, img.height * s);
+    URL.revokeObjectURL(url);
+    const dataUrl = c.toDataURL('image/jpeg', 0.82);
+    c.toBlob(async (blob) => {
+      toast('액자에 거는 중…');
+      try {
+        const r = await store.uploadPhoto(blob, dataUrl);
+        Object.assign(state.me, { photoId: r.photoId || null, photoPath: r.photoPath || null, photoLocal: r.photoLocal || null, photoDay: store.today() });
+        await save(true); if (view !== 'me') { view = 'me'; } rebuild(); toast('오늘의 한 장을 액자에 걸었어요');
+      } catch (e) { toast('사진을 올리지 못했어요'); }
+    }, 'image/jpeg', 0.82);
+  };
+  img.onerror = () => toast('이 파일은 사진으로 열 수 없어요');
+  img.src = url;
+});
+
+// =============== UI ===============
+const $ = (id) => document.getElementById(id);
+let decoTab = 'items';
+function setCounter(c) { $('counterT').textContent = `TODAY ${c.today}`; $('counterA').textContent = `TOTAL ${c.total.toLocaleString()}`; }
+async function refreshCounts() {
+  const r = room(); if (!r) return;
+  const id = r.id;
+  try { const c = await store.counts(id); if (r.base) { c.today += r.base.today; c.total += r.base.total; c.knock += r.base.knock; } if (room() && room().id === id) { state.counts = c; setCounter(c); renderUI(); } } catch (e) {}
+}
+function swatches(list, cur, attr) { return list.map((c) => `<button class="dot ${c === cur ? 'sel' : ''}" data-${attr}="${c}" style="background:${hex(c)}" aria-label="색 고르기"></button>`).join(''); }
+function renderUI() {
+  const r = room();
+  document.body.dataset.view = view;
+  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-current', b.dataset.go === view || (b.dataset.go === 'me' && view === 'decorate') ? 'page' : 'false');
+  const card = $('card');
+  if (view === 'loading') { card.innerHTML = '<div class="who"><h1>문 여는 중…</h1><p>방을 불러오고 있어요.</p></div>'; return; }
+  if (view === 'onboard') return renderOnboard(card);
+  if (view === 'me') {
+    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p><div class="stats"><span><b>${state.counts.total}</b> 다녀감</span><span><b>${state.counts.knock}</b> 똑똑</span><span><b>${state.myNotes.length}</b> 쪽지</span></div></div>
+      <div class="actions"><button class="btn primary" id="aPhoto">${r.photoDay === store.today() ? '오늘의 한 장 바꾸기' : '오늘의 한 장 남기기'}</button><button class="btn" id="aDeco">방 꾸미기</button></div>`;
+    $('aPhoto').onclick = pickPhoto; $('aDeco').onclick = () => go('decorate');
+  } else if (view === 'surf') {
+    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방</h1><p>${esc(r.bio || '')}</p>${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
+      <div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지 남기기</button><button class="btn primary" id="sNext">다음 방</button></div>`;
+    $('sKnock').onclick = async () => { try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
+    $('sNote').onclick = openNotes; $('sNext').onclick = () => enterRoom(state.visitIndex + 1);
+  } else if (view === 'decorate') {
+    const d = selected >= 0 ? state.me.items[selected] : null, cat = d && CATALOG.find((c) => c.type === d.type);
+    const tabs = [['items', '가구'], ['wall', '벽지'], ['floor', '바닥'], ['me', '나']];
+    let drawer = '';
+    if (decoTab === 'items') drawer = CATALOG.map((c) => `<button class="item" data-add="${c.type}"><span class="sw sw-${c.type}"></span>${c.name}</button>`).join('');
+    else if (decoTab === 'wall') drawer = Object.entries(WALLS).map(([k, w]) => `<button class="item ${state.me.wall === k ? 'sel' : ''}" data-wall="${k}"><span class="sw" style="background:${w.l}"></span>${w.name}</button>`).join('');
+    else if (decoTab === 'floor') drawer = Object.entries(FLOORS).map(([k, f]) => `<button class="item ${state.me.floor === k ? 'sel' : ''}" data-floor="${k}"><span class="sw" style="background:${f.a}"></span>${f.name}</button>`).join('');
+    else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"></div>`;
+    card.innerHTML = `<div class="deco"><div class="decoHead"><b>${d ? esc(cat ? cat.name : d.type) + ' 선택됨' : '가구를 눌러 끌어서 옮겨 보세요'}</b><div class="row">${d ? '<button class="btn" id="dRot">돌리기</button><button class="btn" id="dDel">빼기</button>' : ''}<button class="btn primary" id="dDone">완료</button></div></div>
+      <div class="seg">${tabs.map(([k, n]) => `<button data-t="${k}" class="${decoTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="drawer">${drawer}</div></div>`;
+    $('dDone').onclick = () => { save(true); go('me'); toast('방을 저장했어요'); };
+    if (d) { $('dRot').onclick = () => { d.r = +(((d.r || 0) + Math.PI / 2) % (Math.PI * 2)).toFixed(4); itemMeshes[selected].rotation.y = d.r; save(); }; $('dDel').onclick = () => { state.me.items.splice(selected, 1); selected = -1; save(); rebuild(); toast('가구를 뺐어요'); }; }
+    for (const b of card.querySelectorAll('.seg button')) b.onclick = () => { decoTab = b.dataset.t; renderUI(); };
+    for (const b of card.querySelectorAll('[data-add]')) b.onclick = () => { if (state.me.items.length >= 24) { toast('가구는 24개까지 놓을 수 있어요'); return; } state.me.items.push(it(b.dataset.add, +(0.5 + Math.random()).toFixed(2), +(0.5 + Math.random()).toFixed(2))); selected = state.me.items.length - 1; save(); rebuild(); toast('가운데에 놓았어요. 끌어서 옮겨 보세요'); };
+    for (const b of card.querySelectorAll('[data-wall]')) b.onclick = () => { state.me.wall = b.dataset.wall; save(); applySurfaces(state.me); renderUI(); };
+    for (const b of card.querySelectorAll('[data-floor]')) b.onclick = () => { state.me.floor = b.dataset.floor; save(); applySurfaces(state.me); renderUI(); };
+    for (const b of card.querySelectorAll('[data-shirt]')) b.onclick = () => { state.me.shirt = +b.dataset.shirt; save(); rebuild(); };
+    for (const b of card.querySelectorAll('[data-hair]')) b.onclick = () => { state.me.hair = +b.dataset.hair; save(); rebuild(); };
+    const bio = $('bioIn'); if (bio) bio.addEventListener('change', () => { state.me.bio = bio.value.trim().slice(0, 40); save(); });
+  }
+}
+
+// =============== onboarding ===============
+let obStep = 0;
+function renderOnboard(card) {
+  const d = state.draft;
+  const dots = `<div class="steps">${[0, 1, 2, 3].map((i) => `<i class="${i <= obStep ? 'on' : ''}"></i>`).join('')}</div>`;
+  if (obStep === 0) {
+    card.innerHTML = `<div class="ob">${dots}<h1>문 열고, 내 방에 놀러 와.</h1><p>도어리는 내 방 하나로 시작하는 SNS예요. 방을 꾸미고, 오늘의 한 장을 걸고, 친구 방 문에 쪽지를 붙여요.</p><div class="actions"><button class="btn primary" id="obNext">내 방 만들기</button></div></div>`;
+  } else if (obStep === 1) {
+    card.innerHTML = `<div class="ob">${dots}<h1>방 문패에 뭐라고 적을까요?</h1><label class="lab" for="obName">이름 (10자까지)</label><input id="obName" maxlength="10" value="${esc(d.name)}" placeholder="예: 춘호" autocomplete="nickname"><label class="lab" for="obBio">한 줄 소개 (40자까지)</label><input id="obBio" maxlength="40" value="${esc(d.bio)}" placeholder="예: 오늘 기분 맑음. 편하게 놀다 가요."><p class="err" id="obErr" role="alert"></p><div class="actions"><button class="btn" id="obBack">이전</button><button class="btn primary" id="obNext">다음</button></div></div>`;
+    const nm = $('obName'); nm.addEventListener('input', () => { d.name = nm.value.trim().slice(0, 10); drawSign(d.name || '내 방'); });
+    $('obBio').addEventListener('input', (e) => { d.bio = e.target.value.trim().slice(0, 40); });
+    setTimeout(() => nm.focus(), 50);
+  } else if (obStep === 2) {
+    card.innerHTML = `<div class="ob">${dots}<h1>내 미니미를 골라요</h1><div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, d.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, d.hair, 'hair')}</div></div><div class="actions"><button class="btn" id="obBack">이전</button><button class="btn primary" id="obNext">다음</button></div></div>`;
+    for (const b of card.querySelectorAll('[data-shirt]')) b.onclick = () => { d.shirt = +b.dataset.shirt; rebuild(); };
+    for (const b of card.querySelectorAll('[data-hair]')) b.onclick = () => { d.hair = +b.dataset.hair; rebuild(); };
+  } else {
+    card.innerHTML = `<div class="ob">${dots}<h1>방 분위기를 골라요</h1><div class="drawer">${Object.entries(WALLS).map(([k, w]) => `<button class="item ${d.wall === k ? 'sel' : ''}" data-wall="${k}"><span class="sw" style="background:${w.l}"></span>${w.name}</button>`).join('')}</div><div class="actions"><button class="btn" id="obBack">이전</button><button class="btn primary" id="obNext">이 방으로 시작</button></div></div>`;
+    for (const b of card.querySelectorAll('[data-wall]')) b.onclick = () => { d.wall = b.dataset.wall; applySurfaces(d); renderUI(); };
+  }
+  const back = $('obBack'); if (back) back.onclick = () => { obStep--; renderUI(); };
+  $('obNext').onclick = async () => {
+    if (obStep === 1 && !d.name) { $('obErr').textContent = '이름을 한 글자 이상 적어 주세요.'; $('obName').focus(); return; }
+    if (obStep < 3) { obStep++; renderUI(); return; }
+    $('obNext').disabled = true;
+    state.me = { ...d, id: store.info().uid, createdAt: Date.now() };
+    await save(true);
+    startMine(); toast(`${d.name}의 방이 생겼어요!`);
+  };
+}
+
+// =============== navigation ===============
+let unwatch = null;
+function startMine() {
+  view = 'me';
+  if (!unwatch) unwatch = store.watchMyNotes((list, added) => {
+    state.myNotes = list;
+    if (added && added.length) toast(`${added[0].who}님이 문에 쪽지를 붙였어요`);
+    if (view === 'me') { buildHotspots(); renderUI(); }
+  });
+  rebuild(); refreshCounts();
+}
+async function loadOthers() {
+  let real = [];
+  try { real = await store.listRooms(); } catch (e) {}
+  real = real.filter((r) => Array.isArray(r.items) && r.name).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
+  state.others = [...real, ...SAMPLES];
+}
+async function enterRoom(i) {
+  if (!state.others.length) await loadOthers();
+  state.visitIndex = ((i % state.others.length) + state.others.length) % state.others.length;
+  view = 'surf'; state.notes = []; state.counts = { today: 0, total: 0, knock: 0 };
+  rebuild();
+  const r = visiting();
+  store.visit(r.id).then(refreshCounts);
+  loadNotes(r).then((n) => { if (visiting() === r) { state.notes = n; buildHotspots(); } }).catch(() => {});
+}
+function go(v) {
+  const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0';
+  if (view === 'onboard' || view === 'loading') return;
+  const prev = view; selected = -1; sheet.classList.remove('open');
+  if (v === 'surf') { if (prev !== 'surf') loadOthers().then(() => enterRoom(0)); return; }
+  view = v;
+  if (prev === 'surf') { rebuild(); refreshCounts(); } else { buildHotspots(); renderUI(); }
+}
+for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
+  const g = b.dataset.go;
+  if (view === 'onboard' || view === 'loading') return;
+  if (g === 'photo') { if (view !== 'me') go('me'); pickPhoto(); }
+  else if (g === 'notes') { if (view !== 'me') go('me'); openNotes(); }
+  else go(g);
+});
+
+// =============== decorate ===============
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+let selected = -1, dragging = false, dragOff = new THREE.Vector3();
+const selRing = new THREE.Mesh(new THREE.RingGeometry(1, 1.12, 48), new THREE.MeshBasicMaterial({ color: 0x3d7be0, transparent: true, opacity: 0.9, depthWrite: false })); selRing.rotation.x = -Math.PI / 2; selRing.visible = false; scene.add(selRing);
+function pointerTo(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function pickItem() { const hits = ray.intersectObjects(itemMeshes, true); if (!hits.length) return -1; let o = hits[0].object; while (o && o.userData.index === undefined) o = o.parent; return o ? o.userData.index : -1; }
+function select(i) { selected = i; renderUI(); }
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (view !== 'decorate') return;
+  pointerTo(e); const i = pickItem();
+  if (i < 0) { select(-1); return; }
+  select(i); dragging = true; controls.enabled = false;
+  ray.ray.intersectPlane(floorPlane, hit); dragOff.copy(itemMeshes[i].position).sub(hit); dragOff.y = 0;
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!dragging || selected < 0) return;
+  pointerTo(e); if (!ray.ray.intersectPlane(floorPlane, hit)) return;
+  const g = itemMeshes[selected], rr = Math.min(g.userData.r || 1, 2.2), lim = N / 2 - 0.2;
+  g.position.x = THREE.MathUtils.clamp(hit.x + dragOff.x, -lim + rr * 0.6, lim - rr * 0.6);
+  g.position.z = THREE.MathUtils.clamp(hit.z + dragOff.z, -lim + rr * 0.6, lim - rr * 0.6);
+});
+const endDrag = () => { if (!dragging) return; dragging = false; controls.enabled = true; if (selected >= 0) { const d = state.me.items[selected], g = itemMeshes[selected]; d.x = +g.position.x.toFixed(2); d.z = +g.position.z.toFixed(2); save(); } };
+renderer.domElement.addEventListener('pointerup', endDrag); renderer.domElement.addEventListener('pointercancel', endDrag);
+
+
+// =============== day / night ===============
+let night = false;
+function setNight(v) {
+  night = v;
+  document.body.classList.toggle('night', v);
+  hemi.intensity = v ? 0.35 : 1.25; hemi.color.set(v ? 0x8fa2ff : 0xeaf4ff);
+  sun.intensity = v ? 0.25 : 2.1; sun.color.set(v ? 0x9fb3ff : 0xfff3e0);
+  for (const l of lamps) { l.light.intensity = v ? 26 : 4; l.shade.material.emissiveIntensity = v ? 1.2 : 0.25; }
+  doorLight.intensity = v ? 30 : 18; skyMat.color.set(v ? 0x2a3270 : 0xffffff);
+  $('nightBtn').textContent = v ? '낮으로' : '밤으로';
+}
+$('nightBtn').addEventListener('click', () => setNight(!night));
+
+
+// =============== loop ===============
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  const phone = w < 520; camera.zoom = phone ? 0.4 : Math.min(0.8, (h - 260) / 580);
+  camera.setViewOffset(w, h, 0, phone ? h * 0.07 : h * 0.06, w, h); camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+const v3 = new THREE.Vector3(); const clock = new THREE.Clock();
+controls.addEventListener('start', () => { const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0'; });
+function tick() {
+  const t = clock.getElapsedTime();
+  if (!reduce.matches) {
+    if (owner) { owner.userData.body.position.y = Math.abs(Math.sin(t * 2)) * 0.06; owner.rotation.y = 0.35 + Math.sin(t * 0.7) * 0.15; }
+    if (visitor) visitor.userData.body.position.y = Math.abs(Math.sin(t * 2 + 1)) * 0.06;
+    for (const s of spinners) s.rotation.y = t * 1.5;
+  }
+  if (selected >= 0 && view === 'decorate' && itemMeshes[selected]) { const g = itemMeshes[selected], rr = (g.userData.r || 1) * 0.9; selRing.visible = true; selRing.position.set(g.position.x, 0.06, g.position.z); selRing.scale.setScalar(rr); }
+  else selRing.visible = false;
+  controls.update(); renderer.render(scene, camera);
+  const w = stage.clientWidth, h = stage.clientHeight;
+  for (const hs of hotspots) { v3.copy(hs.pos).project(camera); hs.el.style.transform = `translate(-50%,-50%) translate(${(v3.x * 0.5 + 0.5) * w}px,${(-v3.y * 0.5 + 0.5) * h}px)`; }
+  requestAnimationFrame(tick);
+}
+
+async function boot() {
+  view = 'loading';
+  state.draft = { id: 'draft', name: '', bio: '', tags: [], wall: 'sky', floor: 'wood', shirt: SHIRTS[0], hair: HAIRS[0], items: starterItems() };
+  rebuild(); tick();
+  try { await store.init(); } catch (e) { $('card').innerHTML = '<div class="who"><h1>문을 열지 못했어요</h1><p>잠시 뒤 새로고침해 주세요.</p></div>'; return; }
+  let mine = null;
+  try { mine = await store.loadMyRoom(); }
+  catch (e) {
+    $('card').innerHTML = '<div class="who"><h1>방을 불러오지 못했어요</h1><p>연결이 잠시 불안정해요. 다시 시도해 주세요.</p></div><div class="actions"><button class="btn primary" id="retry">다시 시도</button></div>';
+    $('retry').onclick = () => { $('card').innerHTML = ''; bootLoad(); };
+    return;
+  }
+  afterLoad(mine);
+}
+async function bootLoad() { try { afterLoad(await store.loadMyRoom()); } catch (e) { toast('아직 연결이 안 돼요'); } }
+function afterLoad(mine) {
+  if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 24) : starterItems() }; startMine(); }
+  else { view = 'onboard'; obStep = 0; rebuild(); }
+}
+boot();
+window.__doory = { setNight, go, state, store, camera, controls, enterRoom, select: (i) => { selected = i; renderUI(); }, rebuild };

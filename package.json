@@ -1,0 +1,15 @@
+{
+  "name": "doory",
+  "private": true,
+  "description": "도어리 - 싸이월드 감성 3D 미니룸 SNS",
+  "scripts": {
+    "bundle": "esbuild src/main.js --bundle --minify --format=iife --outfile=src/bundle.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

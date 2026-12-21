@@ -1,0 +1,111 @@
+// 도어리 저장소: 공유 저장소(db)가 있으면 거기에, 없으면 이 기기에만 저장
+const LKEY = 'doory.v2';
+const safe = (s) => String(s).replace(/[^A-Za-z0-9_\-.~:@+]/g, '_').slice(0, 120) || 'x';
+export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+const withTimeout = (p, ms = 10000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
+
+let db = null, assets = null, uid = null, mode = 'local';
+let canWrite = true;
+let local = { me: null, notes: {}, visits: {}, knocks: {} };
+try { const s = JSON.parse(localStorage.getItem(LKEY)); if (s && typeof s === 'object') local = Object.assign(local, s); } catch (e) {}
+const saveLocal = () => { try { localStorage.setItem(LKEY, JSON.stringify(local)); } catch (e) {} };
+
+export async function init() {
+  try {
+    if (!window.claude || !window.claude.use) return mode;
+    const [d, u] = await withTimeout(Promise.all([window.claude.use('db'), window.claude.use('user')]), 12000);
+    if (!d || !u) return mode;
+    const id = await u.id();
+    if (!id) return mode;
+    db = d; uid = id; mode = 'cloud';
+    try { const c = await u.can('data.write'); if (c === false) canWrite = false; } catch (e) {}
+    try { assets = await window.claude.use('assets'); } catch (e) { assets = null; }
+  } catch (e) { mode = 'local'; }
+  return mode;
+}
+export const info = () => ({ mode, uid: mode === 'cloud' ? safe(uid) : 'me', canWrite });
+const myId = () => (mode === 'cloud' ? safe(uid) : 'me');
+
+// ---------- my room ----------
+export async function loadMyRoom() {
+  if (mode !== 'cloud') return local.me;
+  const snap = await withTimeout(db.doc('rooms/' + uid).get());
+  return snap.exists ? { ...snap.data(), id: myId() } : null;
+}
+let chain = Promise.resolve(), pending = null, timer = null;
+export function saveMyRoom(room, immediate = false) {
+  const body = { name: room.name, bio: room.bio, tags: room.tags || [], wall: room.wall, floor: room.floor, shirt: room.shirt, hair: room.hair, items: room.items, photoId: room.photoId || null, photoDay: room.photoDay || null, updatedAt: Date.now(), createdAt: room.createdAt || Date.now() };
+  if (mode !== 'cloud') { local.me = { ...body, photoLocal: room.photoLocal || null }; saveLocal(); return Promise.resolve(); }
+  if (!canWrite) return Promise.resolve();
+  pending = body; clearTimeout(timer);
+  return new Promise((res) => {
+    timer = setTimeout(() => {
+      const b = pending; pending = null;
+      chain = chain.then(() => db.doc('rooms/' + uid).set(b)).catch((e) => { if (e && e.code === 'invalid_argument') canWrite = false; onError(e); }).then(res);
+    }, immediate ? 0 : 700);
+  });
+}
+let onError = () => {};
+export const setErrorHandler = (fn) => { onError = fn; };
+
+// ---------- other rooms ----------
+export async function listRooms() {
+  if (mode !== 'cloud') return [];
+  const snap = await withTimeout(db.collection('rooms').orderBy('updatedAt', 'desc').limit(60).get());
+  return snap.docs.filter((d) => d.id !== uid).map((d) => ({ ...d.data(), id: safe(d.id), docId: d.id }));
+}
+
+// ---------- notes ----------
+export async function getNotes(roomId) {
+  if (mode !== 'cloud' || roomId.startsWith('sample:')) return (local.notes[roomId] || []).slice();
+  const snap = await withTimeout(db.collection('notes').where('room', '==', roomId).orderBy('at', 'desc').limit(60).get());
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+}
+export async function addNote(roomId, note) {
+  const n = { room: roomId, by: myId(), who: String(note.who).slice(0, 12), text: String(note.text).slice(0, 40), c: note.c, at: Date.now() };
+  if (mode !== 'cloud' || roomId.startsWith('sample:')) { (local.notes[roomId] = local.notes[roomId] || []).unshift(n); saveLocal(); return; }
+  await db.collection('notes').add(n);
+}
+export async function deleteNote(roomId, noteId) {
+  if (mode !== 'cloud') return;
+  await db.doc('notes/' + safe(noteId)).delete();
+}
+// 내 방 문에 새 쪽지가 붙으면 알려 줌
+export function watchMyNotes(cb) {
+  if (mode !== 'cloud') { cb((local.notes.me || []).slice(), false); return () => {}; }
+  let first = true;
+  return db.collection('notes').where('room', '==', myId()).orderBy('at', 'desc').limit(60).onSnapshot((snap) => {
+    const added = first ? [] : snap.docChanges().filter((c) => c.type === 'added' && !c.doc.metadata.hasPendingWrites).map((c) => c.doc.data());
+    if (!snap.metadata.fromCache) first = false;
+    cb(snap.docs.map((d) => ({ ...d.data(), id: d.id })), added);
+  }, () => {});
+}
+
+// ---------- visits & knocks ----------
+export async function visit(roomId) {
+  if (roomId === myId()) return;
+  const day = today();
+  if (mode !== 'cloud' || roomId.startsWith('sample:')) { const k = roomId + '|' + day; if (!local.visits[k]) { local.visits[k] = 1; saveLocal(); } return; }
+  if (!canWrite) return;
+  try { await db.doc('visits/' + safe(roomId + '~' + myId() + '~' + day)).set({ room: roomId, by: myId(), day }); } catch (e) {}
+}
+export async function knock(roomId) {
+  if (mode !== 'cloud' || roomId.startsWith('sample:')) { local.knocks[roomId] = (local.knocks[roomId] || 0) + 1; saveLocal(); return; }
+  await db.doc('knocks/' + safe(roomId + '~' + myId())).set({ room: roomId, by: myId(), at: Date.now() });
+}
+export async function counts(roomId) {
+  if (mode !== 'cloud' || roomId.startsWith('sample:')) {
+    const t = Object.keys(local.visits).filter((k) => k.startsWith(roomId + '|'));
+    return { today: t.filter((k) => k.endsWith('|' + today())).length, total: t.length, knock: local.knocks[roomId] || 0 };
+  }
+  const [v, k] = await withTimeout(Promise.all([db.collection('visits').where('room', '==', roomId).limit(1000).get(), db.collection('knocks').where('room', '==', roomId).limit(1000).get()]));
+  const d = today();
+  return { today: v.docs.filter((x) => x.data().day === d).length, total: v.size, knock: k.size };
+}
+
+// ---------- photo ----------
+export async function uploadPhoto(blob, dataUrl) {
+  if (mode === 'cloud' && assets) { const r = await assets.upload(blob); return { photoId: r.id, url: r.url || '/_blob/' + r.id }; }
+  return { photoLocal: dataUrl, url: dataUrl };
+}
+export const photoUrl = (room) => (room.photoId ? '/_blob/' + room.photoId : room.photoLocal || null);
