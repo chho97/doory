@@ -134,3 +134,5 @@ export async function deletePyeong() {}
 export async function todayHot() { return {}; }
 
 export function joinLive() { return null; }
+export async function listVisitors() { return []; }
+export async function deleteMyRoom() {}

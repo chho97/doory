@@ -174,3 +174,14 @@ export function joinLive(roomId, me, h) {
     leave: () => { try { sbc().removeChannel(ch); } catch (e) {} },
   };
 }
+
+// ───────── Day 6: 발자국(누가 다녀갔나) ─────────
+export async function listVisitors(roomId) {
+  if (roomId.startsWith('sample:')) return [];
+  const rows = must(await withTimeout(sbc().from('visits').select('visitor,day').eq('room', roomId).order('day', { ascending: false }).limit(80)));
+  const ids = [...new Set(rows.map((r) => r.visitor))];
+  const rooms = ids.length ? must(await sbc().from('rooms').select('user_id,name,shirt,wall').in('user_id', ids)) : [];
+  const by = Object.fromEntries(rooms.map((r) => [r.user_id, r]));
+  return rows.filter((r) => by[r.visitor]).map((r) => ({ id: r.visitor, day: r.day, name: by[r.visitor].name, shirt: by[r.visitor].shirt }));
+}
+export async function deleteMyRoom() { must(await sbc().from('rooms').delete().eq('user_id', uid)); }

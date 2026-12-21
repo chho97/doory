@@ -145,6 +145,14 @@ body:not([data-view=me]):not([data-view=surf]) .emoteBar{display:none}
 .emoteFx{position:absolute;left:0;top:0;font-size:34px;pointer-events:none}
 .item small{color:#c2255c}
 .sw-xtree{background:#2e8b57;border-radius:50% 50% 6px 6px}.sw-snowman{background:#fff;border-radius:50%}.sw-gift{background:#ff6b6b}.sw-guitar{background:#d39a68;border-radius:50%}.sw-fishbowl{background:#bfe6ff;border-radius:50%}.sw-easel{background:#fff6e0}
+
+.dotc{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.snap{width:100%;border-radius:16px;margin-bottom:12px;display:block}
+.dl{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:10px}
+
+.deco{max-height:min(58vh,520px);overflow-y:auto;overscroll-behavior:contain}
+.decoHead{position:sticky;top:0;background:rgba(255,255,255,.97);z-index:2;padding-bottom:6px}
+.seg{position:sticky;top:52px;background:rgba(255,255,255,.97);z-index:2;margin-top:0!important;padding:6px 0}
 </style>
 </head>
 <body data-view="me">
@@ -162,7 +170,7 @@ body:not([data-view=me]):not([data-view=surf]) .emoteBar{display:none}
 <div class="hint">드래그해서 방을 돌려 보세요 · 물건을 눌러 보세요</div>
 <div id="toast" role="status"></div>
 <div class="dock">
-  <div class="emoteBar" id="emoteBar"><span id="liveCount" class="liveCount" hidden></span><button data-emote="hi" aria-label="인사하기">👋</button><button data-emote="heart" aria-label="하트 보내기">💗</button><button data-emote="jump" aria-label="점프하기">⭐</button></div>
+  <div class="emoteBar" id="emoteBar"><span id="liveCount" class="liveCount" hidden></span><button data-emote="hi" aria-label="인사하기">👋</button><button data-emote="heart" aria-label="하트 보내기">💗</button><button data-emote="jump" aria-label="점프하기">⭐</button><button id="snapBtn" aria-label="방 사진 찍기">📷</button></div>
   <div id="card"></div>
   <nav class="tabs" aria-label="도어리 메뉴">
     <button data-go="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M10 20v-6h4v6"/></svg>내 방</button>
