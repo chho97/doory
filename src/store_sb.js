@@ -154,6 +154,7 @@ export async function listPhotos(roomId) {
   const rows = must(await withTimeout(sbc().from('photos').select('*').eq('owner', roomId).order('created_at', { ascending: false }).limit(60)));
   return rows.map((r) => ({ url: photoUrl({ photoPath: r.path }), day: r.day }));
 }
+export const postUrl = (id) => `${location.origin}${location.pathname}?post=${encodeURIComponent(id)}`;
 export const shareUrl = (id) => location.origin + location.pathname + '?room=' + encodeURIComponent(id) + (uid ? '&inv=' + encodeURIComponent(uid) : '');
 export const supports = { ilchon: true, share: true, gallery: true, diary: true, pyeong: true, explore: true };
 // ───────── Day 4: 다이어리, 일촌평, 둘러보기 ─────────
@@ -230,10 +231,13 @@ async function namesOf(ids) {
   const rows = must(await sbc().from('rooms').select('user_id,name,shirt,tags').in('user_id', u));
   return Object.fromEntries(rows.map((r) => [r.user_id, { name: r.name, shirt: r.shirt, tags: r.tags || [] }]));
 }
-export async function listFeed({ owner, group, kind, limit = 20, before, tag } = {}) {
+export async function myBookmarks() { if (!uid) return []; return must(await sbc().from('bookmarks').select('post_id').eq('user_id', uid).order('created_at', { ascending: false }).limit(200)).map((b) => b.post_id); }
+export async function bookmark(postId, on) { if (on) { const r = await sbc().from('bookmarks').insert({ user_id: uid, post_id: postId }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('bookmarks').delete().eq('user_id', uid).eq('post_id', postId)); }
+export async function listFeed({ owner, group, kind, limit = 20, before, tag, ids: onlyIds } = {}) {
   let q = sbc().from('posts').select('id,owner,kind,path,caption,group_id,bgm,created_at,post_likes(count),post_comments(count)').order('created_at', { ascending: false }).limit(limit);
   if (owner) q = q.eq('owner', owner); if (kind) q = q.eq('kind', kind); if (before) q = q.lt('created_at', new Date(before).toISOString()); if (tag) { const t = String(tag).replace(/[^0-9A-Za-z가-힣_]/g, '').slice(0, 20); if (t) q = q.ilike('caption', `%#${t}%`); }
-  q = group ? q.eq('group_id', group) : owner || tag ? q : q.is('group_id', null);
+  if (onlyIds) { if (!onlyIds.length) return []; q = q.in('id', onlyIds.slice(0, 200)); }
+  q = onlyIds ? q : group ? q.eq('group_id', group) : owner || tag ? q : q.is('group_id', null);
   const rows = must(await q); const ids = rows.map((r) => r.id);
   const mine = ids.length && uid ? must(await sbc().from('post_likes').select('post_id').eq('liker', uid).in('post_id', ids)).map((r) => r.post_id) : [];
   const names = await namesOf(rows.map((r) => r.owner));

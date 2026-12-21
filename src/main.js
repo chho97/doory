@@ -62,6 +62,7 @@ const NOTE_COLORS = ['#fff7a8', '#ffd1dc', '#c9f2dd', '#e3d9ff'];
 // =============== state ===============
 const MOODS = ['😊 맑음', '🥱 졸려', '🔥 열일', '🌧 꿀꿀', '💗 설렘', '🎧 음악 중', '🍜 배고파', '🌙 밤샘'];
 const state = { blocked: new Set(), owned: new Set(), extras: { id: null, diaries: [], pyeongs: [] }, me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [], ilchon: { friends: [], incoming: [], outgoing: [] }, ilchonN: 0, returnTo: null };
+const urlPost = (() => { try { return new URLSearchParams(location.search).get('post'); } catch (e) { return null; } })();
 const urlInv = (() => { try { return new URLSearchParams(location.search).get('inv'); } catch (e) { return null; } })();
 const urlRoom = (() => { try { return new URLSearchParams(location.search).get('room'); } catch (e) { return null; } })();
 let view = 'loading'; // loading | onboard | me | decorate | surf
@@ -1460,6 +1461,7 @@ function afterLoad(mine) {
   if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 24) : starterItems() }; state.returnTo = target; startMine(); }
   else if (target) { view = 'surf'; enterRoomById(target); }
   else { view = 'onboard'; obStep = 0; rebuild(); }
+  if (urlPost && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ postId: urlPost }), 1200); }
 }
 initFeed({ store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.classList.remove('open'), sheetExtra, $, hex,
   playBgm: (k) => bgm.play(k), stopBgm: () => bgm.stop(), isFriend: (id) => isFriend(id), bgmName: (k) => (bgm.BGMS[k] || {}).name,

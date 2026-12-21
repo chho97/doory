@@ -170,3 +170,6 @@ export async function waterWeek() { return 0; }
 export async function editCaption() {}
 export async function likeComment() {}
 export async function myReplyActivity() { return []; }
+export async function myBookmarks() { return []; }
+export async function bookmark() {}
+export const postUrl = (id) => `${location.origin}${location.pathname}?post=${id}`;
