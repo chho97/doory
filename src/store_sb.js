@@ -89,3 +89,52 @@ export async function uploadPhoto(blob) {
   return { photoPath: path, url: photoUrl({ photoPath: path }) };
 }
 export const photoUrl = (room) => (room && room.photoPath ? sbc().storage.from('photos').getPublicUrl(room.photoPath).data.publicUrl : null);
+
+// ───────── Day 3: 남의 방 하나 불러오기, 일촌, 사진첩 ─────────
+export async function getRoom(id) {
+  const row = must(await withTimeout(sbc().from('rooms').select('*').eq('user_id', id).maybeSingle()));
+  return toRoom(row);
+}
+const toIlchon = (r) => ({ requester: r.requester, target: r.target, status: r.status, requesterName: r.requester_name, targetName: r.target_name, at: Date.parse(r.created_at) });
+// 내 일촌·받은 신청·보낸 신청
+export async function myIlchons() {
+  const rows = must(await withTimeout(sbc().from('ilchons').select('*').or(`requester.eq.${uid},target.eq.${uid}`)));
+  const all = rows.map(toIlchon);
+  const other = (x) => (x.requester === uid ? x.target : x.requester);
+  const ids = [...new Set(all.map(other))];
+  const rooms = ids.length ? must(await sbc().from('rooms').select('user_id,name,shirt,hair,wall').in('user_id', ids)) : [];
+  const byId = Object.fromEntries(rooms.map((r) => [r.user_id, r]));
+  const pack = (x) => ({ ...x, other: other(x), otherName: byId[other(x)] ? byId[other(x)].name : '알 수 없음', myCall: x.requester === uid ? x.requesterName : x.targetName, theirCall: x.requester === uid ? x.targetName : x.requesterName });
+  return {
+    friends: all.filter((x) => x.status === 'accepted').map(pack),
+    incoming: all.filter((x) => x.status === 'pending' && x.target === uid).map(pack),
+    outgoing: all.filter((x) => x.status === 'pending' && x.requester === uid).map(pack),
+  };
+}
+export async function ilchonCount(roomId) {
+  if (roomId.startsWith('sample:')) return 0;
+  const q = (col) => sbc().from('ilchons').select('*', { count: 'exact', head: true }).eq('status', 'accepted').eq(col, roomId);
+  const [a, b] = await Promise.all([q('requester'), q('target')]);
+  return (a.count || 0) + (b.count || 0);
+}
+export async function requestIlchon(target, callName) {
+  must(await sbc().from('ilchons').insert({ requester: uid, target, requester_name: String(callName || '').slice(0, 10) }));
+}
+export async function acceptIlchon(requester, callName) {
+  must(await sbc().from('ilchons').update({ status: 'accepted', target_name: String(callName || '').slice(0, 10) }).eq('requester', requester).eq('target', uid));
+}
+export async function removeIlchon(other) {
+  must(await sbc().from('ilchons').delete().or(`and(requester.eq.${uid},target.eq.${other}),and(requester.eq.${other},target.eq.${uid})`));
+}
+export function watchIlchons(cb) {
+  const ch = sbc().channel('my-ilchons').on('postgres_changes', { event: '*', schema: 'public', table: 'ilchons', filter: `target=eq.${uid}` }, () => cb()).on('postgres_changes', { event: '*', schema: 'public', table: 'ilchons', filter: `requester=eq.${uid}` }, () => cb()).subscribe();
+  return () => sbc().removeChannel(ch);
+}
+export async function addPhotoHistory(path) { must(await sbc().from('photos').insert({ owner: uid, path, day: today() })); }
+export async function listPhotos(roomId) {
+  if (roomId.startsWith('sample:')) return [];
+  const rows = must(await withTimeout(sbc().from('photos').select('*').eq('owner', roomId).order('created_at', { ascending: false }).limit(60)));
+  return rows.map((r) => ({ url: photoUrl({ photoPath: r.path }), day: r.day }));
+}
+export const shareUrl = (id) => location.origin + location.pathname + '?room=' + encodeURIComponent(id);
+export const supports = { ilchon: true, share: true, gallery: true };

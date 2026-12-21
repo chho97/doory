@@ -109,3 +109,19 @@ export async function uploadPhoto(blob, dataUrl) {
   return { photoLocal: dataUrl, url: dataUrl };
 }
 export const photoUrl = (room) => (room.photoId ? '/_blob/' + room.photoId : room.photoLocal || null);
+
+// ───────── Day 3 기능: 이 미리보기 저장소에서는 일부만 지원 ─────────
+export async function getRoom(id) {
+  if (mode !== 'cloud') return null;
+  const all = await listRooms(); return all.find((r) => r.id === id) || null;
+}
+export async function myIlchons() { return { friends: [], incoming: [], outgoing: [] }; }
+export async function ilchonCount() { return 0; }
+export async function requestIlchon() { throw { code: 'unsupported' }; }
+export async function acceptIlchon() { throw { code: 'unsupported' }; }
+export async function removeIlchon() { throw { code: 'unsupported' }; }
+export function watchIlchons() { return () => {}; }
+export async function addPhotoHistory() {}
+export async function listPhotos(roomId) { return []; }
+export const shareUrl = () => location.href.split('?')[0];
+export const supports = { ilchon: false, share: false, gallery: false };

@@ -36,7 +36,8 @@ const SAMPLES = [
 const NOTE_COLORS = ['#fff7a8', '#ffd1dc', '#c9f2dd', '#e3d9ff'];
 
 // =============== state ===============
-const state = { me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [] };
+const state = { me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [], ilchon: { friends: [], incoming: [], outgoing: [] }, ilchonN: 0, returnTo: null };
+const urlRoom = (() => { try { return new URLSearchParams(location.search).get('room'); } catch (e) { return null; } })();
 let view = 'loading'; // loading | onboard | me | decorate | surf
 const visiting = () => state.others[state.visitIndex % Math.max(1, state.others.length)];
 const room = () => (view === 'surf' ? visiting() : view === 'onboard' || view === 'loading' ? state.draft : state.me);
@@ -212,9 +213,9 @@ function rebuild() {
     const g = build(d.type, d.color); g.position.set(d.x, 0, d.z); g.rotation.y = d.r || 0; g.userData.index = i; roomGroup.add(g); itemMeshes.push(g);
     if (g.userData.lamp) lamps.push(g.userData.lamp); if (g.userData.spin) spinners.push(g.userData.spin);
   });
-  owner = minimi(r.shirt, r.hair); owner.position.set(0.3, 0, 1.0); owner.rotation.y = 0.35; roomGroup.add(owner);
+  owner = minimi(r.shirt, r.hair); owner.position.set(0.3, 0, 1.0); owner.rotation.y = 0.35; roomGroup.add(owner); walk = null;
   visitor = null;
-  if (view === 'surf') { visitor = minimi(state.me.shirt, state.me.hair); visitor.position.set(2.3, 0, -2.6); visitor.rotation.y = 0.5; roomGroup.add(visitor); }
+  if (view === 'surf' && state.me) { visitor = minimi(state.me.shirt, state.me.hair); visitor.position.set(2.3, 0, -2.6); visitor.rotation.y = 0.5; roomGroup.add(visitor); }
   applySurfaces(r); drawSign(r.name || '내 방'); setPhoto(store.photoUrl(r)); setNight(night);
   buildHotspots(); renderUI();
 }
@@ -235,6 +236,14 @@ function buildHotspots() {
     if (view === 'me') pickPhoto();
     else openSheet('오늘의 한 장', has ? `${r.name}님이 오늘 남긴 사진이 액자에 걸려 있어요.` : `${r.name}님은 아직 오늘의 한 장을 안 남겼어요.`);
   });
+  if (store.supports.gallery && !r.sample) mk('창문 · 사진첩', new THREE.Vector3(-N / 2 + 0.2, 5.4, 0), () => openGallery(r));
+}
+async function openGallery(r) {
+  openSheet(`${r.name}의 사진첩`, '그동안 남긴 오늘의 한 장이에요.', '<p class="muted">불러오는 중…</p>');
+  try {
+    const list = await store.listPhotos(r.id);
+    sheetExtra.innerHTML = list.length ? `<div class="gallery">${list.map((p) => `<figure><img src="${esc(p.url)}" alt="${esc(p.day)}의 한 장" loading="lazy"><figcaption>${esc(p.day)}</figcaption></figure>`).join('')}</div>` : `<p class="muted">${view === 'me' ? '아직 사진이 없어요. 오늘의 한 장을 남겨 보세요.' : '아직 사진이 없어요.'}</p>`;
+  } catch (e) { sheetExtra.innerHTML = '<p class="muted">사진첩을 불러오지 못했어요.</p>'; }
 }
 
 // =============== sheets & toast ===============
@@ -258,9 +267,16 @@ async function openNotes() {
   openSheet(mine ? '내 방 문 앞 쪽지' : `${r.name}의 방 문 앞 쪽지`, mine ? '친구들이 내 방 문에 붙이고 간 쪽지예요.' : '한 줄 포스트잇을 문에 붙이고 가요.', '<p class="muted">쪽지를 불러오는 중…</p>');
   let list;
   try { list = mine ? state.myNotes : (state.notes = await loadNotes(r)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">쪽지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
-  const items = list.length ? list.map((n) => `<div class="note" style="background:${safeColor(n.c)}"><b>${esc(n.who)} <span>${esc(ago(n.at))}</span></b>${esc(n.text)}</div>`).join('') : `<p class="muted">${mine ? '아직 붙은 쪽지가 없어요. 친구에게 내 방을 알려 보세요.' : '아직 붙은 쪽지가 없어요. 첫 쪽지를 남겨 보세요.'}</p>`;
-  const form = mine ? '' : `<form id="noteForm" class="noteForm"><label for="noteInput">한 줄 쪽지 (40자)</label><div class="row"><input id="noteInput" maxlength="40" placeholder="문에 붙일 말을 적어요" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`;
+  const myId = store.info().uid;
+  const items = list.length ? list.map((n) => `<div class="note" style="background:${safeColor(n.c)}"><b>${esc(n.who)} <span>${esc(ago(n.at))}</span></b>${esc(n.text)}${n.id && (mine || n.by === myId) && !r.sample ? `<button class="peel" data-peel="${esc(n.id)}" aria-label="쪽지 떼기">떼기</button>` : ''}</div>`).join('') : `<p class="muted">${mine ? '아직 붙은 쪽지가 없어요. 친구에게 내 방을 알려 보세요.' : '아직 붙은 쪽지가 없어요. 첫 쪽지를 남겨 보세요.'}</p>`;
+  const form = mine ? '' : !state.me ? '<div class="actions"><button class="btn primary" id="joinFromNote">내 방 만들고 쪽지 남기기</button></div>' : `<form id="noteForm" class="noteForm"><label for="noteInput">한 줄 쪽지 (40자)</label><div class="row"><input id="noteInput" maxlength="40" placeholder="문에 붙일 말을 적어요" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`;
   sheetExtra.innerHTML = `<div class="notes">${items}</div>${form}`;
+  for (const b of sheetExtra.querySelectorAll('[data-peel]')) b.onclick = async () => {
+    b.disabled = true;
+    try { await store.deleteNote(r.id, b.dataset.peel); const keep = (x) => String(x.id) !== b.dataset.peel; if (mine) state.myNotes = state.myNotes.filter(keep); else state.notes = state.notes.filter(keep); buildHotspots(); renderUI(); openNotes(); toast('쪽지를 뗐어요'); }
+    catch (e) { b.disabled = false; toast('쪽지를 떼지 못했어요'); }
+  };
+  const jn = document.getElementById('joinFromNote'); if (jn) jn.onclick = () => joinFirst(r.id);
   const f = document.getElementById('noteForm');
   if (f) f.addEventListener('submit', async (e) => {
     e.preventDefault(); const inp = document.getElementById('noteInput'); const v = inp.value.trim(); if (!v) return;
@@ -286,6 +302,7 @@ fileIn.addEventListener('change', () => {
       try {
         const r = await store.uploadPhoto(blob, dataUrl);
         Object.assign(state.me, { photoId: r.photoId || null, photoPath: r.photoPath || null, photoLocal: r.photoLocal || null, photoDay: store.today() });
+        if (r.photoPath) store.addPhotoHistory(r.photoPath).catch(() => {});
         await save(true); if (view !== 'me') { view = 'me'; } rebuild(); toast('오늘의 한 장을 액자에 걸었어요');
       } catch (e) { toast('사진을 올리지 못했어요'); }
     }, 'image/jpeg', 0.82);
@@ -312,14 +329,17 @@ function renderUI() {
   if (view === 'loading') { card.innerHTML = '<div class="who"><h1>문 여는 중…</h1><p>방을 불러오고 있어요.</p></div>'; return; }
   if (view === 'onboard') return renderOnboard(card);
   if (view === 'me') {
-    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p><div class="stats"><span><b>${state.counts.total}</b> 다녀감</span><span><b>${state.counts.knock}</b> 똑똑</span><span><b>${state.myNotes.length}</b> 쪽지</span></div></div>
-      <div class="actions"><button class="btn primary" id="aPhoto">${r.photoDay === store.today() ? '오늘의 한 장 바꾸기' : '오늘의 한 장 남기기'}</button><button class="btn" id="aDeco">방 꾸미기</button></div>`;
+    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p><div class="stats"><span><b>${state.counts.total}</b> 다녀감</span><span><b>${state.counts.knock}</b> 똑똑</span><span><b>${state.myNotes.length}</b> 쪽지</span>${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 일촌${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
+      <div class="actions"><button class="btn primary" id="aPhoto">${r.photoDay === store.today() ? '한 장 바꾸기' : '오늘의 한 장'}</button><button class="btn" id="aDeco">방 꾸미기</button>${store.supports.share ? '<button class="btn" id="aShare">내 방 링크</button>' : ''}</div>`;
     $('aPhoto').onclick = pickPhoto; $('aDeco').onclick = () => go('decorate');
+    if ($('aIl')) $('aIl').onclick = openIlchons;
+    if ($('aShare')) $('aShare').onclick = shareMyRoom;
   } else if (view === 'surf') {
-    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방</h1><p>${esc(r.bio || '')}</p>${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
-      <div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지 남기기</button><button class="btn primary" id="sNext">다음 방</button></div>`;
-    $('sKnock').onclick = async () => { try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
-    $('sNote').onclick = openNotes; $('sNext').onclick = () => enterRoom(state.visitIndex + 1);
+    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">일촌</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방</h1><p>${esc(r.bio || '')}</p>${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
+      <div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
+    $('sKnock').onclick = async () => { if (!state.me) return joinFirst(r.id); try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
+    $('sNote').onclick = openNotes; $('sNext').onclick = () => (state.me ? enterRoom(state.visitIndex + 1) : joinFirst(r.id));
+    if ($('sIl')) $('sIl').onclick = () => ilchonAction(r);
   } else if (view === 'decorate') {
     const d = selected >= 0 ? state.me.items[selected] : null, cat = d && CATALOG.find((c) => c.type === d.type);
     const tabs = [['items', '가구'], ['wall', '벽지'], ['floor', '바닥'], ['me', '나']];
@@ -382,13 +402,74 @@ function startMine() {
     if (added && added.length) toast(`${added[0].who}님이 문에 쪽지를 붙였어요`);
     if (view === 'me') { buildHotspots(); renderUI(); }
   });
+  if (store.supports.ilchon) { refreshIlchons(); store.watchIlchons(() => { const before = state.ilchon.incoming.length; refreshIlchons().then(() => { if (state.ilchon.incoming.length > before) toast('새 일촌 신청이 왔어요'); }); }); }
   rebuild(); refreshCounts();
+  if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
 }
 async function loadOthers() {
   let real = [];
   try { real = await store.listRooms(); } catch (e) {}
-  real = real.filter((r) => Array.isArray(r.items) && r.name).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
+  real = real.filter((r) => Array.isArray(r.items) && r.name && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
+  real.sort((a, b) => (isFriend(b.id) ? 1 : 0) - (isFriend(a.id) ? 1 : 0));
   state.others = [...real, ...SAMPLES];
+}
+async function enterRoomById(id) {
+  await loadOthers();
+  let i = state.others.findIndex((r) => r.id === id);
+  if (i < 0) { try { const r = await store.getRoom(id); if (r) { state.others.unshift({ ...r, items: (r.items || []).slice(0, 24) }); i = 0; } } catch (e) {} }
+  if (i < 0) { toast('그 방을 찾지 못했어요'); if (state.me) startMine(); return; }
+  enterRoom(i);
+}
+// ───── 일촌 ─────
+const isFriend = (id) => state.ilchon.friends.some((x) => x.other === id);
+async function refreshIlchons() {
+  if (!store.supports.ilchon || !state.me) return;
+  try { state.ilchon = await store.myIlchons(); } catch (e) {}
+  if (view === 'me' || view === 'surf') renderUI();
+}
+function ilchonBtn(r) {
+  if (!store.supports.ilchon || r.sample) return '';
+  const f = state.ilchon.friends.find((x) => x.other === r.id);
+  if (f) return `<button class="btn friendBtn" id="sIl">♥ ${esc(f.myCall || '일촌')}</button>`;
+  if (state.ilchon.outgoing.some((x) => x.other === r.id)) return '<button class="btn" id="sIl" disabled>신청함</button>';
+  if (state.ilchon.incoming.some((x) => x.other === r.id)) return '<button class="btn" id="sIl">일촌 수락</button>';
+  return '<button class="btn" id="sIl">일촌 신청</button>';
+}
+function ilchonAction(r) {
+  if (!state.me) return joinFirst(r.id);
+  const f = state.ilchon.friends.find((x) => x.other === r.id);
+  if (f) return openSheet(`${r.name}님과 일촌`, `내가 부르는 이름: ${f.myCall || '없음'} · ${r.name}님이 나를 부르는 이름: ${f.theirCall || '없음'}`);
+  const inc = state.ilchon.incoming.find((x) => x.other === r.id);
+  if (inc) return acceptSheet(inc);
+  openSheet(`${r.name}님에게 일촌 신청`, '일촌이 되면 서로의 방이 파도타기 맨 앞에 나와요.', `<form id="ilForm" class="noteForm"><label for="ilName">${esc(r.name)}님을 뭐라고 부를까요? (일촌명, 10자)</label><div class="row"><input id="ilName" maxlength="10" placeholder="예: 동네친구" autocomplete="off"><button class="btn primary" type="submit">신청</button></div></form>`);
+  $('ilForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
+    try { await store.requestIlchon(r.id, $('ilName').value.trim()); sheet.classList.remove('open'); toast(`${r.name}님에게 일촌을 신청했어요`); await refreshIlchons(); }
+    catch (err) { btn.disabled = false; toast('일촌 신청을 보내지 못했어요'); }
+  });
+}
+function acceptSheet(inc) {
+  openSheet(`${inc.otherName}님의 일촌 신청`, `${inc.otherName}님이 나를 '${inc.theirCall || '일촌'}'(이)라고 부르고 싶대요.`, `<form id="acForm" class="noteForm"><label for="acName">${esc(inc.otherName)}님을 뭐라고 부를까요? (10자)</label><div class="row"><input id="acName" maxlength="10" placeholder="예: 동네친구" autocomplete="off"><button class="btn primary" type="submit">수락</button></div><button class="btn" type="button" id="acNo">거절</button></form>`);
+  $('acForm').addEventListener('submit', async (e) => { e.preventDefault(); try { await store.acceptIlchon(inc.other, $('acName').value.trim()); sheet.classList.remove('open'); toast(`${inc.otherName}님과 일촌이 됐어요`); await refreshIlchons(); } catch (err) { toast('수락하지 못했어요'); } });
+  $('acNo').onclick = async () => { try { await store.removeIlchon(inc.other); sheet.classList.remove('open'); toast('신청을 거절했어요'); await refreshIlchons(); } catch (err) { toast('거절하지 못했어요'); } };
+}
+function openIlchons() {
+  const { friends, incoming, outgoing } = state.ilchon;
+  const row = (x, kind) => `<div class="ilRow"><div><b>${esc(x.otherName)}</b><span>${kind === 'f' ? `내가 부르는 이름 ${esc(x.myCall || '-')}` : kind === 'in' ? `나를 '${esc(x.theirCall || '일촌')}'(이)라고 부르고 싶대요` : '수락을 기다리는 중'}</span></div><div class="row">${kind === 'f' ? `<button class="btn" data-visit="${esc(x.other)}">놀러 가기</button>` : kind === 'in' ? `<button class="btn primary" data-accept="${esc(x.other)}">보기</button>` : ''}</div></div>`;
+  openSheet('내 일촌', friends.length ? `일촌 ${friends.length}명` : '아직 일촌이 없어요. 파도타기에서 마음에 드는 방에 일촌을 신청해 보세요.',
+    `${incoming.length ? `<h3 class="subh">받은 신청</h3>${incoming.map((x) => row(x, 'in')).join('')}` : ''}${friends.length ? `<h3 class="subh">일촌</h3>${friends.map((x) => row(x, 'f')).join('')}` : ''}${outgoing.length ? `<h3 class="subh">보낸 신청</h3>${outgoing.map((x) => row(x, 'out')).join('')}` : ''}`);
+  for (const b of sheetExtra.querySelectorAll('[data-visit]')) b.onclick = () => { sheet.classList.remove('open'); enterRoomById(b.dataset.visit); };
+  for (const b of sheetExtra.querySelectorAll('[data-accept]')) b.onclick = () => acceptSheet(incoming.find((x) => x.other === b.dataset.accept));
+}
+async function shareMyRoom() {
+  const url = store.shareUrl(state.me.id);
+  try { if (navigator.share) { await navigator.share({ title: `${state.me.name}의 방 · 도어리`, text: '문 열어 뒀어. 내 방에 놀러 와!', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('내 방 링크를 복사했어요'); }
+  catch (e) { openSheet('내 방 링크', '아래 주소를 길게 눌러 복사해 친구에게 보내 주세요.', `<input class="linkBox" readonly value="${esc(url)}">`); }
+}
+function joinFirst(returnTo) {
+  state.returnTo = returnTo || null; sheet.classList.remove('open');
+  view = 'onboard'; obStep = 1; rebuild(); toast('먼저 내 방을 만들어요');
 }
 async function enterRoom(i) {
   if (!state.others.length) await loadOthers();
@@ -402,6 +483,7 @@ async function enterRoom(i) {
 function go(v) {
   const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0';
   if (view === 'onboard' || view === 'loading') return;
+  if (!state.me) return;
   const prev = view; selected = -1; sheet.classList.remove('open');
   if (v === 'surf') { if (prev !== 'surf') loadOthers().then(() => enterRoom(0)); return; }
   view = v;
@@ -410,6 +492,7 @@ function go(v) {
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
   const g = b.dataset.go;
   if (view === 'onboard' || view === 'loading') return;
+  if (!state.me) return joinFirst(view === 'surf' && visiting() ? visiting().id : null);
   if (g === 'photo') { if (view !== 'me') go('me'); pickPhoto(); }
   else if (g === 'notes') { if (view !== 'me') go('me'); openNotes(); }
   else go(g);
@@ -465,11 +548,26 @@ window.addEventListener('resize', resize); resize();
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 const v3 = new THREE.Vector3(); const clock = new THREE.Clock();
 controls.addEventListener('start', () => { const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0'; });
+// 바닥을 톡 누르면 미니미가 걸어감
+let walk = null, downAt = null;
+const walker = () => (view === 'surf' && visitor ? visitor : view === 'me' ? owner : null);
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!downAt || view === 'decorate') return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null; if (moved > 6) return;
+  const m = walker(); if (!m) return;
+  const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+  if (ray.intersectObjects(itemMeshes, true).length) return;
+  if (!ray.ray.intersectPlane(floorPlane, hit)) return;
+  const lim = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(hit.x, -lim, lim), z: THREE.MathUtils.clamp(hit.z, -lim, lim) };
+});
+let lastT = 0;
 function tick() {
-  const t = clock.getElapsedTime();
+  const t = clock.getElapsedTime(); const dt = Math.min(0.05, t - lastT); lastT = t;
+  if (walk && walk.m) { const m = walk.m, dx = walk.x - m.position.x, dz = walk.z - m.position.z, d = Math.hypot(dx, dz);
+    if (d < 0.05) { m.userData.heading = m.rotation.y; walk = null; } else { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } }
   if (!reduce.matches) {
-    if (owner) { owner.userData.body.position.y = Math.abs(Math.sin(t * 2)) * 0.06; owner.rotation.y = 0.35 + Math.sin(t * 0.7) * 0.15; }
-    if (visitor) visitor.userData.body.position.y = Math.abs(Math.sin(t * 2 + 1)) * 0.06;
+    if (owner && !(walk && walk.m === owner)) { owner.userData.body.position.y = Math.abs(Math.sin(t * 2)) * 0.06; owner.rotation.y = (owner.userData.heading ?? 0.35) + Math.sin(t * 0.7) * 0.15; }
+    if (visitor && !(walk && walk.m === visitor)) visitor.userData.body.position.y = Math.abs(Math.sin(t * 2 + 1)) * 0.06;
     for (const s of spinners) s.rotation.y = t * 1.5;
   }
   if (selected >= 0 && view === 'decorate' && itemMeshes[selected]) { const g = itemMeshes[selected], rr = (g.userData.r || 1) * 0.9; selRing.visible = true; selRing.position.set(g.position.x, 0.06, g.position.z); selRing.scale.setScalar(rr); }
@@ -496,8 +594,10 @@ async function boot() {
 }
 async function bootLoad() { try { afterLoad(await store.loadMyRoom()); } catch (e) { toast('아직 연결이 안 돼요'); } }
 function afterLoad(mine) {
-  if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 24) : starterItems() }; startMine(); }
+  const target = urlRoom && (!mine || urlRoom !== mine.id) ? urlRoom : null;
+  if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 24) : starterItems() }; state.returnTo = target; startMine(); }
+  else if (target) { view = 'surf'; enterRoomById(target); }
   else { view = 'onboard'; obStep = 0; rebuild(); }
 }
 boot();
-window.__doory = { setNight, go, state, store, camera, controls, enterRoom, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
