@@ -291,7 +291,7 @@ const screenTex = canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#7ec8e3'; g.
 const tvTex = canvasTex(256, 192, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffb38a'); gr.addColorStop(1, '#7a5cff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(w / 2, h * 0.62, 34, 0, 7); g.fill(); g.fillStyle = '#3b2a5a'; g.fillRect(0, h * 0.72, w, h); });
 
 // =============== minimi ===============
-const HATS = { none: '없음', beanie: '비니', cap: '야구모자', ribbon: '리본', crown: '왕관', santa: '산타 모자' };
+const HATS = { none: '없음', beanie: '비니', cap: '야구모자', ribbon: '리본', crown: '왕관', santa: '산타 모자', trapper: '귀달이 털모자', catears: '고양이 귀', headphone: '헤드폰' };
 const TAG_PICKS = ['게임', '음악', '사진', '식물', '고양이', '강아지', '커피', '운동', '여행', '개발', '그림', '독서', '요리', '영화'];
 const CARDS = { basic: '기본', peach: '복숭아', mint: '민트', lav: '라벤더', sky: '하늘', night: '밤하늘', film: '필름' };
 const cardOf = (r) => { const w = r && Array.isArray(r.items) ? r.items.find((d) => d.type === '_wear') : null; return w && CARDS[w.card] ? w.card : 'basic'; };
@@ -314,6 +314,9 @@ function dressUp(head, wear) {
   if (h === 'cap') { const c = add(new THREE.Mesh(new THREE.SphereGeometry(0.68, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.45), mat(0x3d7be0)), 0, 0.12, -0.03, head); c.rotation.x = -0.25; const v = add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 24, 1, false, -Math.PI / 2, Math.PI), mat(0x3d7be0)), 0, 0.32, 0.42, head); v.rotation.x = 0.25; }
   if (h === 'ribbon') { for (const sx of [-1, 1]) { const r = add(new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.36, 4), mat(0xff6b9a)), 0.2 * sx, 0.68, 0.05, head); r.rotation.z = -Math.PI / 2 * sx; } add(sph(0.1, 0xff6b9a), 0, 0.68, 0.05, head); }
   if (h === 'crown') { add(cyl(0.36, 0.38, 0.22, 0xffd166, 24, { metalness: 0.5, roughness: 0.3 }), 0, 0.68, -0.05, head); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 6), mat(0xffd166, { metalness: 0.5, roughness: 0.3 })), Math.cos(a) * 0.33, 0.88, Math.sin(a) * 0.33 - 0.05, head); } }
+  if (h === 'trapper') { const tc = 0x8a5a3c, fur = 0xf3e6d3; const b = add(new THREE.Mesh(new THREE.SphereGeometry(0.7, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.46), mat(tc, { roughness: 0.95 })), 0, 0.1, -0.02, head); b.rotation.x = -0.15; add(new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.11, 10, 32), mat(fur, { roughness: 1 })), 0, 0.3, 0.02, head).rotation.x = Math.PI / 2 - 0.15; for (const sx of [-1, 1]) { const f = add(rbox(0.16, 0.5, 0.36, fur, 0.08), 0.64 * sx, -0.08, -0.02, head); f.rotation.z = 0.12 * sx; } }
+  if (h === 'catears') { add(new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.035, 8, 32, Math.PI), mat(0x2b2340)), 0, 0.12, -0.05, head).rotation.y = Math.PI / 2; for (const sx of [-1, 1]) { const e = add(new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.34, 4), mat(0x2b2340)), 0.34 * sx, 0.68, -0.05, head); e.rotation.z = -0.35 * sx; const inner = add(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.2, 4), mat(0xff9fbf)), 0.33 * sx, 0.66, 0.03, head); inner.rotation.z = -0.35 * sx; } }
+  if (h === 'headphone') { add(new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.06, 10, 32, Math.PI), mat(0x3a3550)), 0, 0.12, -0.03, head).rotation.y = Math.PI / 2; for (const sx of [-1, 1]) { const cup = add(cyl(0.22, 0.22, 0.16, 0x3a3550, 24), 0.66 * sx, 0.0, -0.03, head); cup.rotation.z = Math.PI / 2; add(cyl(0.16, 0.16, 0.02, 0xff8fab, 24), 0.75 * sx, 0.0, -0.03, head).rotation.z = Math.PI / 2; } }
   if (h === 'santa') { const c = add(new THREE.Mesh(new THREE.ConeGeometry(0.58, 0.9, 24), mat(0xd62839)), 0, 0.78, -0.12, head); c.rotation.x = -0.35; add(sph(0.13, 0xffffff), 0, 1.15, -0.45, head); const rim = add(new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.1, 10, 30), mat(0xffffff, { roughness: 0.95 })), 0, 0.36, -0.04, head); rim.rotation.x = Math.PI / 2 - 0.25; }
   if (gl === 'round' || gl === 'sun' || gl === 'star') {
     const col = gl === 'sun' ? 0x1b1b24 : gl === 'star' ? 0xffd166 : 0x2b2340;
@@ -807,7 +810,7 @@ async function enterRoomById(id) {
 }
 // ───── 실시간: 같은 방에 있는 사람 · 감정표현 ─────
 let live = null, liveRoom = null, liveState = {};
-const EMO = { hi: '👋', heart: '💗', jump: '⭐', laugh: '😆', wow: '😮', cry: '😭', angry: '😤', love: '🥰' };
+const EMO = { five: '🙌', hi: '👋', heart: '💗', jump: '⭐', laugh: '😆', wow: '😮', cry: '😭', angry: '😤', love: '🥰' };
 const FACES = ['laugh', 'wow', 'cry', 'angry', 'love'];
 function myActor() { return view === 'surf' ? visitor : owner; }
 function joinLiveFor(r) {
@@ -839,7 +842,10 @@ function applyLive() {
 function renderLiveCount() { const el = $('liveCount'); if (!el) return; const n = Object.keys(liveState).length; el.hidden = n < 2; el.textContent = `👥 ${n}명`; el.setAttribute('aria-label', `지금 ${n}명이 이 방에 같이 있어요`); el.title = `지금 ${n}명 같이 있어요`; }
 function showEmote(m, kind) {
   const el = document.createElement('div'); el.className = 'emoteFx'; el.textContent = EMO[kind]; labelLayer.appendChild(el);
-  emotes.push({ m, el, t0: clock.getElapsedTime(), jump: kind === 'jump', wave: kind === 'hi' });
+  emotes.push({ m, el, t0: clock.getElapsedTime(), jump: kind === 'jump', wave: kind === 'hi' || kind === 'five' });
+  if (kind === 'five') { const others = [owner, visitor, ...[...ghosts.values()].map((g) => g.mesh)].filter((x) => x && x !== m); let best = null, bd = 2.6; for (const o of others) { const d = o.position.distanceTo(m.position); if (d < bd) { bd = d; best = o; } }
+    if (best) { m.rotation.y = Math.atan2(best.position.x - m.position.x, best.position.z - m.position.z); best.rotation.y = m.rotation.y + Math.PI; const el2 = document.createElement('div'); el2.className = 'emoteFx'; el2.textContent = '✋'; labelLayer.appendChild(el2); emotes.push({ m: best, el: el2, t0: clock.getElapsedTime(), wave: true });
+      setTimeout(() => { const mid = new THREE.Group(); mid.position.set((m.position.x + best.position.x) / 2, 0, (m.position.z + best.position.z) / 2); roomGroup.add(mid); const el3 = document.createElement('div'); el3.className = 'emoteFx big'; el3.textContent = '짝! ✨'; labelLayer.appendChild(el3); emotes.push({ m: mid, el: el3, t0: clock.getElapsedTime() }); setTimeout(() => roomGroup.remove(mid), 2500); }, 350); } }
 }
 const BAD = /(씨발|시발|ㅅㅂ|개새|병신|ㅂㅅ|좆|존나|fuck|shit)/gi;
 function showSay(mesh, text) {
@@ -1309,4 +1315,4 @@ window.addEventListener('online', () => { if (offBar) offBar.hidden = true; toas
 if (!navigator.onLine && offBar) offBar.hidden = false;
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) { sheet.classList.remove('open'); if (lastFocus && lastFocus.focus) lastFocus.focus(); } });
 boot();
-window.__doory = { steps, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
