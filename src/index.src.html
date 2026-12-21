@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>도어리 - 문 열고, 내 방에 놀러 와</title>
 <meta name="description" content="싸이월드 감성 3D 미니룸 SNS. 내 방을 꾸미고, 파도타기로 친구 방에 놀러 가고, 문 앞에 쪽지를 붙여요.">
-<meta name="theme-color" content="#3d7be0">
+<meta name="theme-color" content="#2a66cc">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -34,27 +34,27 @@ body[data-view=surf].night{background:linear-gradient(180deg,#14302a 0%,#24345a 
 #labels{position:fixed;inset:0;pointer-events:none}
 .tag{position:absolute;left:0;top:0;pointer-events:auto;border:2px solid #2b2340;background:#fff;color:#2b2340;font-family:Jua,sans-serif;font-size:15px;padding:6px 12px;border-radius:999px;box-shadow:0 4px 0 rgba(43,35,64,.18);cursor:pointer;white-space:nowrap;min-height:36px}
 .tag:hover{background:#fff7c2}
-button:focus-visible,input:focus-visible{outline:3px solid #3d7be0;outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:3px solid #2a66cc;outline-offset:2px}
 .top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;pointer-events:none}
 .top>*{pointer-events:auto}
-.logo{font-family:Fredoka,sans-serif;font-weight:700;font-size:30px;color:#3d7be0;text-shadow:0 3px 0 #fff}
+.logo{font-family:Fredoka,sans-serif;font-weight:700;font-size:30px;color:#2a66cc;text-shadow:0 3px 0 #fff}
 .night .logo{color:#9fd0ff;text-shadow:none}
 .tr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .counter{background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;display:flex;gap:10px;box-shadow:0 4px 14px rgba(43,35,64,.1)}
 #counterT{color:#c2255c}#counterA{color:#6b6485}
 .btn{height:44px;padding:0 14px;border-radius:14px;border:2px solid #2b2340;background:#fff;color:#2b2340;font-family:Jua,sans-serif;font-size:16px;cursor:pointer;white-space:nowrap}
-.btn.primary{background:#3d7be0;border-color:#3d7be0;color:#fff}
+.btn.primary{background:#2a66cc;border-color:#2a66cc;color:#fff}
 .btn.ghost{border-color:transparent;background:rgba(255,255,255,.7);font-size:14px}
 .hint{position:fixed;left:50%;bottom:316px;transform:translateX(-50%);background:rgba(43,35,64,.82);color:#fff;font-size:13px;border-radius:999px;padding:7px 14px;pointer-events:none;white-space:nowrap;transition:opacity .4s}
 .dock{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(620px,calc(100% - 20px));display:flex;flex-direction:column;gap:8px}
 #card{background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-radius:24px;padding:14px 16px;box-shadow:0 10px 30px rgba(43,35,64,.16);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 #card .who{flex:1 1 240px}
 #card h1{margin:0;font-family:Jua,sans-serif;font-weight:400;font-size:23px;display:flex;align-items:center;gap:8px}
-.lv{font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;color:#fff;background:#3d7be0;border-radius:6px;padding:2px 6px}
+.lv{font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;color:#fff;background:#2a66cc;border-radius:6px;padding:2px 6px}
 #card p{margin:4px 0 0;font-size:14px;color:#5d5675}
 .stats{display:flex;gap:14px;margin-top:6px;font-size:13px;color:#5d5675;flex-wrap:wrap}.stats b{color:#2b2340}
 .actions{display:flex;gap:8px;flex:1 1 240px;flex-wrap:wrap}.actions .btn{flex:1}
-.match{display:inline-block;background:#2fbf8a;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:4px}
+.match{display:inline-block;background:#167050;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:4px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.chips span{border:1.5px solid #cfc8e6;border-radius:999px;padding:2px 9px;font-size:12px;color:#5d5675}
 .deco{width:100%}
 .decoHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.decoHead b{font-family:Jua,sans-serif;font-weight:400;font-size:17px}
@@ -63,12 +63,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #3d7be0;outline-offse
 .drawer{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
 .item{flex:0 0 92px;scroll-snap-align:start;height:96px;border-radius:16px;border:2px solid #ece8f7;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:700;color:#2b2340;cursor:pointer;font-family:'Noto Sans KR',sans-serif}
 .item small{font-size:11px;color:#7c3a8a}
-.item.sel{border-color:#3d7be0;background:#eef4ff}
+.item.sel{border-color:#2a66cc;background:#eef4ff}
 .sw{width:38px;height:30px;border-radius:9px;border:2px solid #2b2340;background:#ffd6e4}
 .sw-sofa{background:#ffb3c6}.sw-plant{background:#7cc576}.sw-lamp{background:#fff1c9}.sw-tv{background:#5a4d6b}.sw-cat{background:#f4a259;border-radius:50%}.sw-beanbag{background:#ffd166;border-radius:50%}.sw-rug{background:#ffb3c6;border-radius:50%}.sw-turntable{background:#2b2340}.sw-shelf{background:#c98b5a}.sw-bed{background:#8ec5ff}.sw-desk{background:#d39a68}.sw-chair{background:#7ec8e3}
 .tabs{display:flex;justify-content:space-around;background:rgba(255,255,255,.95);border-radius:20px;padding:6px;box-shadow:0 6px 20px rgba(43,35,64,.12)}
 .tabs button{flex:1;min-height:48px;border:none;background:none;border-radius:14px;font-family:Jua,sans-serif;font-size:14px;color:#6b6485;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.tabs button[aria-current=page]{background:#eef4ff;color:#3d7be0}
+.tabs button[aria-current=page]{background:#eef4ff;color:#2a66cc}
 .tabs svg{width:22px;height:22px}
 #sheet{position:fixed;left:50%;bottom:-100%;transform:translateX(-50%);width:min(560px,calc(100% - 20px));max-height:70vh;overflow:auto;background:#fff;border-radius:24px;padding:18px 20px 20px;box-shadow:0 -8px 30px rgba(43,35,64,.22);transition:bottom .35s cubic-bezier(.2,.9,.3,1.2);z-index:5}
 #sheet.open{bottom:12px}
@@ -76,7 +76,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #3d7be0;outline-offse
 #sheet>p{margin:6px 0 12px;font-size:15px;color:#5d5675;line-height:1.5}
 .notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px}
 .note{padding:12px;border-radius:4px;font-size:15px;line-height:1.4;box-shadow:0 3px 8px rgba(0,0,0,.08);transform:rotate(-1deg)}.note:nth-child(2n){transform:rotate(1.5deg)}
-.note b{display:block;font-size:12px;color:#7a6a55;margin-bottom:4px}
+.note b{display:block;font-size:12px;color:#5e5040;margin-bottom:4px}
 .muted{color:#8a83a3;font-size:14px}
 .noteForm label{display:block;font-size:12px;color:#6b6485;margin-bottom:6px}
 .noteForm .row input{flex:1;height:46px;border-radius:14px;border:2px solid #ece8f7;padding:0 12px;font-size:16px;font-family:inherit}
@@ -91,16 +91,16 @@ body[data-view=onboard] .tabs,body[data-view=loading] .tabs,body[data-view=onboa
 .ob h1{margin:0}
 .ob p{margin:0!important}
 .ob .actions{margin-top:6px;flex:none}
-.steps{display:flex;gap:6px}.steps i{width:22px;height:6px;border-radius:3px;background:#e1dcf0}.steps i.on{background:#3d7be0}
+.steps{display:flex;gap:6px}.steps i{width:22px;height:6px;border-radius:3px;background:#e1dcf0}.steps i.on{background:#2a66cc}
 .lab{display:block;font-size:13px;font-weight:700;color:#5d5675;margin:4px 0 2px}
 .ob input,.meEdit input{width:100%;height:46px;border-radius:14px;border:2px solid #e1dcf0;padding:0 12px;font-size:16px;font-family:inherit;color:#2b2340;background:#fff}
 .err{color:#c92a2a;font-size:13px;min-height:1em}
 .meEdit{display:flex;flex-direction:column;gap:8px;width:100%}
 .meEdit>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.meEdit>div .lab{width:40px;margin:0}
 .dot{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #e1dcf0;cursor:pointer}
-.dot.sel{box-shadow:0 0 0 3px #3d7be0}
-.match.sample{background:#8a83a3}
-.note b span{font-weight:400;color:#8a7a65;margin-left:4px}
+.dot.sel{box-shadow:0 0 0 3px #2a66cc}
+.match.sample{background:#5d5675}
+.note b span{font-weight:400;color:#6e604c;margin-left:4px}
 .btn:disabled{opacity:.5;cursor:default}
 
 .statBtn{border:none;background:none;font:inherit;color:inherit;cursor:pointer;padding:0;position:relative;text-decoration:underline;text-underline-offset:3px}
@@ -115,7 +115,7 @@ body[data-view=onboard] .tabs,body[data-view=loading] .tabs,body[data-view=onboa
 .ilRow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ece8f7}
 .ilRow b{display:block;font-size:16px}.ilRow span{font-size:13px;color:#6b6485}
 .linkBox{width:100%;height:46px;border-radius:14px;border:2px solid #e1dcf0;padding:0 12px;font-size:15px;margin-bottom:12px}
-.match.friend{background:#e0457a}
+.match.friend{background:#c2335f}
 .friendBtn{border-color:#e0457a;color:#c2255c}
 .btn:disabled{opacity:.5}
 
@@ -129,7 +129,7 @@ body[data-view=onboard] .tabs,body[data-view=loading] .tabs,body[data-view=onboa
 .diary p{margin:0;font-size:15px;line-height:1.55;white-space:pre-wrap}
 textarea{width:100%;border-radius:14px;border:2px solid #ece8f7;padding:10px 12px;font-size:16px;font-family:inherit;resize:vertical}
 .pyeong{display:flex;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px dashed #e1dcf0;position:relative}
-.pyeong b{flex:0 0 auto;color:#3d7be0;font-size:14px}.pyeong span{font-size:15px}
+.pyeong b{flex:0 0 auto;color:#2a66cc;font-size:14px}.pyeong span{font-size:15px}
 .statBtn.small{font-size:13px;color:#5d5675;margin-top:4px;display:inline-block}
 .exBtn{margin-left:auto;height:30px;border-radius:999px;border:2px solid #2b2340;background:#fff;font:400 13px Jua,sans-serif;padding:0 10px;cursor:pointer}
 .exGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px}
@@ -162,7 +162,7 @@ body:not([data-view=me]):not([data-view=surf]) .emoteBar{display:none}
 #card h1{flex-wrap:wrap}
 @media (max-width:520px){.bell{height:38px;width:38px}}
 
-.iconBtn{width:44px;padding:0;font-size:19px}.iconBtn.on{background:#eef4ff;border-color:#3d7be0}
+.iconBtn{width:44px;padding:0;font-size:19px}.iconBtn.on{background:#eef4ff;border-color:#2a66cc}
 .tr{flex-wrap:nowrap!important}
 @media (max-width:520px){.iconBtn{width:38px;height:38px;font-size:17px}.counter{gap:6px}}
 .actions .btn{flex:1 0 auto}
@@ -172,7 +172,7 @@ body:not([data-view=me]):not([data-view=surf]) .emoteBar{display:none}
 .item.armed{border-color:#e0457a;background:#fff0f5}
 .searchRow{display:flex;gap:8px;margin-bottom:8px}.searchRow input{flex:1;height:44px;border-radius:14px;border:2px solid #ece8f7;padding:0 12px;font-size:16px;font-family:inherit}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.linkBtn{border:none;background:none;color:#3d7be0;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+.linkBtn{border:none;background:none;color:#2a66cc;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
 .counter span{white-space:nowrap}
 .sw-fridge{background:#9fe0c8}
 .sw-cushion{background:#ffd1dc;border-radius:50%}
@@ -222,7 +222,7 @@ body.feedOpen #sheet{z-index:10}body.feedOpen #toast{z-index:11}
 .stories{display:flex;gap:10px;overflow-x:auto;padding:2px 12px 10px;scrollbar-width:none}.stories[hidden]{display:none}.stories::-webkit-scrollbar{display:none}
 .stBub{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:#fff;font-size:12px;cursor:pointer;position:relative;width:64px}
 .stBub .fdAva{width:56px;height:56px;font-size:22px;box-shadow:0 0 0 3px #120f1c,0 0 0 5px #ff6b9a}.stBub.seen .fdAva{box-shadow:0 0 0 3px #120f1c,0 0 0 5px #6b6485}.stBub.mine .fdAva{box-shadow:none}
-.stBub i{position:absolute;right:4px;top:38px;background:#3d7be0;color:#fff;border-radius:50%;width:20px;height:20px;font-style:normal;font-size:14px;line-height:20px;box-shadow:0 0 0 2px #120f1c}.stBub i:empty{display:none}
+.stBub i{position:absolute;right:4px;top:38px;background:#2a66cc;color:#fff;border-radius:50%;width:20px;height:20px;font-style:normal;font-size:14px;line-height:20px;box-shadow:0 0 0 2px #120f1c}.stBub i:empty{display:none}
 .stBub span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fdAva{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#fff;font-family:Jua,sans-serif;font-size:18px;border:2px solid #fff}
 .fdList{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain}
@@ -291,7 +291,7 @@ body.feedOpen #sheet{z-index:10}body.feedOpen #toast{z-index:11}
 #doorFx.go{visibility:visible;animation:dfx 0s .75s forwards}#doorFx.go i:first-child{animation:dl .7s .1s cubic-bezier(.6,0,.3,1) forwards}#doorFx.go i:last-child{animation:dr .7s .1s cubic-bezier(.6,0,.3,1) forwards}
 @keyframes dl{to{transform:translateX(-100%)}}@keyframes dr{to{transform:translateX(100%)}}@keyframes dfx{to{visibility:hidden}}
 .actions .btn.tourBtn{flex:0 0 46px;padding:0}
-.bubble.say{background:#fff;border-color:#3d7be0;max-width:220px;white-space:normal;text-align:center;animation:pop .25s}
+.bubble.say{background:#fff;border-color:#2a66cc;max-width:220px;white-space:normal;text-align:center;animation:pop .25s}
 .emoteBar{position:relative}.faceRow{position:absolute;right:0;bottom:52px;display:flex;gap:6px;background:rgba(255,255,255,.95);padding:6px;border-radius:999px;box-shadow:0 6px 18px rgba(43,35,64,.18)}.faceRow[hidden]{display:none}.faceRow button{width:40px;height:40px;box-shadow:none;border:0}
 .sw-discoball{background:radial-gradient(circle,#fff,#b9c3d6);border-radius:50%}.sw-trophy{background:#ffc83a;border-radius:6px 6px 50% 50%}.sw-rainbow{background:conic-gradient(from 270deg at 50% 100%,#ff6b6b,#ffd43b,#69db7c,#4dabf7,#9775fa 180deg,transparent 0);border-radius:50% 50% 0 0}
 .sw-sleigh{background:#d62839;border-radius:10px 10px 40% 40%;box-shadow:inset 0 -6px 0 #ffd166}
@@ -299,10 +299,12 @@ body.feedOpen #sheet{z-index:10}body.feedOpen #toast{z-index:11}
 #petNameIn{width:100%;min-height:40px;border-radius:10px;border:1.5px solid #e2dcf2;padding:0 10px;font:inherit;margin:2px 0 6px}
 .noteReply{margin:6px 0 0;padding:6px 8px;background:rgba(255,255,255,.6);border-radius:8px;font-size:13px;color:#4b4368}
 .peel.replyBtn{position:static;margin-top:6px}
-.ob .legal{font-size:12.5px;color:#6b6485;margin:4px 0 8px}.ob .legal a{color:#3d7be0}
+.ob .legal{font-size:12.5px;color:#6b6485;margin:4px 0 8px}.ob .legal a{color:#2a66cc}
 .juke a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center}
 .toggleRow{display:flex;gap:8px;align-items:flex-start;margin:12px 0 4px;font-size:14px;color:#3b3355}.toggleRow input{margin-top:3px;width:18px;height:18px}
 .qrBox{display:block;width:200px;height:200px;margin:6px auto;border-radius:12px;border:1.5px solid #e2dcf2}
+#offBar{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:6;background:#2b2340;color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}#offBar[hidden]{display:none}
+:focus-visible{outline:3px solid #ff6b9a;outline-offset:2px}
 </style>
 </head>
 <body data-view="me">
@@ -332,7 +334,8 @@ body.feedOpen #sheet{z-index:10}body.feedOpen #toast{z-index:11}
   </nav>
   </div>
 <input type="file" id="photoInput" accept="image/*" hidden>
-<div id="sheet" role="dialog" aria-labelledby="sheetTitle">
+<div id="offBar" role="status" hidden>📡 인터넷이 끊겼어요. 다시 연결되면 저절로 이어져요</div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <h2 id="sheetTitle"></h2>
   <p id="sheetBody"></p>
   <div id="sheetExtra"></div>

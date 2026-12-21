@@ -172,7 +172,7 @@ add(sph(0.11, 0xffd166, { metalness: 0.4, roughness: 0.3 }), doorW - 0.25, dh * 
 doorPivot.rotation.y = 1.05;
 let signMat;
 function drawSign(name) {
-  const t = canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#fffaf2'; g.fillRect(0, 0, w, h); g.fillStyle = '#3d7be0'; g.font = `700 ${name.length > 4 ? 72 : 92}px Jua, Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, h / 2 + 6); });
+  const t = canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#fffaf2'; g.fillRect(0, 0, w, h); g.fillStyle = '#2a66cc'; g.font = `700 ${name.length > 4 ? 72 : 92}px Jua, Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, h / 2 + 6); });
   if (!signMat) { signMat = mat(0xffffff, { map: t }); const m = new THREE.Mesh(new RoundedBoxGeometry(1.7, 0.55, 0.08, 3, 0.04), [0, 1, 2, 3, 4, 5].map(i => i === 4 ? signMat : mat(0xfffaf2))); add(m, (dx0 + dx1) / 2, dh + 0.62, -N / 2 + 0.06); }
   else { signMat.map.dispose(); signMat.map = t; signMat.needsUpdate = true; }
 }
@@ -435,7 +435,8 @@ async function openGallery(r) {
 // =============== sheets & toast ===============
 const sheet = document.getElementById('sheet');
 const sheetTitle = document.getElementById('sheetTitle'), sheetBody = document.getElementById('sheetBody'), sheetExtra = document.getElementById('sheetExtra');
-function openSheet(title, body, extraHTML = '') { sheetTitle.textContent = title; sheetBody.textContent = body; sheetExtra.innerHTML = extraHTML; sheet.classList.add('open'); }
+let lastFocus = null;
+function openSheet(title, body, extraHTML = '') { if (!sheet.classList.contains('open')) lastFocus = document.activeElement; sheetTitle.textContent = title; sheetBody.textContent = body; sheetExtra.innerHTML = extraHTML; sheet.classList.add('open'); sheetTitle.tabIndex = -1; setTimeout(() => { if (!sheet.contains(document.activeElement)) sheetTitle.focus({ preventScroll: true }); }, 30); }
 document.getElementById('sheetClose').addEventListener('click', () => sheet.classList.remove('open'));
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2400); }
@@ -468,7 +469,7 @@ async function openNotes() {
   try { list = (mine ? state.myNotes : (state.notes = await loadNotes(r))).filter((n) => !state.blocked.has(n.by)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">쪽지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
   const myId = store.info().uid;
   const items = list.length ? list.map((n) => `<div class="note" style="background:${safeColor(n.c)}"><b>${esc(n.who)} <span>${esc(ago(n.at))}</span></b>${esc(n.text)}${n.reply ? `<p class="noteReply">↳ ${esc(r.name)}: ${esc(n.reply)}</p>` : ''}${mine && n.id && !r.sample && store.supports.feed ? `<button class="peel replyBtn" data-reply="${esc(n.id)}">${n.reply ? '답글 고치기' : '답글'}</button>` : ''}${n.doodle ? `<img class="noteDoodle" src="${esc(n.doodle)}" alt="${esc(n.who)}님이 그린 그림" loading="lazy">` : ''}${n.id && (mine || n.by === myId) && !r.sample ? `<button class="peel" data-peel="${esc(n.id)}" aria-label="쪽지 떼기">떼기</button>` : ''}</div>`).join('') : `<p class="muted">${mine ? '아직 붙은 쪽지가 없어요. 친구에게 내 방을 알려 보세요.' : '아직 붙은 쪽지가 없어요. 첫 쪽지를 남겨 보세요.'}</p>`;
-  const form = mine ? '' : !state.me ? '<div class="actions"><button class="btn primary" id="joinFromNote">내 방 만들고 쪽지 남기기</button></div>' : `<form id="noteForm" class="noteForm"><label for="noteInput">한 줄 쪽지 (40자)</label><div class="stickers" aria-label="스티커">${STICKERS.map((e) => `<button type="button" data-stk="${e}">${e}</button>`).join('')}</div><div class="ncPick" aria-label="쪽지 색">${NOTE_COLORS.map((c, i) => `<button type="button" data-nc="${i}" class="${i === noteColor ? 'on' : ''}" style="background:${c}" aria-label="쪽지 색 ${i + 1}"></button>`).join('')}</div>${store.supports.feed ? `<button type="button" class="linkBtn" id="dwToggle">🎨 그림으로 남기기</button><div class="doodle" id="dwPad" hidden><canvas id="dwCv" width="600" height="360" aria-label="그림 그리는 칸"></canvas><div class="dwTools">${['#2b2340', '#ff4f86', '#3d7be0', '#5fb35a', '#ffb000'].map((c, i) => `<button type="button" data-pen="${c}" class="${i ? '' : 'on'}" style="background:${c}" aria-label="펜 색 ${i + 1}"></button>`).join('')}<button type="button" class="btn" id="dwClear">다시</button></div></div>` : ''}<div class="row"><input id="noteInput" maxlength="40" placeholder="문에 붙일 말을 적어요" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`;
+  const form = mine ? '' : !state.me ? '<div class="actions"><button class="btn primary" id="joinFromNote">내 방 만들고 쪽지 남기기</button></div>' : `<form id="noteForm" class="noteForm"><label for="noteInput">한 줄 쪽지 (40자)</label><div class="stickers" aria-label="스티커">${STICKERS.map((e) => `<button type="button" data-stk="${e}">${e}</button>`).join('')}</div><div class="ncPick" aria-label="쪽지 색">${NOTE_COLORS.map((c, i) => `<button type="button" data-nc="${i}" class="${i === noteColor ? 'on' : ''}" style="background:${c}" aria-label="쪽지 색 ${i + 1}"></button>`).join('')}</div>${store.supports.feed ? `<button type="button" class="linkBtn" id="dwToggle">🎨 그림으로 남기기</button><div class="doodle" id="dwPad" hidden><canvas id="dwCv" width="600" height="360" aria-label="그림 그리는 칸"></canvas><div class="dwTools">${['#2b2340', '#ff4f86', '#2a66cc', '#5fb35a', '#ffb000'].map((c, i) => `<button type="button" data-pen="${c}" class="${i ? '' : 'on'}" style="background:${c}" aria-label="펜 색 ${i + 1}"></button>`).join('')}<button type="button" class="btn" id="dwClear">다시</button></div></div>` : ''}<div class="row"><input id="noteInput" maxlength="40" placeholder="문에 붙일 말을 적어요" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`;
   sheetExtra.innerHTML = `<div class="notes">${items}</div>${form}`;
   for (const b of sheetExtra.querySelectorAll('[data-peel]')) b.onclick = async () => {
     b.disabled = true;
@@ -729,7 +730,7 @@ function applyLive() {
   }
   renderLiveCount();
 }
-function renderLiveCount() { const el = $('liveCount'); if (!el) return; const n = Object.keys(liveState).length; el.hidden = n < 2; el.textContent = `지금 ${n}명 같이 있어요`; }
+function renderLiveCount() { const el = $('liveCount'); if (!el) return; const n = Object.keys(liveState).length; el.hidden = n < 2; el.textContent = `👥 ${n}명`; el.setAttribute('aria-label', `지금 ${n}명이 이 방에 같이 있어요`); el.title = `지금 ${n}명 같이 있어요`; }
 function showEmote(m, kind) {
   const el = document.createElement('div'); el.className = 'emoteFx'; el.textContent = EMO[kind]; labelLayer.appendChild(el);
   emotes.push({ m, el, t0: clock.getElapsedTime(), jump: kind === 'jump', wave: kind === 'hi' });
@@ -805,7 +806,7 @@ async function snapRoom() {
   const src = renderer.domElement, W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, night ? '#1b2140' : '#bfe3ff'); gr.addColorStop(1, night ? '#4a3b72' : '#efe4ff'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const s = Math.max(W / src.width, 1080 / src.height) * 1.02, dw = src.width * s, dh = src.height * s; g.drawImage(src, (W - dw) / 2, 150 + (1000 - dh) / 2, dw, dh);
-  g.fillStyle = night ? '#9fd0ff' : '#3d7be0'; g.font = '700 84px Fredoka, Jua, sans-serif'; g.textAlign = 'left'; g.fillText('doory', 60, 120);
+  g.fillStyle = night ? '#9fd0ff' : '#2a66cc'; g.font = '700 84px Fredoka, Jua, sans-serif'; g.textAlign = 'left'; g.fillText('doory', 60, 120);
   g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(60, H - 210, W - 120, 150, 36); g.fill();
   g.fillStyle = '#2b2340'; g.font = '400 58px Jua, sans-serif'; g.fillText(`${r.name}의 방`, 100, H - 128);
   g.fillStyle = '#6b6485'; g.font = '400 34px Jua, sans-serif'; g.fillText(`${r.mood ? r.mood + ' · ' : ''}${({ rain: '비 오는 날 · ', snow: '눈 오는 날 · ', sakura: '벚꽃 날리는 날 · ', leaves: '낙엽 지는 날 · ' })[weatherNow] || ''}${new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })} · 문 열고, 내 방에 놀러 와`, 100, H - 80);
@@ -1185,5 +1186,10 @@ function maybeInstallHint() {
   openSheet('도어리를 홈 화면에 추가할까요?', ios ? '사파리 아래 공유 버튼(□↑)을 누르고 "홈 화면에 추가"를 고르면 앱처럼 바로 열 수 있어요.' : '앱처럼 홈 화면에서 바로 열 수 있어요.', ios ? '' : '<div class="actions"><button class="btn primary" id="instYes">홈 화면에 추가</button></div>');
   if ($('instYes')) $('instYes').onclick = async () => { sheet.classList.remove('open'); try { installEvt.prompt(); await installEvt.userChoice; } catch (e) {} installEvt = null; };
 }
+const offBar = $('offBar');
+window.addEventListener('offline', () => { if (offBar) offBar.hidden = false; });
+window.addEventListener('online', () => { if (offBar) offBar.hidden = true; toast('다시 연결됐어요'); if (state.me) { refreshCounts(); buildFeed(); } });
+if (!navigator.onLine && offBar) offBar.hidden = false;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) { sheet.classList.remove('open'); if (lastFocus && lastFocus.focus) lastFocus.focus(); } });
 boot();
 window.__doory = { owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
