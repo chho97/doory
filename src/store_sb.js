@@ -263,6 +263,8 @@ export async function listStories() {
   return rows.map((r) => ({ id: r.id, owner: r.owner, kind: r.kind, url: mediaUrl(r.path), path: r.path, caption: r.caption, at: Date.parse(r.created_at), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt }));
 }
 export async function addStory({ kind, path, caption, audience }) { must(await sbc().from('stories').insert({ owner: uid, kind, path, caption: (caption || '').slice(0, 60), audience: audience === 'friends' ? 'friends' : 'all' })); }
+export async function viewStory(id, who) { if (!uid) return; const r = await sbc().from('story_views').insert({ story_id: id, viewer: uid, who: String(who || '').slice(0, 12) }); if (r.error && r.error.code !== '23505' && r.error.code !== '42501') throw r.error; }
+export async function storyViewers(id) { return must(await sbc().from('story_views').select('who,viewer,created_at').eq('story_id', id).order('created_at', { ascending: false }).limit(100)).map((v) => ({ who: v.who, by: v.viewer, at: Date.parse(v.created_at) })); }
 export async function deleteStory(id, path) { must(await sbc().from('stories').delete().eq('id', id).eq('owner', uid)); if (path) await sbc().storage.from('media').remove([path]); }
 export async function listGroups() {
   const rows = must(await sbc().from('groups').select('id,owner,name,intro,emoji,created_at,group_members(count)').order('created_at', { ascending: false }).limit(60));

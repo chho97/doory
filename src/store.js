@@ -175,3 +175,5 @@ export async function bookmark() {}
 export const postUrl = (id) => `${location.origin}${location.pathname}?post=${id}`;
 export async function renameFolder() {}
 export async function setAudience() {}
+export async function viewStory() {}
+export async function storyViewers() { return []; }
