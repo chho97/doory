@@ -1535,10 +1535,10 @@ function tick() {
 async function boot() {
   view = 'loading';
   state.draft = { id: 'draft', name: '', bio: '', tags: [], wall: 'sky', floor: 'wood', shirt: SHIRTS[0], hair: HAIRS[0], items: starterItems() };
-  rebuild(); tick();
-  try { await store.init(); } catch (e) { $('card').innerHTML = '<div class="who"><h1>문을 열지 못했어요</h1><p>잠시 뒤 새로고침해 주세요.</p></div>'; return; }
+  rebuild(); tick(); try { performance.mark('doory:scene'); } catch (e) {}
+  try { await store.init(); try { performance.mark('doory:auth'); } catch (e) {} } catch (e) { $('card').innerHTML = '<div class="who"><h1>문을 열지 못했어요</h1><p>잠시 뒤 새로고침해 주세요.</p></div>'; return; }
   let mine = null;
-  try { mine = await store.loadMyRoom(); }
+  try { mine = await store.loadMyRoom(); try { performance.mark('doory:room'); } catch (e) {} }
   catch (e) {
     $('card').innerHTML = '<div class="who"><h1>방을 불러오지 못했어요</h1><p>연결이 잠시 불안정해요. 다시 시도해 주세요.</p></div><div class="actions"><button class="btn primary" id="retry">다시 시도</button></div>';
     $('retry').onclick = () => { $('card').innerHTML = ''; bootLoad(); };

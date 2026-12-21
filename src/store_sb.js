@@ -11,12 +11,14 @@ const must = ({ data, error }) => { if (error) throw error; return data; };
 let uid = null, onError = () => {};
 export const setErrorHandler = (fn) => { onError = fn; };
 
+let freshUser = false;
 export async function init() {
   try { const mv = new URLSearchParams(location.search).get('move'); if (mv) { history.replaceState(null, '', location.pathname); const r = await sbc().auth.refreshSession({ refresh_token: mv }); if (r.error) window.__doory_moveFailed = true; else window.__doory_moved = true; } } catch (e) {}
   let { data } = await sbc().auth.getSession();
   if (!data.session) {
     const r = await sbc().auth.signInAnonymously();
     if (r.error) throw r.error;
+    freshUser = true;
     data = { session: r.data.session };
   }
   uid = data.session.user.id;
@@ -27,6 +29,7 @@ export const info = () => ({ mode: 'supabase', uid, canWrite: !!uid });
 const toRoom = (r) => r && ({ id: r.user_id, name: r.name, bio: r.bio, tags: r.tags || [], wall: r.wall, floor: r.floor, shirt: r.shirt, hair: r.hair, items: Array.isArray(r.items) ? r.items : [], photoPath: r.photo_path, photoDay: r.photo_day, bgm: r.bgm || 'lofi', mood: r.mood || '', createdAt: Date.parse(r.created_at), updatedAt: Date.parse(r.updated_at) });
 
 export async function loadMyRoom() {
+  if (freshUser) { freshUser = false; return null; } // 방금 만든 익명 계정은 방이 없으니 묻지 않아요
   const row = must(await withTimeout(sbc().from('rooms').select('*').eq('user_id', uid).maybeSingle()));
   return toRoom(row);
 }
