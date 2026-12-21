@@ -71,7 +71,14 @@ const visiting = () => state.others[state.visitIndex % Math.max(1, state.others.
 const room = () => (view === 'surf' ? visiting() : view === 'onboard' || view === 'loading' ? state.draft : state.me);
 const snap = () => JSON.stringify({ items: state.me.items, wall: state.me.wall, floor: state.me.floor, shirt: state.me.shirt, hair: state.me.hair });
 let undoStack = [], lastSnap = null;
-const save = (now) => { if (state.me && view === 'decorate') { const cur = snap(); if (lastSnap && lastSnap !== cur) { undoStack.push(lastSnap); if (undoStack.length > 30) undoStack.shift(); } lastSnap = cur; } return store.saveMyRoom(state.me, now); };
+const save = (now) => { if (state.me && view === 'decorate') { const cur = snap(); if (lastSnap && lastSnap !== cur) { undoStack.push(lastSnap); if (undoStack.length > 30) undoStack.shift(); } lastSnap = cur; } const deco = view === 'decorate'; if (deco) saveChip('ing'); const p = store.saveMyRoom(state.me, now); Promise.resolve(p).then((ok) => { if (deco || $('saveChip')?.classList.contains('show')) saveChip(ok === false ? 'fail' : 'ok'); }); return p; };
+function saveChip(st) {
+  let el = document.getElementById('saveChip'); if (!el) { el = document.createElement('div'); el.id = 'saveChip'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+  el.className = 'show ' + st; el.textContent = st === 'ing' ? '저장 중…' : st === 'ok' ? '저장됨 ✓' : !navigator.onLine ? '인터넷 연결되면 저장할게요' : '저장 안 됨 ⚠'; clearTimeout(el._t); if (st === 'ok') el._t = setTimeout(() => el.classList.remove('show'), 1600);
+}
+let offPending = false;
+window.addEventListener('offline', () => { offPending = true; });
+window.addEventListener('online', () => { if (offPending && state.me) { offPending = false; setTimeout(() => { toast('다시 연결됐어요. 방을 저장할게요'); }, 50); saveChip('ing'); Promise.resolve(store.saveMyRoom(state.me, true)).then((ok) => saveChip(ok === false ? 'fail' : 'ok')); } });
 function undo() { if (!undoStack.length) return toast('되돌릴 게 없어요'); const prev = JSON.parse(undoStack.pop()); Object.assign(state.me, prev); lastSnap = snap(); selected = -1; store.saveMyRoom(state.me); rebuild(); renderUI(); toast('한 단계 되돌렸어요'); }
 let saveErrAt = 0;
 store.setErrorHandler((e) => { if (e && e.code === 'quota_exceeded') toast('저장 공간이 가득 찼어요'); else if (e && e.code === 'invalid_argument') toast('이 화면에서는 방을 저장할 수 없어요'); else if (e && e.code === '42501') toast('방이 저장되지 않았어요. 이름·소개·태그에 고운 말만 써 주세요'); else if (Date.now() - saveErrAt > 15000) { saveErrAt = Date.now(); toast('방을 저장하지 못했어요. 인터넷 연결을 확인해 주세요 (다시 꾸미면 또 저장해요)'); } });
