@@ -59,7 +59,7 @@ async function render(startId) {
 }
 function itemHTML(p) {
   const me = C.store.info().uid === p.owner;
-  const media = p.kind === 'video' ? `<video src="${C.esc(p.url)}" playsinline muted loop preload="metadata" aria-label="${C.esc(p.name)}님의 영상"></video><button class="fdSound" data-snd aria-label="소리 켜기">🔇</button>` : `<img src="${C.esc(p.url)}" alt="${C.esc(p.caption || p.name + '님의 사진')}" loading="lazy">`;
+  const media = p.kind === 'video' ? `<video src="${C.esc(p.url)}#t=0.1" playsinline muted loop preload="metadata" aria-label="${C.esc(p.name)}님의 영상"></video><button class="fdSound" data-snd aria-label="소리 켜기">🔇</button>` : `<img src="${C.esc(p.url)}" alt="${C.esc(p.caption || p.name + '님의 사진')}" loading="lazy">`;
   return `<article class="fdItem" data-pid="${C.esc(p.id)}">${media}<div class="fdRail"><button class="fdRoom" data-room="${C.esc(p.owner)}" aria-label="${C.esc(p.name)}님 방 가기">${ava(p.name, p.shirt)}</button><button class="fdBtn ${p.liked ? 'on' : ''}" data-like aria-pressed="${p.liked}" aria-label="좋아요"><span>${p.liked ? '❤️' : '🤍'}</span><b>${p.likes}</b></button><button class="fdBtn" data-cm aria-label="댓글"><span>💬</span><b>${p.comments}</b></button><button class="fdBtn" data-more aria-label="${me ? '내 글 메뉴' : '더 보기'}"><span>⋯</span></button></div><div class="fdCap"><b>${C.esc(p.name)}</b> <small>${C.esc(C.ago(p.at))}</small><p>${C.esc(p.caption)}</p>${p.bgm && C.bgmName(p.bgm) ? `<span class="fdSong">🎵 ${C.esc(C.bgmName(p.bgm))}</span>` : ''}</div></article>`;
 }
 function bindItems(list) {
@@ -154,7 +154,7 @@ async function doUpload(e) {
   const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = '올리는 중…';
   const where = (e.target.querySelector('input[name=upW]:checked') || {}).value || 'post', caption = C.$('upCap').value.trim();
   try {
-    const path = await C.store.uploadMedia(pending.blob, pending.kind);
+    const path = await C.store.uploadMedia(pending.blob, pending.kind, (f) => { btn.textContent = `올리는 중… ${Math.round(f * 100)}%`; });
     if (where === 'story') { await C.store.addStory({ kind: pending.kind, path, caption }); C.toast('스토리를 올렸어요. 24시간 동안 보여요'); }
     else { await C.store.createPost({ kind: pending.kind, path, caption, group: fd.uploadTo && fd.uploadTo.group, bgm: (C.$('upBgm') || {}).value || '' }); C.toast('올렸어요!'); }
     pending = null; C.closeSheet(); if (C.onPosted) C.onPosted(); if (fd.open) render(); else openFeed();

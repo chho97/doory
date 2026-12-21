@@ -399,6 +399,17 @@ const toastEl = document.getElementById('toast'); let toastT;
 function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2400); }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ago = (t) => { if (!t) return ''; const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; };
+let doodleDirty = false;
+function setupDoodle() {
+  const cv = $('dwCv'), g = cv.getContext('2d'); doodleDirty = false; let pen = '#2b2340', down = false, last = null;
+  g.fillStyle = '#fffdf6'; g.fillRect(0, 0, cv.width, cv.height); g.lineCap = g.lineJoin = 'round'; g.lineWidth = 7;
+  const pt = (e) => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height]; };
+  cv.onpointerdown = (e) => { down = true; last = pt(e); cv.setPointerCapture(e.pointerId); g.fillStyle = pen; g.beginPath(); g.arc(last[0], last[1], 3.5, 0, 7); g.fill(); doodleDirty = true; };
+  cv.onpointermove = (e) => { if (!down) return; const p = pt(e); g.strokeStyle = pen; g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; };
+  cv.onpointerup = cv.onpointercancel = () => { down = false; };
+  for (const b of document.querySelectorAll('[data-pen]')) b.onclick = () => { pen = b.dataset.pen; for (const x of document.querySelectorAll('[data-pen]')) x.classList.toggle('on', x === b); };
+  $('dwClear').onclick = () => { g.fillStyle = '#fffdf6'; g.fillRect(0, 0, cv.width, cv.height); doodleDirty = false; };
+}
 const STICKERS = ['💗', '✨', '🌸', '🍀', '☕', '🎵', '😆', '🥹', '👍', '🔥'];
 let noteColor = 0;
 const safeColor = (c) => (NOTE_COLORS.includes(c) ? c : NOTE_COLORS[0]);
@@ -414,8 +425,8 @@ async function openNotes() {
   let list;
   try { list = (mine ? state.myNotes : (state.notes = await loadNotes(r))).filter((n) => !state.blocked.has(n.by)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">쪽지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
   const myId = store.info().uid;
-  const items = list.length ? list.map((n) => `<div class="note" style="background:${safeColor(n.c)}"><b>${esc(n.who)} <span>${esc(ago(n.at))}</span></b>${esc(n.text)}${n.id && (mine || n.by === myId) && !r.sample ? `<button class="peel" data-peel="${esc(n.id)}" aria-label="쪽지 떼기">떼기</button>` : ''}</div>`).join('') : `<p class="muted">${mine ? '아직 붙은 쪽지가 없어요. 친구에게 내 방을 알려 보세요.' : '아직 붙은 쪽지가 없어요. 첫 쪽지를 남겨 보세요.'}</p>`;
-  const form = mine ? '' : !state.me ? '<div class="actions"><button class="btn primary" id="joinFromNote">내 방 만들고 쪽지 남기기</button></div>' : `<form id="noteForm" class="noteForm"><label for="noteInput">한 줄 쪽지 (40자)</label><div class="stickers" aria-label="스티커">${STICKERS.map((e) => `<button type="button" data-stk="${e}">${e}</button>`).join('')}</div><div class="ncPick" aria-label="쪽지 색">${NOTE_COLORS.map((c, i) => `<button type="button" data-nc="${i}" class="${i === noteColor ? 'on' : ''}" style="background:${c}" aria-label="쪽지 색 ${i + 1}"></button>`).join('')}</div><div class="row"><input id="noteInput" maxlength="40" placeholder="문에 붙일 말을 적어요" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`;
+  const items = list.length ? list.map((n) => `<div class="note" style="background:${safeColor(n.c)}"><b>${esc(n.who)} <span>${esc(ago(n.at))}</span></b>${esc(n.text)}${n.doodle ? `<img class="noteDoodle" src="${esc(n.doodle)}" alt="${esc(n.who)}님이 그린 그림" loading="lazy">` : ''}${n.id && (mine || n.by === myId) && !r.sample ? `<button class="peel" data-peel="${esc(n.id)}" aria-label="쪽지 떼기">떼기</button>` : ''}</div>`).join('') : `<p class="muted">${mine ? '아직 붙은 쪽지가 없어요. 친구에게 내 방을 알려 보세요.' : '아직 붙은 쪽지가 없어요. 첫 쪽지를 남겨 보세요.'}</p>`;
+  const form = mine ? '' : !state.me ? '<div class="actions"><button class="btn primary" id="joinFromNote">내 방 만들고 쪽지 남기기</button></div>' : `<form id="noteForm" class="noteForm"><label for="noteInput">한 줄 쪽지 (40자)</label><div class="stickers" aria-label="스티커">${STICKERS.map((e) => `<button type="button" data-stk="${e}">${e}</button>`).join('')}</div><div class="ncPick" aria-label="쪽지 색">${NOTE_COLORS.map((c, i) => `<button type="button" data-nc="${i}" class="${i === noteColor ? 'on' : ''}" style="background:${c}" aria-label="쪽지 색 ${i + 1}"></button>`).join('')}</div>${store.supports.feed ? `<button type="button" class="linkBtn" id="dwToggle">🎨 그림으로 남기기</button><div class="doodle" id="dwPad" hidden><canvas id="dwCv" width="600" height="360" aria-label="그림 그리는 칸"></canvas><div class="dwTools">${['#2b2340', '#ff4f86', '#3d7be0', '#5fb35a', '#ffb000'].map((c, i) => `<button type="button" data-pen="${c}" class="${i ? '' : 'on'}" style="background:${c}" aria-label="펜 색 ${i + 1}"></button>`).join('')}<button type="button" class="btn" id="dwClear">다시</button></div></div>` : ''}<div class="row"><input id="noteInput" maxlength="40" placeholder="문에 붙일 말을 적어요" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`;
   sheetExtra.innerHTML = `<div class="notes">${items}</div>${form}`;
   for (const b of sheetExtra.querySelectorAll('[data-peel]')) b.onclick = async () => {
     b.disabled = true;
@@ -425,11 +436,12 @@ async function openNotes() {
   const jn = document.getElementById('joinFromNote'); if (jn) jn.onclick = () => joinFirst(r.id);
   for (const b of sheetExtra.querySelectorAll('[data-stk]')) b.onclick = () => { const i = $('noteInput'); if (!i) return; if (i.value.length + 2 <= 40) i.value += b.dataset.stk; i.focus(); };
   for (const b of sheetExtra.querySelectorAll('[data-nc]')) b.onclick = () => { noteColor = +b.dataset.nc; for (const x of sheetExtra.querySelectorAll('[data-nc]')) x.classList.toggle('on', x === b); };
+  if ($('dwToggle')) { $('dwToggle').onclick = () => { const pad = $('dwPad'); pad.hidden = !pad.hidden; if (!pad.hidden) setupDoodle(); }; }
   const f = document.getElementById('noteForm');
   if (f) f.addEventListener('submit', async (e) => {
-    e.preventDefault(); const inp = document.getElementById('noteInput'); const v = inp.value.trim(); if (!v) return;
-    const btn = f.querySelector('button'); btn.disabled = true;
-    try { await store.addNote(r.id, { who: state.me.name, text: v, c: NOTE_COLORS[noteColor] }); toast(`${r.name}님 방 문에 쪽지를 붙였어요`); state.notes = await loadNotes(r); buildHotspots(); openNotes(); }
+    e.preventDefault(); const inp = document.getElementById('noteInput'); let v = inp.value.trim(); const drew = doodleDirty; if (!v && !drew) return; if (!v) v = '🎨 그림 쪽지';
+    const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+    try { let doodle = null; if (drew) { const blob = await new Promise((res) => $('dwCv').toBlob(res, 'image/png')); doodle = await store.uploadMedia(blob, 'doodle'); } await store.addNote(r.id, { who: state.me.name, text: v, c: NOTE_COLORS[noteColor], doodle }); doodleDirty = false; toast(`${r.name}님 방 문에 쪽지를 붙였어요`); state.notes = await loadNotes(r); buildHotspots(); openNotes(); }
     catch (err) { btn.disabled = false; toast(err && err.code === 'quota_exceeded' ? '저장 공간이 가득 찼어요' : '쪽지를 붙이지 못했어요'); }
   });
 }

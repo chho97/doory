@@ -47,14 +47,14 @@ export async function listRooms() {
   return rows.map(toRoom);
 }
 
-const toNote = (n) => ({ id: n.id, room: n.room, by: n.author, who: n.who, text: n.body, c: n.color, at: Date.parse(n.created_at) });
+const toNote = (n) => ({ id: n.id, room: n.room, by: n.author, who: n.who, text: n.body, c: n.color, doodle: n.doodle ? mediaUrl(n.doodle) : null, at: Date.parse(n.created_at) });
 export async function getNotes(roomId) {
   if (roomId.startsWith('sample:')) return [];
   return must(await withTimeout(sbc().from('notes').select('*').eq('room', roomId).order('created_at', { ascending: false }).limit(60))).map(toNote);
 }
 export async function addNote(roomId, note) {
   if (roomId.startsWith('sample:')) return;
-  must(await sbc().from('notes').insert({ room: roomId, who: String(note.who).slice(0, 12), body: String(note.text).slice(0, 40), color: note.c }));
+  must(await sbc().from('notes').insert({ room: roomId, who: String(note.who).slice(0, 12), body: String(note.text).slice(0, 40), color: note.c, ...(note.doodle ? { doodle: note.doodle } : {}) }));
 }
 export async function deleteNote(roomId, noteId) { must(await sbc().from('notes').delete().eq('id', noteId)); }
 
@@ -192,10 +192,17 @@ export async function searchRooms(q) {
 
 // ───────── Day 11: 숏폼 피드 · 좋아요 · 댓글 · 스토리 · 그룹 · 차단 · 열쇠코인 상점 ─────────
 export const mediaUrl = (path) => (path ? sbc().storage.from('media').getPublicUrl(path).data.publicUrl : null);
-export async function uploadMedia(file, kind) {
-  const ext = kind === 'video' ? ((file.type.split('/')[1] || 'mp4').replace('quicktime', 'mov')) : 'jpg';
+export async function uploadMedia(file, kind, onProgress) {
+  const ext = kind === 'doodle' ? 'png' : kind === 'video' ? ((file.type.split('/')[1] || 'mp4').replace('quicktime', 'mov')) : 'jpg';
   const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  must(await sbc().storage.from('media').upload(path, file, { contentType: file.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg'), upsert: false }));
+  const type = file.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg');
+  if (onProgress && typeof XMLHttpRequest !== 'undefined') {
+    const { data } = await sbc().auth.getSession(); const tok = data.session && data.session.access_token;
+    await new Promise((res, rej) => { const x = new XMLHttpRequest(); x.open('POST', `${cfg.supabaseUrl}/storage/v1/object/media/${path}`); x.setRequestHeader('Authorization', 'Bearer ' + tok); x.setRequestHeader('apikey', cfg.supabaseKey); x.setRequestHeader('Content-Type', type); x.setRequestHeader('x-upsert', 'false');
+      x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); }; x.onload = () => (x.status < 300 ? res() : rej(new Error(x.status === 413 ? 'too large' : 'upload ' + x.status + ' ' + x.responseText))); x.onerror = () => rej(new Error('network')); x.send(file); });
+    return path;
+  }
+  must(await sbc().storage.from('media').upload(path, file, { contentType: type, upsert: false }));
   return path;
 }
 async function namesOf(ids) {
