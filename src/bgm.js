@@ -120,3 +120,10 @@ export function jingle(kind) { if (!ensure()) return; const t = ctx.currentTime 
   else if (kind === 'click') tone(84, t, 0.06, 'square', 0.04, 0.002);
   else if (kind === 'meow') { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(700, t); o.frequency.linearRampToValueAtTime(1100, t + 0.12); o.frequency.linearRampToValueAtTime(600, t + 0.4); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.08, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.5); }
 }
+export function doorSound() { if (!ensure()) return; const t = ctx.currentTime + 0.02;
+  // 똑똑 두 번 + 문 열리는 끼익
+  for (const k of [0, 0.16]) { noise(t + k, 0.07, 0.25, 900, 'bandpass'); tone(48, t + k, 0.09, 'sine', 0.18, 0.003); }
+  const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t + 0.45); o.frequency.linearRampToValueAtTime(380, t + 0.75); o.frequency.linearRampToValueAtTime(260, t + 1.0); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 6;
+  g.gain.setValueAtTime(0.0001, t + 0.45); g.gain.exponentialRampToValueAtTime(0.05, t + 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.05); o.connect(f); f.connect(g); g.connect(master); o.start(t + 0.45); o.stop(t + 1.1);
+  [72, 76, 79].forEach((m, i) => tone(m, t + 1.0 + i * 0.09, 0.5, 'triangle', 0.06, 0.005));
+}

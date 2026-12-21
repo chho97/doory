@@ -1256,6 +1256,7 @@ function joinFirst(returnTo) {
   view = 'onboard'; obStep = 1; rebuild(); toast('먼저 내 방을 만들어요');
 }
 function doorFx() {
+  if (musicOn && view === 'surf') { try { bgm.doorSound(); } catch (e) {} }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   let el = $('doorFx'); if (!el) { el = document.createElement('div'); el.id = 'doorFx'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><i></i>'; document.body.appendChild(el); }
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');

@@ -231,8 +231,8 @@ async function namesOf(ids) {
   const rows = must(await sbc().from('rooms').select('user_id,name,shirt,tags').in('user_id', u));
   return Object.fromEntries(rows.map((r) => [r.user_id, { name: r.name, shirt: r.shirt, tags: r.tags || [] }]));
 }
-export async function myBookmarks() { if (!uid) return []; return must(await sbc().from('bookmarks').select('post_id').eq('user_id', uid).order('created_at', { ascending: false }).limit(200)).map((b) => b.post_id); }
-export async function bookmark(postId, on) { if (on) { const r = await sbc().from('bookmarks').insert({ user_id: uid, post_id: postId }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('bookmarks').delete().eq('user_id', uid).eq('post_id', postId)); }
+export async function myBookmarks() { if (!uid) return []; return must(await sbc().from('bookmarks').select('post_id,folder').eq('user_id', uid).order('created_at', { ascending: false }).limit(200)).map((b) => ({ id: b.post_id, folder: b.folder || '' })); }
+export async function bookmark(postId, on, folder = '') { if (on) { const f = String(folder || '').trim().slice(0, 12); const r = await sbc().from('bookmarks').insert({ user_id: uid, post_id: postId, folder: f }); if (r.error) { if (r.error.code !== '23505') throw r.error; must(await sbc().from('bookmarks').update({ folder: f }).eq('user_id', uid).eq('post_id', postId)); } } else must(await sbc().from('bookmarks').delete().eq('user_id', uid).eq('post_id', postId)); }
 export async function listFeed({ owner, group, kind, limit = 20, before, tag, ids: onlyIds } = {}) {
   let q = sbc().from('posts').select('id,owner,kind,path,caption,group_id,bgm,created_at,post_likes(count),post_comments(count)').order('created_at', { ascending: false }).limit(limit);
   if (owner) q = q.eq('owner', owner); if (kind) q = q.eq('kind', kind); if (before) q = q.lt('created_at', new Date(before).toISOString()); if (tag) { const t = String(tag).replace(/[^0-9A-Za-z가-힣_]/g, '').slice(0, 20); if (t) q = q.ilike('caption', `%#${t}%`); }
