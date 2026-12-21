@@ -370,6 +370,7 @@ function minimi(shirt, hair, wear, mood) {
 // =============== room build ===============
 const roomGroup = new THREE.Group(); scene.add(roomGroup);
 let blinkers = [], swimmers = [];
+let balloons = [];
 let itemMeshes = [], owner = null, visitor = null, lamps = [], spinners = [];
 function wallTex(c, kind) {
   return canvasTex(512, 512, (g, w, h) => {
@@ -414,6 +415,9 @@ function rebuild() {
   });
   owner = minimi(r.shirt, r.hair, wearOf(r), r.mood); owner.position.set(0.3, 0, 1.0); owner.rotation.y = 0.35; roomGroup.add(owner); walk = null;
   pets = []; attachPet(owner, petOf(r), petNameOf(r));
+  balloons = [];
+  if (!r.sample && isBday(r)) { const ck = build('cake'); ck.position.set(-1.6, 0, 2.3); roomGroup.add(ck);
+    [[0xff6b9a, -2.6, 2.6], [0x6bb8ff, -2.25, 2.9], [0xffd166, -2.9, 2.2], [0x9be3a8, 2.6, -2.4]].forEach(([c, x, z], i) => { const b = new THREE.Group(); const ball = new THREE.Mesh(new THREE.SphereGeometry(0.46, 20, 16), new THREE.MeshStandardMaterial({ color: c, roughness: 0.35 })); ball.scale.set(1, 1.18, 1); ball.position.y = 2.6 + i * 0.25; b.add(ball); const str = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.3 + i * 0.25, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); str.position.y = (2.3 + i * 0.25) / 2 + 0.05; b.add(str); b.position.set(x, 0, z); b.userData.ph = i * 1.3; roomGroup.add(b); balloons.push(b); }); }
   visitor = null;
   if (view === 'surf' && state.me) { visitor = minimi(state.me.shirt, state.me.hair, wearOf(state.me), state.me.mood); visitor.position.set(2.3, 0, -2.6); visitor.rotation.y = 0.5; roomGroup.add(visitor); attachPet(visitor, petOf(state.me), petNameOf(state.me)); }
   tvVideoFor(r);
@@ -768,6 +772,7 @@ function startMine() {
   if (store.checkIn) setTimeout(doCheckIn, 2500);
   setTimeout(bdayNotice, 6500);
   if (store.supports.feed && !replyWatch) replyWatch = store.watchMyReplies((ev) => { toast(`내 쪽지에 답글이 달렸어요: ${ev.reply}`); buildFeed(); });
+  if (store.watchNoteHearts && !state.heartWatch) state.heartWatch = store.watchNoteHearts((ev) => toast(ev.kind === 'mine' ? '내가 남긴 쪽지에 누군가 하트를 눌렀어요 💗' : '내 방명록 쪽지에 누군가 하트를 눌렀어요 💗'));
   if (store.supports.feed && !postWatch) postWatch = store.watchMyPosts((ev) => { toast(ev.kind === 'like' ? '누군가 내 영상에 좋아요를 눌렀어요 ❤️' : `${ev.who}님이 댓글을 남겼어요: ${ev.body}`); buildFeed(); refreshCoins(); });
   rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); loadStreak(); setTimeout(buildFeed, 1500); setTimeout(doorGuests, 2500);
   if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
@@ -1081,6 +1086,7 @@ async function enterRoom(i) {
   state.visitIndex = ((i % state.others.length) + state.others.length) % state.others.length;
   view = 'surf'; state.notes = []; state.counts = { today: 0, total: 0, knock: 0 };
   rebuild();
+  { const vr = visiting(); if (vr && !vr.sample && isBday(vr)) setTimeout(() => toast(`🎂 오늘은 ${vr.name}님 생일이에요! 방명록에 축하를 남겨 보세요`), 1200); }
   requestAnimationFrame(() => requestAnimationFrame(doorFx));
   { const rv = visiting(); const w = rv && Array.isArray(rv.items) ? rv.items.find((d) => d.type === '_wear') : null; if (w && w.voiceAuto && voiceOf(rv)) setTimeout(() => { if (visiting() && visiting().id === rv.id && view === 'surf') playVoice(visiting()); }, 900); }
   const r = visiting();
@@ -1220,6 +1226,7 @@ function tick() {
     if (owner && !(walk && walk.m === owner)) { owner.userData.body.position.y = Math.abs(Math.sin(t * 2)) * 0.06; owner.rotation.y = (owner.userData.heading ?? 0.35) + Math.sin(t * 0.7) * 0.15; }
     if (visitor && !(walk && walk.m === visitor)) visitor.userData.body.position.y = Math.abs(Math.sin(t * 2 + 1)) * 0.06;
     for (const s of spinners) s.rotation.y = t * 1.5;
+    for (const b of balloons) { b.rotation.z = Math.sin(t * 1.2 + b.userData.ph) * 0.06; b.children[0].position.x = Math.sin(t * 1.2 + b.userData.ph) * 0.12; }
     blinkers.forEach((b, i) => { b.material.emissiveIntensity = 0.3 + 0.9 * (0.5 + 0.5 * Math.sin(t * 3 + i * 1.7)); });
     swimmers.forEach((f, i) => { f.rotation.y = t * (0.9 + (i % 3) * 0.15) + i; f.position.y = (f.userData.baseY || 1.35) + Math.sin(t * 2 + i) * 0.06; });
     if ((weatherNow !== 'clear' || NEWYEAR || viewNow === 'sea') && Math.floor(t * 20) !== lastSky) { lastSky = Math.floor(t * 20); drawSky(t, night); }

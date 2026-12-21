@@ -58,6 +58,12 @@ export async function addNote(roomId, note) {
   must(await sbc().from('notes').insert({ room: roomId, who: String(note.who).slice(0, 12), body: String(note.text).slice(0, 40), color: note.c, ...(note.doodle ? { doodle: note.doodle } : {}) }));
 }
 export async function noteHearts(ids) { const out = { n: {}, mine: new Set() }; const nums = ids.filter((x) => x && /^\d+$/.test(String(x))); if (!nums.length) return out; const rows = must(await sbc().from('note_hearts').select('note_id,liker').in('note_id', nums)); for (const r of rows) { out.n[r.note_id] = (out.n[r.note_id] || 0) + 1; if (r.liker === uid) out.mine.add(String(r.note_id)); } return out; }
+export function watchNoteHearts(cb) {
+  let mine = new Map(); const refresh = () => sbc().from('notes').select('id,room').or(`author.eq.${uid},room.eq.${uid}`).order('created_at', { ascending: false }).limit(300).then(({ data }) => { mine = new Map((data || []).map((r) => [String(r.id), r.room === uid ? 'room' : 'mine'])); });
+  refresh(); const iv = setInterval(refresh, 60000);
+  const ch = sbc().channel('my-note-hearts').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'note_hearts' }, async (p) => { if (p.new.liker === uid) return; let k = mine.get(String(p.new.note_id)); if (!k) { const { data } = await sbc().from('notes').select('author,room').eq('id', p.new.note_id).maybeSingle(); if (data && (data.author === uid || data.room === uid)) { k = data.room === uid ? 'room' : 'mine'; mine.set(String(p.new.note_id), k); } } if (k) cb({ kind: k }); }).subscribe();
+  return () => { clearInterval(iv); sbc().removeChannel(ch); };
+}
 export async function heartNote(id, on) { if (on) { const r = await sbc().from('note_hearts').insert({ note_id: id, liker: uid }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('note_hearts').delete().eq('note_id', id).eq('liker', uid)); }
 export async function deleteNote(roomId, noteId) { must(await sbc().from('notes').delete().eq('id', noteId)); }
 
