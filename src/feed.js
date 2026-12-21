@@ -76,7 +76,7 @@ async function loadMore() {
   } catch (e) {} finally { loadingMore = false; }
 }
 const hotTags = (items) => { const c = {}; for (const p of items) for (const m of (p.caption || '').matchAll(/#([0-9A-Za-z가-힣_]{1,20})/g)) c[m[1]] = (c[m[1]] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 8); };
-const tagify = (t) => C.esc(t).replace(/#([0-9A-Za-z가-힣_]{1,20})/g, (m, w) => `<button class="fdTag" data-tag="${w}">#${w}</button>`);
+const tagify = (t) => C.esc(t).replace(/#([0-9A-Za-z가-힣_]{1,20})/g, (m, w) => `<button class="fdTag" data-tag="${w}">#${w}</button>`).replace(/@([0-9A-Za-z가-힣_]{1,12})/g, (m, w) => `<button class="fdTag at" data-at="${w}" aria-label="${w}님 방 가기">@${w}</button>`);
 function itemHTML(p) {
   const me = C.store.info().uid === p.owner;
   const media = p.kind === 'video' ? `<video src="${C.esc(p.url)}#t=0.1" playsinline muted loop preload="metadata" aria-label="${C.esc(p.name)}님의 영상"></video><button class="fdSound" data-snd aria-label="소리 켜기">🔇</button>` : `<img src="${C.esc(p.url)}" alt="${C.esc(p.caption || p.name + '님의 사진')}" loading="lazy">`;
@@ -91,11 +91,21 @@ function bindItems(list, onlyNew) {
     art.querySelector('[data-room]').onclick = () => { closeFeed(); C.goRoom(p.owner); };
     const lb = art.querySelector('[data-like]');
     lb.onclick = async () => { if (!C.state.me) return C.toast('내 방을 만들면 좋아요를 누를 수 있어요'); const on = !p.liked; p.liked = on; p.likes += on ? 1 : -1; lb.classList.toggle('on', on); lb.setAttribute('aria-pressed', on); lb.querySelector('span').textContent = on ? '❤️' : '🤍'; lb.querySelector('b').textContent = p.likes; if (on) burst(art); try { await C.store.like(p.id, on); } catch (e) { p.liked = !on; p.likes += on ? -1 : 1; lb.classList.toggle('on', !on); lb.querySelector('span').textContent = !on ? '❤️' : '🤍'; lb.querySelector('b').textContent = p.likes; C.toast('좋아요를 누르지 못했어요'); } };
-    let lastTap = 0; art.addEventListener('pointerup', (e) => { if (e.target.closest('button')) return; const now = Date.now(); if (now - lastTap < 300 && !p.liked) lb.click(); lastTap = now; });
+    let lastTap = 0, tapT = null; art.addEventListener('pointerup', (e) => { if (e.target.closest('button')) return; const now = Date.now(); clearTimeout(tapT); if (now - lastTap < 300) { if (!p.liked) lb.click(); lastTap = 0; return; } lastTap = now; if (p.kind !== 'video' && e.target.tagName === 'IMG') tapT = setTimeout(() => openViewer(p), 320); });
+    for (const t of art.querySelectorAll('[data-at]')) t.onclick = async () => { try { const found = await C.store.searchRooms(t.dataset.at); const r = (found || []).find((x) => x.name === t.dataset.at) || (found || [])[0]; if (!r) return C.toast('그 이름의 방을 찾지 못했어요'); closeFeed(); C.goRoom(r.id); } catch (e) { C.toast('방을 찾지 못했어요'); } };
     art.querySelector('[data-cm]').onclick = () => openComments(p, art);
     for (const t of art.querySelectorAll('[data-tag]')) t.onclick = () => { fd.tag = t.dataset.tag; fd.mode = 'tag'; fd.owner = null; fd.group = null; render(); };
     art.querySelector('[data-more]').onclick = () => moreMenu(p, art);
   }
+}
+function openViewer(p0) {
+  const photos = fd.items.filter((x) => x.kind !== 'video'); let i = Math.max(0, photos.findIndex((x) => x.id === p0.id)); const ov = document.createElement('div'); ov.className = 'pvOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '사진 크게 보기');
+  const draw = () => { const p = photos[i]; ov.innerHTML = `<img src="${C.esc(p.url)}" alt="${C.esc(p.caption || p.name + '님의 사진')}"><div class="pvTop"><b>${C.esc(p.name)}</b><span>${i + 1} / ${photos.length}</span><button class="pvX" aria-label="닫기">✕</button></div>${i > 0 ? '<button class="pvNav prev" aria-label="이전 사진">‹</button>' : ''}${i < photos.length - 1 ? '<button class="pvNav next" aria-label="다음 사진">›</button>' : ''}${p.caption ? `<p class="pvCap">${C.esc(p.caption)}</p>` : ''}`;
+    ov.querySelector('.pvX').onclick = close; const pv = ov.querySelector('.prev'), nx = ov.querySelector('.next'); if (pv) pv.onclick = () => { i--; draw(); }; if (nx) nx.onclick = () => { i++; draw(); }; ov.querySelector('.pvX').focus(); };
+  const close = () => { ov.remove(); document.removeEventListener('keydown', key); };
+  const key = (e) => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft' && i > 0) { i--; draw(); } else if (e.key === 'ArrowRight' && i < photos.length - 1) { i++; draw(); } };
+  let sx = null; ov.addEventListener('pointerdown', (e) => { sx = e.clientX; }); ov.addEventListener('pointerup', (e) => { if (sx == null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) { if (dx < 0 && i < photos.length - 1) i++; else if (dx > 0 && i > 0) i--; else return; draw(); } });
+  document.addEventListener('keydown', key); document.body.appendChild(ov); draw();
 }
 function burst(art) { const h = document.createElement('span'); h.className = 'fdBurst'; h.textContent = '❤️'; art.appendChild(h); setTimeout(() => h.remove(), 900); }
 
