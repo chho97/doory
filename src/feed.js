@@ -128,7 +128,9 @@ function mentionPicker(inp) {
     for (const b of box.querySelectorAll('[data-atn]')) b.onclick = () => { const cur = inp.selectionStart ?? inp.value.length, before = inp.value.slice(0, cur).replace(/@([0-9A-Za-z가-힣_]{0,12})$/, '@' + b.dataset.atn + ' '); inp.value = (before + inp.value.slice(cur)).slice(0, 150); box.hidden = true; inp.focus(); inp.setSelectionRange(before.length, before.length); }; };
   inp.addEventListener('input', upd); inp.addEventListener('keyup', upd);
 }
-function autoPlay() { try { return localStorage.getItem('doory.autoplay') !== 'off'; } catch (e) { return true; } }
+function onCell() { const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection; return !!(c && (c.saveData || c.type === 'cellular' || /(^|-)2g|3g/.test(c.effectiveType || ''))); }
+function autoPlay() { try { if (localStorage.getItem('doory.autoplay') === 'off') return false; if (localStorage.getItem('doory.saver') === 'on' && onCell()) return false; return true; } catch (e) { return true; } }
+export function dataSaverNote() { const c = navigator.connection; return c ? (onCell() ? '지금 모바일 데이터(또는 절약 모드)로 연결돼 있어요' : '지금 와이파이 같은 빠른 연결이에요') : '이 브라우저는 연결 종류를 알려 주지 않아요 (켜면 절약 모드일 때만 동작)'; }
 function burst(art) { const h = document.createElement('span'); h.className = 'fdBurst'; h.textContent = '❤️'; art.appendChild(h); setTimeout(() => h.remove(), 900); }
 
 let cmSort = 'old';
