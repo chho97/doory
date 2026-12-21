@@ -182,3 +182,4 @@ export async function setHighlight() {}
 export async function pinNote() {}
 export async function myWrittenNotes() { return []; }
 export function watchRoomNotes() { return () => {}; }
+export async function myHiddenPosts() { return []; }

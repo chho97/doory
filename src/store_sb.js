@@ -342,6 +342,7 @@ export async function visitStats(roomId, days = 14) {
 }
 export async function claimInvite(inviter) { if (!inviter || inviter === uid) return false; const r = await sbc().from('invites').insert({ invitee: uid, inviter }); if (r.error) { if (r.error.code === '23505') return false; throw r.error; } return true; }
 export async function inviteCount() { const r = await sbc().from('invites').select('invitee', { count: 'exact', head: true }).eq('inviter', uid); if (r.error) throw r.error; return r.count || 0; }
+export async function myHiddenPosts() { if (!uid) return []; const { data, error } = await sbc().rpc('doory_my_hidden'); if (error) return []; return (data || []).map((x) => String(typeof x === 'object' ? Object.values(x)[0] : x)); }
 export async function myWrittenNotes() {
   if (!uid) return [];
   const rows = must(await sbc().from('notes').select('id,room,body,reply,created_at').eq('author', uid).order('created_at', { ascending: false }).limit(60));

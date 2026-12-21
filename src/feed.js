@@ -37,6 +37,7 @@ export async function openFeed(opts = {}) {
   if (!C.store.supports.feed) { C.toast('피드는 정식 사이트에서 쓸 수 있어요'); return; }
   fd.open = true; fd.postId = opts.postId || null; fd.tag = opts.tag || null; fd.mode = opts.postId ? 'one' : opts.tag ? 'tag' : opts.group ? 'group' : opts.owner ? 'owner' : 'all'; fd.owner = opts.owner || null; fd.group = opts.group || null; fd.ownerName = opts.name || '';
   C.$('feed').hidden = false; document.body.classList.add('feedOpen'); C.onFeed(true);
+  if (C.store.myHiddenPosts && C.state.me) { try { fd.hiddenMine = new Set(await C.store.myHiddenPosts()); } catch (e) { fd.hiddenMine = new Set(); } }
   await render(opts.startId);
 }
 export function closeFeed() { bgmOn = ''; fd.open = false; C.$('feed').hidden = true; document.body.classList.remove('feedOpen'); for (const v of document.querySelectorAll('#fdList video')) v.pause(); C.onFeed(false); }
@@ -88,7 +89,7 @@ const tagify = (t) => C.esc(t).replace(/#([0-9A-Za-z가-힣_]{1,20})/g, (m, w) =
 function itemHTML(p) {
   const me = C.store.info().uid === p.owner;
   const media = p.kind === 'video' ? `<video src="${C.esc(p.url)}#t=0.1" playsinline muted loop preload="metadata" aria-label="${C.esc(p.name)}님의 영상"></video><button class="fdSound" data-snd aria-label="소리 켜기">🔇</button>` : `<img src="${C.esc(p.url)}" alt="${C.esc(p.caption || p.name + '님의 사진')}" loading="lazy">`;
-  return `<article class="fdItem" data-pid="${C.esc(p.id)}">${media}<div class="fdRail"><button class="fdRoom" data-room="${C.esc(p.owner)}" aria-label="${C.esc(p.name)}님 방 가기">${ava(p.name, p.shirt)}</button><button class="fdBtn ${p.liked ? 'on' : ''}" data-like aria-pressed="${p.liked}" aria-label="좋아요"><span>${p.liked ? '❤️' : '🤍'}</span><b>${p.likes}</b></button><button class="fdBtn" data-cm aria-label="댓글"><span>💬</span><b>${p.comments}</b></button><button class="fdBtn" data-more aria-label="${me ? '내 글 메뉴' : '더 보기'}"><span>⋯</span></button></div><div class="fdCap"><b>${C.esc(p.name)}</b> <small>${C.esc(C.ago(p.at))}${p.friendsOnly ? ' · 🔒 열쇠친구만' : ''}</small><p>${tagify(p.caption)}</p>${p.bgm && C.bgmName(p.bgm) ? `<span class="fdSong">🎵 ${C.esc(C.bgmName(p.bgm))}</span>` : ''}</div></article>`;
+  return `<article class="fdItem" data-pid="${C.esc(p.id)}">${media}<div class="fdRail"><button class="fdRoom" data-room="${C.esc(p.owner)}" aria-label="${C.esc(p.name)}님 방 가기">${ava(p.name, p.shirt)}</button><button class="fdBtn ${p.liked ? 'on' : ''}" data-like aria-pressed="${p.liked}" aria-label="좋아요"><span>${p.liked ? '❤️' : '🤍'}</span><b>${p.likes}</b></button><button class="fdBtn" data-cm aria-label="댓글"><span>💬</span><b>${p.comments}</b></button><button class="fdBtn" data-more aria-label="${me ? '내 글 메뉴' : '더 보기'}"><span>⋯</span></button></div><div class="fdCap"><b>${C.esc(p.name)}</b> <small>${C.esc(C.ago(p.at))}${p.friendsOnly ? ' · 🔒 열쇠친구만' : ''}${fd.hiddenMine && fd.hiddenMine.has(String(p.id)) ? ' · <span class="fdHid">🚫 신고가 쌓여 다른 사람에게 안 보여요</span>' : ''}</small><p>${tagify(p.caption)}</p>${p.bgm && C.bgmName(p.bgm) ? `<span class="fdSong">🎵 ${C.esc(C.bgmName(p.bgm))}</span>` : ''}</div></article>`;
 }
 function bindItems(list, onlyNew) {
   for (const art of list.querySelectorAll('.fdItem')) {
