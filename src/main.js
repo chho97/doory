@@ -686,7 +686,7 @@ function startMine() {
 async function loadOthers() {
   let real = [];
   try { real = await store.listRooms(); } catch (e) {}
-  real = real.filter((r) => Array.isArray(r.items) && r.name && !/^테스트/.test(r.name) && !state.blocked.has(r.id) && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
+  real = real.filter((r) => Array.isArray(r.items) && r.name && !/^테스트/.test(r.name) && !state.blocked.has(r.id) && !(r.items.find((d) => d.type === '_wear') || {}).hidden && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
   real.sort((a, b) => (isFriend(b.id) ? 1 : 0) - (isFriend(a.id) ? 1 : 0));
   state.others = [...real, ...SAMPLES];
 }
@@ -885,7 +885,11 @@ function copyLayout(r) {
   };
 }
 function openLegal() {
-  openSheet('약관·개인정보·탈퇴', '도어리는 이메일·전화번호 없이 익명 계정으로 써요.', `<div class="juke"><a class="btn" href="terms.html" target="_blank" rel="noopener">📄 이용약관</a><a class="btn" href="privacy.html" target="_blank" rel="noopener">🔒 개인정보처리방침</a></div>${store.supports.feed ? '<p class="muted small">탈퇴하면 내 방, 올린 사진·영상·음성, 쪽지·댓글·다이어리, 코인과 산 아이템이 모두 지워지고 되돌릴 수 없어요.</p><div class="actions"><button class="btn" id="lgDel">탈퇴하기</button></div>' : ''}`);
+  openSheet('약관·개인정보·탈퇴', '도어리는 이메일·전화번호 없이 익명 계정으로 써요.', `<div class="juke"><a class="btn" href="terms.html" target="_blank" rel="noopener">📄 이용약관</a><a class="btn" href="privacy.html" target="_blank" rel="noopener">🔒 개인정보처리방침</a>${store.supports.feed ? '<button class="btn" id="lgMove">📱 다른 기기로 옮기기</button>' : ''}</div><label class="toggleRow"><input type="checkbox" id="lgHide" ${(state.me.items.find((d) => d.type === '_wear') || {}).hidden ? 'checked' : ''}> 파도타기·둘러보기에 내 방 안 보이기 (링크로는 들어올 수 있어요)</label>${store.supports.feed ? '<p class="muted small">탈퇴하면 내 방, 올린 사진·영상·음성, 쪽지·댓글·다이어리, 코인과 산 아이템이 모두 지워지고 되돌릴 수 없어요.</p><div class="actions"><button class="btn" id="lgDel">탈퇴하기</button></div>' : ''}`);
+  $('lgHide').onchange = () => { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w.hidden = $('lgHide').checked; save(true); toast(w.hidden ? '이제 파도타기에 내 방이 안 보여요' : '다시 파도타기에 내 방이 보여요'); };
+  if ($('lgMove')) $('lgMove').onclick = async () => { let link; try { link = await store.moveLink(); } catch (e) { return toast('링크를 만들지 못했어요'); }
+    openSheet('다른 기기로 옮기기', '아래 링크를 새 휴대폰·컴퓨터에서 열면 지금 내 방으로 들어가요. 이 링크는 내 방 열쇠예요. 다른 사람에게 절대 보내지 마세요. 한 번 쓰면 이 링크는 다시 못 써요.', `<input class="linkBox" readonly value="${esc(link)}"><div class="actions"><button class="btn primary" id="mvCopy">링크 복사</button></div>`);
+    $('mvCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('복사했어요. 새 기기에서 열어 주세요'); } catch (e) { toast('길게 눌러 복사해 주세요'); } }; };
   if ($('lgDel')) $('lgDel').onclick = () => {
     openSheet('정말 탈퇴할까요?', `되돌릴 수 없어요. 확인을 위해 내 방 이름 '${state.me.name}'을(를) 그대로 적어 주세요.`, `<form id="dlF" class="noteForm"><div class="row"><input id="dlIn" autocomplete="off" placeholder="${esc(state.me.name)}"><button class="btn primary" type="submit">탈퇴</button></div></form>`);
     $('dlF').addEventListener('submit', async (e) => { e.preventDefault(); if ($('dlIn').value.trim() !== state.me.name) return toast('방 이름이 달라요'); const b = e.target.querySelector('button'); b.disabled = true; b.textContent = '지우는 중…';
@@ -1153,6 +1157,8 @@ async function boot() {
 }
 async function bootLoad() { try { afterLoad(await store.loadMyRoom()); } catch (e) { toast('아직 연결이 안 돼요'); } }
 function afterLoad(mine) {
+  if (window.__doory_moved && mine) setTimeout(() => toast(`${mine.name}의 방으로 옮겨 왔어요`), 1500);
+  if (window.__doory_moveFailed) setTimeout(() => toast('옮기기 링크가 이미 쓰였거나 만료됐어요'), 1500);
   const target = urlRoom && (!mine || urlRoom !== mine.id) ? urlRoom : null;
   if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 24) : starterItems() }; state.returnTo = target; startMine(); }
   else if (target) { view = 'surf'; enterRoomById(target); }

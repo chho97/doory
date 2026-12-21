@@ -151,3 +151,4 @@ export const replyNote = nope;
 export const myReplies = none, watchMyReplies = () => () => {};
 export const removeMedia = async () => {};
 export const deleteAccount = nope;
+export const moveLink = nope;

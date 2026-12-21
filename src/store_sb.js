@@ -12,6 +12,7 @@ let uid = null, onError = () => {};
 export const setErrorHandler = (fn) => { onError = fn; };
 
 export async function init() {
+  try { const mv = new URLSearchParams(location.search).get('move'); if (mv) { history.replaceState(null, '', location.pathname); const r = await sbc().auth.refreshSession({ refresh_token: mv }); if (r.error) window.__doory_moveFailed = true; else window.__doory_moved = true; } } catch (e) {}
   let { data } = await sbc().auth.getSession();
   if (!data.session) {
     const r = await sbc().auth.signInAnonymously();
@@ -315,3 +316,4 @@ export async function deleteAccount() {
   await sbc().auth.signOut().catch(() => {});
   try { localStorage.clear(); } catch (e) {}
 }
+export async function moveLink() { const { data } = await sbc().auth.getSession(); const t = data.session && data.session.refresh_token; if (!t) throw new Error('no session'); return location.origin + location.pathname + '?move=' + encodeURIComponent(t); }
