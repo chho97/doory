@@ -941,7 +941,7 @@ function joinLiveFor(r) {
         else if (cur && k === cur.id) ntoast(`방 주인 ${nm}님이 돌아왔어요`); else ntoast(`${nm}님도 이 방에 왔어요`); } },
     move: (p) => { const gm = ghosts.get(p.id); if (gm) { if (gm.mesh.userData.sit) standUp(gm.mesh); gm.tx = p.x; gm.tz = p.z; gm.pose = p.pose || null; } },
     emote: (p) => { const gm = ghosts.get(p.id); if (gm && EMO[p.e]) showEmote(gm.mesh, p.e); },
-    say: (p) => { const gm = ghosts.get(p.id); if (gm && !state.blocked.has(p.id) && typeof p.text === 'string') showSay(gm.mesh, p.text); },
+    say: (p) => { const gm = ghosts.get(p.id); if (gm && !state.blocked.has(p.id) && typeof p.text === 'string') { showSay(gm.mesh, p.text); logSay(((liveState[p.id] || [])[0] || {}).name || '이웃', p.text, false); } },
     poke: (p) => { if (state.blocked.has(p.id) || !liveState[p.id]) return; const now = Date.now(); if (pokeIn[p.id] && now - pokeIn[p.id] < 8000) return; pokeIn[p.id] = now; const gm = ghosts.get(p.id); if (gm) { showEmote(gm.mesh, 'hi'); } const nm = ((liveState[p.id] || [])[0] || {}).name || p.name || '이웃'; ntoast(`${nm}님이 나에게 손을 흔들어요 👋`); const a = myActor(); if (a) setTimeout(() => showEmote(a, 'hi'), 300); },
   });
 }
@@ -976,7 +976,11 @@ function showEmote(m, kind) {
     if (best) { m.rotation.y = Math.atan2(best.position.x - m.position.x, best.position.z - m.position.z); best.rotation.y = m.rotation.y + Math.PI; const el2 = document.createElement('div'); el2.className = 'emoteFx'; el2.textContent = '✋'; labelLayer.appendChild(el2); emotes.push({ m: best, el: el2, t0: clock.getElapsedTime(), wave: true });
       setTimeout(() => { const mid = new THREE.Group(); mid.position.set((m.position.x + best.position.x) / 2, 0, (m.position.z + best.position.z) / 2); roomGroup.add(mid); const el3 = document.createElement('div'); el3.className = 'emoteFx big'; el3.textContent = '짝! ✨'; labelLayer.appendChild(el3); emotes.push({ m: mid, el: el3, t0: clock.getElapsedTime() }); setTimeout(() => roomGroup.remove(mid), 2500); }, 350); } }
 }
-const BAD = /(씨발|시발|ㅅㅂ|개새|병신|ㅂㅅ|좆|존나|fuck|shit)/gi;
+const BAD = /(씨발|시발|씨빨|시빨|ㅅㅂ|ㅆㅂ|개새|개색|병신|븅신|ㅂㅅ|좆|존나|졸라|ㅈㄴ|닥쳐|꺼져|미친놈|미친년|fuck|shit|bitch)/gi;
+const BADN = new RegExp(BAD.source, 'i');
+function cleanSay(text) { const t = String(text || '').slice(0, 40); const flat = t.replace(/[\s0-9.,!?~^*_\-+=|/\\'"`:;()\[\]{}<>@#$%&]/g, ''); if (BADN.test(flat) && !BADN.test(t)) return '♡'.repeat(Math.min(6, t.length)); return t.replace(BAD, (m) => '♡'.repeat(m.length)); }
+var sayLog = [], sayLogRoom = null, lastSayAt = 0;
+function logSay(who, text, mine) { const r = room(); const rid = r ? r.id : null; if (rid !== sayLogRoom) { sayLog = []; sayLogRoom = rid; } const t = cleanSay(text); if (!t.trim()) return; sayLog.push({ who, text: t, at: Date.now(), mine }); if (sayLog.length > 10) sayLog.shift(); }
 let careFx = [];
 function serveTea(rid) { const r = visiting(); if (view !== 'surf' || !visitor || !r || r.id !== rid) return; const sk = snackOf(r), S = SNACKS[sk]; const cup = new THREE.Group(); const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.03, 20), new THREE.MeshStandardMaterial({ color: 0xffe0ec })); cup.add(pl);
   if (S[2] != null) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0xffffff })); c.position.y = 0.11; cup.add(c); const tea = new THREE.Mesh(new THREE.CircleGeometry(0.14, 16), new THREE.MeshBasicMaterial({ color: S[2] })); tea.rotation.x = -Math.PI / 2; tea.position.y = 0.21; cup.add(tea); const h = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.02, 6, 12), new THREE.MeshStandardMaterial({ color: 0xffffff })); h.position.set(0.17, 0.12, 0); cup.add(h); }
@@ -1003,16 +1007,18 @@ function showItemTip(g, text) {
   setTimeout(() => { el.remove(); hotspots = hotspots.filter((h) => h !== hs); g.userData.tip = null; }, 2600);
 }
 function showSay(mesh, text) {
-  const t = String(text).slice(0, 40).replace(BAD, (m) => '♡'.repeat(m.length)); if (!t.trim()) return;
+  const t = cleanSay(text); if (!t.trim()) return;
   if (mesh.userData.say) { mesh.userData.say.el.remove(); hotspots = hotspots.filter((h) => h !== mesh.userData.say); }
   const el = document.createElement('div'); el.className = 'bubble say'; el.textContent = t; labelLayer.appendChild(el);
   const hs = { el, pos: new THREE.Vector3(0, mesh.userData.sit && mesh.userData.sit.sleep ? 2.2 : 3.5, 0), obj: mesh }; hotspots.push(hs); mesh.userData.say = hs;
   setTimeout(() => { el.remove(); hotspots = hotspots.filter((h) => h !== hs); if (mesh.userData.say === hs) mesh.userData.say = null; }, 5000);
 }
 function openSay() {
-  if (!state.me) return; openSheet('말풍선으로 말하기', '같은 방에 있는 사람에게 5초 동안 보여요. 저장되지 않아요.', '<form id="sayF" class="noteForm"><div class="row"><input id="sayIn" maxlength="40" autocomplete="off" placeholder="안녕! 방 예쁘다"><button class="btn primary" type="submit">말하기</button></div></form>');
+  if (!state.me) return; const r = room(); if (!r || r.id !== sayLogRoom) { sayLog = []; sayLogRoom = r ? r.id : null; }
+  const logH = sayLog.length ? `<div class="sayLog" aria-label="최근 말풍선">${sayLog.map((x) => `<p class="${x.mine ? 'me' : ''}"><b>${esc(x.mine ? '나' : x.who)}</b> ${esc(x.text)} <span>${esc(ago(x.at))}</span></p>`).join('')}</div>` : '';
+  openSheet('말풍선으로 말하기', '같은 방에 있는 사람에게 5초 동안 보여요. 최근 10개만 이 화면에 잠깐 남고, 어디에도 저장되지 않아요.', logH + '<form id="sayF" class="noteForm"><div class="row"><input id="sayIn" maxlength="40" autocomplete="off" placeholder="안녕! 방 예쁘다"><button class="btn primary" type="submit">말하기</button></div></form>');
   setTimeout(() => $('sayIn') && $('sayIn').focus(), 50);
-  $('sayF').addEventListener('submit', (e) => { e.preventDefault(); const v = $('sayIn').value.trim(); if (!v) return; const a = myActor(); if (a) showSay(a, v); if (live) live.say(v); sheet.classList.remove('open'); });
+  $('sayF').addEventListener('submit', (e) => { e.preventDefault(); const v = $('sayIn').value.trim(); if (!v) return; if (Date.now() - lastSayAt < 1500) return toast('조금 천천히 말해 주세요'); lastSayAt = Date.now(); const a = myActor(); if (a) showSay(a, v); if (live) live.say(cleanSay(v)); logSay(state.me.name, v, true); sheet.classList.remove('open'); });
 }
 function doEmote(kind) { const a = myActor(); if (!a) return; showEmote(a, kind); if (live) live.emote(kind); }
 for (const b of document.querySelectorAll('[data-emote]')) b.addEventListener('click', () => doEmote(b.dataset.emote));
