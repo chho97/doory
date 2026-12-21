@@ -249,11 +249,12 @@ async function namesOf(ids) {
 export async function myBookmarks() { if (!uid) return []; return must(await sbc().from('bookmarks').select('post_id,folder').eq('user_id', uid).order('created_at', { ascending: false }).limit(200)).map((b) => ({ id: b.post_id, folder: b.folder || '' })); }
 export async function bookmark(postId, on, folder = '') { if (on) { const f = String(folder || '').trim().slice(0, 12); const r = await sbc().from('bookmarks').insert({ user_id: uid, post_id: postId, folder: f }); if (r.error) { if (r.error.code !== '23505') throw r.error; must(await sbc().from('bookmarks').update({ folder: f }).eq('user_id', uid).eq('post_id', postId)); } } else must(await sbc().from('bookmarks').delete().eq('user_id', uid).eq('post_id', postId)); }
 export async function renameFolder(from, to) { must(await sbc().from('bookmarks').update({ folder: String(to || '').trim().slice(0, 12) }).eq('user_id', uid).eq('folder', from)); }
-export async function listFeed({ owner, group, kind, limit = 20, before, tag, ids: onlyIds } = {}) {
+export async function listFeed({ owner, owners, group, kind, limit = 20, before, tag, ids: onlyIds } = {}) {
   let q = sbc().from('posts').select('id,owner,kind,path,thumb,caption,group_id,bgm,audience,created_at,post_likes(count),post_comments(count)').order('created_at', { ascending: false }).limit(limit);
   if (owner) q = q.eq('owner', owner); if (kind) q = q.eq('kind', kind); if (before) q = q.lt('created_at', new Date(before).toISOString()); if (tag) { const t = String(tag).replace(/[^0-9A-Za-z가-힣_]/g, '').slice(0, 20); if (t) q = q.ilike('caption', `%#${t}%`); }
   if (onlyIds) { if (!onlyIds.length) return []; q = q.in('id', onlyIds.slice(0, 200)); }
-  q = onlyIds ? q : group ? q.eq('group_id', group) : owner || tag ? q : q.is('group_id', null);
+  if (owners) { if (!owners.length) return []; q = q.in('owner', owners.slice(0, 200)); }
+  q = onlyIds ? q : group ? q.eq('group_id', group) : owner || tag || owners ? q : q.is('group_id', null);
   const rows = must(await q); const ids = rows.map((r) => r.id);
   const mine = ids.length && uid ? must(await sbc().from('post_likes').select('post_id').eq('liker', uid).in('post_id', ids)).map((r) => r.post_id) : [];
   const names = await namesOf(rows.map((r) => r.owner));
