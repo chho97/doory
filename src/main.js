@@ -414,6 +414,7 @@ let blinkers = [], swimmers = [];
 const pref = (k) => { try { return localStorage.getItem('doory.' + k); } catch (e) { return null; } };
 const setPref = (k, v) => { try { localStorage.setItem('doory.' + k, v); } catch (e) {} };
 if (pref('bigtext') === 'on') document.body.classList.add('bigText');
+const ntoast = (m) => { if (pref('quiet') !== 'on') toast(m); else { const b = $('bellBtn'); if (b) { b.classList.add('ping'); setTimeout(() => b.classList.remove('ping'), 1200); } } };
 let balloons = [];
 let splashEl = document.getElementById('splash');
 let itemMeshes = [], owner = null, visitor = null, lamps = [], spinners = [];
@@ -778,13 +779,15 @@ async function doCheckIn() {
 }
 function openSettings() {
   const row = (k, label, desc, on) => `<label class="setRow"><span><b>${label}</b><small>${desc}</small></span><input type="checkbox" role="switch" data-set="${k}" ${on ? 'checked' : ''}></label>`;
-  openSheet('설정', '이 기기에만 저장돼요.', `<div class="setList">${row('music', '🎵 배경 음악·효과음', '방 음악, 문 소리, 물건 소리', musicOn)}<div class="volRow"><label for="setVol">🔈 소리 크기</label><input id="setVol" type="range" min="0" max="100" step="5" value="${Math.round(bgm.getVolume() * 100)}"><span id="setVolV">${Math.round(bgm.getVolume() * 100)}%</span></div>${row('autoplay', '▶ 피드 영상 자동 재생', '끄면 눌러야 재생돼요 (데이터 아끼기)', pref('autoplay') !== 'off')}${row('calm', '🌙 움직임 줄이기', '꽃가루·문 효과·날씨 움직임을 줄여요', pref('calm') === 'on')}${row('bigtext', '🔠 글자 크게', '창과 버튼 글자를 크게 보여요', pref('bigtext') === 'on')}</div>`);
+  openSheet('설정', '이 기기에만 저장돼요.', `<div class="setList">${row('music', '🎵 배경 음악·효과음', '방 음악, 문 소리, 물건 소리', musicOn)}<div class="volRow"><label for="setVol">🔈 소리 크기</label><input id="setVol" type="range" min="0" max="100" step="5" value="${Math.round(bgm.getVolume() * 100)}"><span id="setVolV">${Math.round(bgm.getVolume() * 100)}%</span></div>${row('autoplay', '▶ 피드 영상 자동 재생', '끄면 눌러야 재생돼요 (데이터 아끼기)', pref('autoplay') !== 'off')}${row('quiet', '🔕 알림 팝업 끄기', '쪽지·하트·물 주기 알림을 띄우지 않아요 (🔔 새 소식엔 남아요)', pref('quiet') === 'on')}<div class="setRow"><span><b>🌗 낮·밤 화면</b><small>시간 따라 자동으로 바꾸거나 고정해요</small></span><select id="setNightLock" aria-label="낮밤 화면">${[['auto', '시간 따라'], ['day', '항상 낮'], ['night', '항상 밤']].map(([k, v]) => `<option value="${k}" ${(pref('nightlock') || 'auto') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>${row('calm', '🌙 움직임 줄이기', '꽃가루·문 효과·날씨 움직임을 줄여요', pref('calm') === 'on')}${row('bigtext', '🔠 글자 크게', '창과 버튼 글자를 크게 보여요', pref('bigtext') === 'on')}</div>`);
   for (const c of sheetExtra.querySelectorAll('[data-set]')) c.onchange = () => { const k = c.dataset.set, on = c.checked;
     if (k === 'music') { musicOn = on; saveMusicPref(); if (on) bgm.play((room() && room().bgm) || 'lofi'); else bgm.stop(); syncMusicIcon(); }
     else if (k === 'autoplay') setPref('autoplay', on ? 'on' : 'off');
     else if (k === 'calm') setPref('calm', on ? 'on' : 'off');
+    else if (k === 'quiet') setPref('quiet', on ? 'on' : 'off');
     else if (k === 'bigtext') { setPref('bigtext', on ? 'on' : 'off'); document.body.classList.toggle('bigText', on); }
     toast('설정을 바꿨어요'); };
+  $('setNightLock').onchange = (e) => { const k = e.target.value; setPref('nightlock', k); if (k === 'day') setNight(false); else if (k === 'night') setNight(true); else { const h = KST().getUTCHours(); setNight(h >= 19 || h < 6); } toast('설정을 바꿨어요'); };
   const v = $('setVol'); v.oninput = () => { bgm.setVolume(v.value / 100); $('setVolV').textContent = v.value + '%'; };
 }
 async function openAttend() {
@@ -867,18 +870,18 @@ function startMine() {
   view = 'me';
   if (!unwatch) unwatch = store.watchMyNotes((list, added) => {
     state.myNotes = list;
-    if (added && added.length) { toast(`${added[0].who}님이 문에 쪽지를 붙였어요`); buildFeed(); }
+    if (added && added.length) { ntoast(`${added[0].who}님이 문에 쪽지를 붙였어요`); buildFeed(); }
     if (view === 'me') { buildHotspots(); renderUI(); }
   });
-  if (store.supports.ilchon) { refreshIlchons(); store.watchIlchons(() => { const before = state.ilchon.incoming.length; refreshIlchons().then(() => { if (state.ilchon.incoming.length > before) { toast('새 열쇠친구 신청이 왔어요'); buildFeed(); } }); }); }
+  if (store.supports.ilchon) { refreshIlchons(); store.watchIlchons(() => { const before = state.ilchon.incoming.length; refreshIlchons().then(() => { if (state.ilchon.incoming.length > before) { ntoast('새 열쇠친구 신청이 왔어요'); buildFeed(); } }); }); }
   if (store.supports.block) store.myBlocks().then((b) => { state.blocked = new Set(b); }).catch(() => {});
   if (store.supports.shop) { store.myPurchases().then((b) => { state.owned = new Set(b); }).catch(() => {}); refreshCoins(); }
   if (store.checkIn) setTimeout(doCheckIn, 2500);
   setTimeout(bdayNotice, 6500); setTimeout(checkAge, 9000);
-  if (store.supports.feed && !replyWatch) replyWatch = store.watchMyReplies((ev) => { toast(`내 쪽지에 답글이 달렸어요: ${ev.reply}`); buildFeed(); });
-  if (store.watchCares && !state.careWatch) state.careWatch = store.watchCares((c) => { if (state.blocked.has(c.by)) return; toast(c.kind === 'water' ? `💧 ${c.who}님이 내 화분에 물을 줬어요` : `🐟 ${c.who}님이 물고기 먹이를 줬어요`); buildFeed(); });
-  if (store.watchNoteHearts && !state.heartWatch) state.heartWatch = store.watchNoteHearts((ev) => (buildFeed(), toast(ev.kind === 'mine' ? '내가 남긴 쪽지에 누군가 하트를 눌렀어요 💗' : '내 방명록 쪽지에 누군가 하트를 눌렀어요 💗')));
-  if (store.supports.feed && !postWatch) postWatch = store.watchMyPosts((ev) => { toast(ev.kind === 'like' ? '누군가 내 영상에 좋아요를 눌렀어요 ❤️' : ev.kind === 'reply' ? `↩️ ${ev.who}님이 내 댓글에 답글: ${ev.body}` : `${ev.who}님이 댓글을 남겼어요: ${ev.body}`); buildFeed(); refreshCoins(); });
+  if (store.supports.feed && !replyWatch) replyWatch = store.watchMyReplies((ev) => { ntoast(`내 쪽지에 답글이 달렸어요: ${ev.reply}`); buildFeed(); });
+  if (store.watchCares && !state.careWatch) state.careWatch = store.watchCares((c) => { if (state.blocked.has(c.by)) return; ntoast(c.kind === 'water' ? `💧 ${c.who}님이 내 화분에 물을 줬어요` : `🐟 ${c.who}님이 물고기 먹이를 줬어요`); buildFeed(); });
+  if (store.watchNoteHearts && !state.heartWatch) state.heartWatch = store.watchNoteHearts((ev) => (buildFeed(), ntoast(ev.kind === 'mine' ? '내가 남긴 쪽지에 누군가 하트를 눌렀어요 💗' : '내 방명록 쪽지에 누군가 하트를 눌렀어요 💗')));
+  if (store.supports.feed && !postWatch) postWatch = store.watchMyPosts((ev) => { ntoast(ev.kind === 'like' ? '누군가 내 영상에 좋아요를 눌렀어요 ❤️' : ev.kind === 'reply' ? `↩️ ${ev.who}님이 내 댓글에 답글: ${ev.body}` : `${ev.who}님이 댓글을 남겼어요: ${ev.body}`); buildFeed(); refreshCoins(); });
   rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); loadStreak(); setTimeout(buildFeed, 1500); setTimeout(doorGuests, 2500);
   if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
 }
@@ -1359,7 +1362,7 @@ renderer.domElement.addEventListener('pointerup', endDrag); renderer.domElement.
 
 
 // =============== day / night ===============
-let night = (() => { const h = +new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hourCycle: 'h23' }); return h >= 19 || h < 6; })();
+let night = (() => { const lk = pref('nightlock'); if (lk === 'night') return true; if (lk === 'day') return false; const h = +new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hourCycle: 'h23' }); return h >= 19 || h < 6; })();
 function setNight(v) {
   night = v;
   document.body.classList.toggle('night', v);
