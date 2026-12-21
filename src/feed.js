@@ -107,6 +107,17 @@ function openViewer(p0) {
   let sx = null; ov.addEventListener('pointerdown', (e) => { sx = e.clientX; }); ov.addEventListener('pointerup', (e) => { if (sx == null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) { if (dx < 0 && i < photos.length - 1) i++; else if (dx > 0 && i > 0) i--; else return; draw(); } });
   document.addEventListener('keydown', key); document.body.appendChild(ov); draw();
 }
+const friendsList = () => ((C.state.ilchon && C.state.ilchon.friends) || []).filter((f) => f.otherName);
+async function mentionNotify(caption) { const names = [...new Set((String(caption || '').match(/@([0-9A-Za-z가-힣_]{1,12})/g) || []).map((x) => x.slice(1)))].slice(0, 5); let n = 0;
+  for (const nm of names) { const f = friendsList().find((x) => x.otherName.replace(/\s/g, '') === nm); if (!f) continue; try { await C.store.addNote(f.other, { who: C.state.me.name, text: '📣 피드 글에서 나를 불렀어요!', c: '#fff7a8' }); n++; } catch (e) {} } return n; }
+function mentionPicker(inp) {
+  const box = document.createElement('div'); box.className = 'atPick'; box.hidden = true; inp.insertAdjacentElement('afterend', box);
+  const upd = () => { const v = inp.value.slice(0, inp.selectionStart ?? inp.value.length), m = v.match(/@([0-9A-Za-z가-힣_]{0,12})$/); if (!m) { box.hidden = true; return; } const q = m[1], fs = friendsList().filter((f) => f.otherName.replace(/\s/g, '').includes(q)).slice(0, 6);
+    if (!fs.length) { box.hidden = false; box.innerHTML = `<small>${friendsList().length ? '맞는 열쇠친구가 없어요' : '열쇠친구가 생기면 여기서 고를 수 있어요'}</small>`; return; }
+    box.hidden = false; box.innerHTML = fs.map((f) => `<button type="button" data-atn="${C.esc(f.otherName.replace(/\s/g, ''))}">@${C.esc(f.otherName)}</button>`).join('');
+    for (const b of box.querySelectorAll('[data-atn]')) b.onclick = () => { const cur = inp.selectionStart ?? inp.value.length, before = inp.value.slice(0, cur).replace(/@([0-9A-Za-z가-힣_]{0,12})$/, '@' + b.dataset.atn + ' '); inp.value = (before + inp.value.slice(cur)).slice(0, 150); box.hidden = true; inp.focus(); inp.setSelectionRange(before.length, before.length); }; };
+  inp.addEventListener('input', upd); inp.addEventListener('keyup', upd);
+}
 function burst(art) { const h = document.createElement('span'); h.className = 'fdBurst'; h.textContent = '❤️'; art.appendChild(h); setTimeout(() => h.remove(), 900); }
 
 async function openComments(p, art) {
@@ -173,7 +184,7 @@ async function onPick() {
   } else return C.toast('영상이나 사진만 올릴 수 있어요');
   const inGroup = fd.uploadTo && fd.uploadTo.group;
   C.$('upForm').innerHTML = `<div class="upPrev">${pending.kind === 'video' ? `<video src="${pending.preview}" muted playsinline autoplay loop></video>` : `<img src="${pending.preview}" alt="올릴 사진 미리보기">`}</div><form id="upF" class="noteForm"><label for="upCap">한 줄 설명 (150자)</label><input id="upCap" maxlength="150" autocomplete="off" placeholder="#도어리 오늘 내 방"><label for="upBgm">배경음</label><select id="upBgm"><option value="">${pending.kind === 'video' ? '없음(영상 소리 그대로)' : '없음'}</option>${C.bgmChoices().map(([k, n]) => `<option value="${k}">${C.esc(n)}</option>`).join('')}</select><div class="upWhere" role="radiogroup" aria-label="어디에 올릴까요">${inGroup ? '<label><input type="radio" name="upW" value="post" checked> 그룹 피드</label>' : '<label><input type="radio" name="upW" value="post" checked> 피드</label><label><input type="radio" name="upW" value="story"> 스토리(24시간)</label>'}</div><div class="actions"><button class="btn primary" type="submit">올리기</button></div></form>`;
-  C.$('upF').addEventListener('submit', doUpload);
+  C.$('upF').addEventListener('submit', doUpload); if (C.$('upCap')) mentionPicker(C.$('upCap'));
 }
 async function shrink(file) {
   const url = URL.createObjectURL(file); const img = new Image();
@@ -188,7 +199,7 @@ async function doUpload(e) {
   try {
     const path = await C.store.uploadMedia(pending.blob, pending.kind, (f) => { btn.textContent = `올리는 중… ${Math.round(f * 100)}%`; });
     if (where === 'story') { await C.store.addStory({ kind: pending.kind, path, caption }); C.toast('스토리를 올렸어요. 24시간 동안 보여요'); }
-    else { await C.store.createPost({ kind: pending.kind, path, caption, group: fd.uploadTo && fd.uploadTo.group, bgm: (C.$('upBgm') || {}).value || '' }); C.toast('올렸어요!'); }
+    else { await C.store.createPost({ kind: pending.kind, path, caption, group: fd.uploadTo && fd.uploadTo.group, bgm: (C.$('upBgm') || {}).value || '' }); const n = await mentionNotify(caption); C.toast(n ? `올렸어요! 불린 친구 ${n}명에게 알렸어요` : '올렸어요!'); }
     pending = null; C.closeSheet(); if (C.onPosted) C.onPosted(); if (fd.open) render(); else openFeed();
   } catch (err) { btn.disabled = false; btn.textContent = '올리기'; C.toast(/size|exceed|large/i.test(String(err && err.message)) ? `${MAX_MB}MB보다 큰 파일은 올릴 수 없어요` : '올리지 못했어요. 잠시 뒤 다시 해 보세요'); }
 }
