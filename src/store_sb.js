@@ -288,12 +288,16 @@ export async function myPostActivity() {
   const likes = must(lk), comments = must(cm), names = await namesOf(likes.map((l) => l.liker));
   return [...comments.map((c) => ({ kind: 'comment', who: c.who, by: c.author, body: c.body, post: c.post_id, at: Date.parse(c.created_at) })), ...likes.map((l) => ({ kind: 'like', who: (names[l.liker] || {}).name || '이웃', by: l.liker, post: l.post_id, at: Date.parse(l.created_at) }))];
 }
+export async function myReplyActivity() {
+  const mineC = must(await sbc().from('post_comments').select('id').eq('author', uid).is('parent', null).order('created_at', { ascending: false }).limit(200)).map((c) => c.id); if (!mineC.length) return [];
+  return must(await sbc().from('post_comments').select('who,body,post_id,author,created_at,posts(owner)').in('parent', mineC).neq('author', uid).order('created_at', { ascending: false }).limit(20)).map((c) => ({ who: c.who, body: c.body, post: c.post_id, owner: c.posts && c.posts.owner, by: c.author, at: Date.parse(c.created_at) }));
+}
 export function watchMyPosts(cb) {
   let mine = new Set();
   const refresh = () => sbc().from('posts').select('id').eq('owner', uid).limit(500).then(({ data }) => { mine = new Set((data || []).map((r) => r.id)); });
   refresh();
   const ch = sbc().channel('my-posts')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_comments' }, (p) => { if (mine.has(p.new.post_id) && p.new.author !== uid) cb({ kind: 'comment', who: p.new.who, body: p.new.body }); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_comments' }, async (p) => { if (p.new.author === uid) return; if (p.new.parent) { const { data } = await sbc().from('post_comments').select('author').eq('id', p.new.parent).maybeSingle(); if (data && data.author === uid) return cb({ kind: 'reply', who: p.new.who, body: p.new.body, post: p.new.post_id }); } if (mine.has(p.new.post_id)) cb({ kind: 'comment', who: p.new.who, body: p.new.body }); })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_likes' }, (p) => { if (mine.has(p.new.post_id) && p.new.liker !== uid) cb({ kind: 'like' }); })
     .subscribe();
   return { refresh, stop: () => sbc().removeChannel(ch) };

@@ -169,3 +169,4 @@ export function watchCares() { return () => {}; }
 export async function waterWeek() { return 0; }
 export async function editCaption() {}
 export async function likeComment() {}
+export async function myReplyActivity() { return []; }

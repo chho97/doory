@@ -862,7 +862,7 @@ function startMine() {
   if (store.supports.feed && !replyWatch) replyWatch = store.watchMyReplies((ev) => { toast(`내 쪽지에 답글이 달렸어요: ${ev.reply}`); buildFeed(); });
   if (store.watchCares && !state.careWatch) state.careWatch = store.watchCares((c) => { if (state.blocked.has(c.by)) return; toast(c.kind === 'water' ? `💧 ${c.who}님이 내 화분에 물을 줬어요` : `🐟 ${c.who}님이 물고기 먹이를 줬어요`); buildFeed(); });
   if (store.watchNoteHearts && !state.heartWatch) state.heartWatch = store.watchNoteHearts((ev) => (buildFeed(), toast(ev.kind === 'mine' ? '내가 남긴 쪽지에 누군가 하트를 눌렀어요 💗' : '내 방명록 쪽지에 누군가 하트를 눌렀어요 💗')));
-  if (store.supports.feed && !postWatch) postWatch = store.watchMyPosts((ev) => { toast(ev.kind === 'like' ? '누군가 내 영상에 좋아요를 눌렀어요 ❤️' : `${ev.who}님이 댓글을 남겼어요: ${ev.body}`); buildFeed(); refreshCoins(); });
+  if (store.supports.feed && !postWatch) postWatch = store.watchMyPosts((ev) => { toast(ev.kind === 'like' ? '누군가 내 영상에 좋아요를 눌렀어요 ❤️' : ev.kind === 'reply' ? `↩️ ${ev.who}님이 내 댓글에 답글: ${ev.body}` : `${ev.who}님이 댓글을 남겼어요: ${ev.body}`); buildFeed(); refreshCoins(); });
   rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); loadStreak(); setTimeout(buildFeed, 1500); setTimeout(doorGuests, 2500);
   if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
 }
@@ -1002,6 +1002,7 @@ async function buildFeed() {
   if (state.extras.id === state.me.id) for (const p of state.extras.pyeongs) items.push({ at: p.at || 0, icon: '💬', text: `${p.who}님이 친구 한마디를 남겼어요: "${p.body}"`, go: p.author });
   if (store.supports.feed) { try { const rp = await store.myReplies(); for (const x of rp) items.push({ at: x.at, icon: '↩️', text: `${x.name}님이 내 쪽지에 답글: "${x.reply}"`, go: x.room }); } catch (e) {} }
   if (store.supports.feed) { try { if (postWatch) postWatch.refresh(); const act = await store.myPostActivity(); for (const a of act) if (!state.blocked.has(a.by)) items.push({ at: a.at, icon: a.kind === 'like' ? '❤️' : '💬', text: a.kind === 'like' ? `${a.who}님이 내 영상·사진을 좋아해요` : `${a.who}님이 댓글을 남겼어요: "${a.body}"`, act: 'post', post: a.post }); } catch (e) {} }
+  if (store.myReplyActivity) { try { for (const x of await store.myReplyActivity()) if (!state.blocked.has(x.by)) items.push({ at: x.at, icon: '↩️', text: `${x.who}님이 내 댓글에 답글: "${x.body}"`, act: 'post', post: x.post, owner: x.owner }); } catch (e) {} }
   if (store.myCares) { try { for (const c of await store.myCares()) if (!state.blocked.has(c.by)) items.push({ at: c.at, icon: c.kind === 'water' ? '💧' : '🐟', text: c.kind === 'water' ? `${c.who}님이 내 화분에 물을 줬어요` : `${c.who}님이 물고기 먹이를 줬어요`, go: c.by }); } catch (e) {} }
   if (store.myHeartActivity) { try { for (const h of await store.myHeartActivity()) items.push({ at: h.at, icon: '💗', text: h.mine ? `내가 남긴 쪽지 "${h.body}"에 하트가 눌렸어요` : `내 방명록 쪽지 "${h.body}"에 하트가 눌렸어요`, go: h.mine ? h.room : null }); } catch (e) {} }
   try { const vs = await store.listVisitors(state.me.id); const t = store.today(); for (const v of vs.filter((v) => v.day === t).slice(0, 10)) items.push({ at: Date.parse(t + 'T00:00:00+09:00'), label: '오늘', icon: '👣', text: `${v.name}님이 오늘 놀러 왔어요`, go: v.id }); } catch (e) {}
@@ -1012,7 +1013,7 @@ function openFeed() {
   const seen = getSeen();
   openSheet('새 소식', '내 방에 생긴 일들이에요.', feed.length ? feed.map((f, i) => `<button class="feedRow ${f.at > seen ? 'new' : ''}" data-f="${i}"><span>${f.icon}</span><div><p>${esc(f.text)}</p><small>${esc(f.label || ago(f.at))}</small></div></button>`).join('') : '<p class="muted">아직 새 소식이 없어요.</p>');
   try { localStorage.setItem(seenKey, String(Date.now())); } catch (e) {} renderBell();
-  for (const b of sheetExtra.querySelectorAll('[data-f]')) b.onclick = () => { const f = feed[+b.dataset.f]; if (f.act === 'ilchon') return openIlchons(); if (f.act === 'post') { sheet.classList.remove('open'); return openShorts({ owner: state.me.id, name: state.me.name, startId: f.post }); } if (f.go && f.go !== state.me.id) { sheet.classList.remove('open'); enterRoomById(f.go); } };
+  for (const b of sheetExtra.querySelectorAll('[data-f]')) b.onclick = () => { const f = feed[+b.dataset.f]; if (f.act === 'ilchon') return openIlchons(); if (f.act === 'post') { sheet.classList.remove('open'); return openShorts({ owner: f.owner || state.me.id, name: f.owner && f.owner !== state.me.id ? '친구' : state.me.name, startId: f.post }); } if (f.go && f.go !== state.me.id) { sheet.classList.remove('open'); enterRoomById(f.go); } };
 }
 $('bellBtn').addEventListener('click', () => { buildFeed().then(openFeed); });
 // ───── 발자국 · 방 사진 ─────
