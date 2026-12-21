@@ -381,7 +381,7 @@ fileIn.addEventListener('change', () => {
       try {
         const r = await store.uploadPhoto(blob, dataUrl);
         Object.assign(state.me, { photoId: r.photoId || null, photoPath: r.photoPath || null, photoLocal: r.photoLocal || null, photoDay: store.today() });
-        if (r.photoPath) store.addPhotoHistory(r.photoPath).catch(() => {});
+        if (r.photoPath) store.addPhotoHistory(r.photoPath).then(loadStreak).catch(() => {});
         await save(true); if (view !== 'me') { view = 'me'; } rebuild(); toast('오늘의 한 장을 액자에 걸었어요');
       } catch (e) { toast('사진을 올리지 못했어요'); }
     }, 'image/jpeg', 0.82);
@@ -408,7 +408,8 @@ function renderUI() {
   if (view === 'loading') { card.innerHTML = '<div class="who"><h1>문 여는 중…</h1><p>방을 불러오고 있어요.</p></div>'; return; }
   if (view === 'onboard') return renderOnboard(card);
   if (view === 'me') {
-    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p><div class="stats">${store.supports.explore ? `<button class="statBtn" id="aFoot"><b>${state.counts.total}</b> 발자국</button>` : `<span><b>${state.counts.total}</b> 다녀감</span>`}<span><b>${state.counts.knock}</b> 똑똑</span><span><b>${state.myNotes.length}</b> 쪽지</span>${store.supports.pyeong ? `<button class="statBtn" id="aPy"><b>${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</b> 일촌평</button>` : ''}${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 일촌${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
+    const L = levelOf(state.counts.total);
+    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방 <span class="lv" title="다녀간 사람 ${L.next ? L.next + '명이면 다음 레벨' : '최고 레벨'}">Lv.${L.lv} ${esc(L.title)}</span>${streak >= 2 ? `<span class="streak">📷 ${streak}일 연속</span>` : ''}</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p><div class="stats">${store.supports.explore ? `<button class="statBtn" id="aFoot"><b>${state.counts.total}</b> 발자국</button>` : `<span><b>${state.counts.total}</b> 다녀감</span>`}<span><b>${state.counts.knock}</b> 똑똑</span><span><b>${state.myNotes.length}</b> 쪽지</span>${store.supports.pyeong ? `<button class="statBtn" id="aPy"><b>${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</b> 일촌평</button>` : ''}${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 일촌${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
       <div class="actions"><button class="btn primary" id="aPhoto">${r.photoDay === store.today() ? '한 장 바꾸기' : '오늘의 한 장'}</button><button class="btn" id="aDeco">방 꾸미기</button>${store.supports.share ? '<button class="btn" id="aShare">내 방 링크</button>' : ''}</div>`;
     $('aPhoto').onclick = pickPhoto; $('aDeco').onclick = () => go('decorate');
     if ($('aIl')) $('aIl').onclick = openIlchons;
@@ -416,7 +417,7 @@ function renderUI() {
     if ($('aFoot')) $('aFoot').onclick = openFootprints;
     if ($('aShare')) $('aShare').onclick = shareMyRoom;
   } else if (view === 'surf') {
-    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">일촌</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}</h1><p>${esc(r.bio || '')}</p>${store.supports.pyeong && !r.sample ? `<button class="statBtn small" id="sPy">일촌평 ${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</button>` : ''}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
+    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">일촌</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}</h1><p>${esc(r.bio || '')}</p>${store.supports.pyeong && !r.sample ? `<button class="statBtn small" id="sPy">일촌평 ${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</button>` : ''}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
       <div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
     $('sKnock').onclick = async () => { if (!state.me) return joinFirst(r.id); try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
     $('sNote').onclick = openNotes; $('sNext').onclick = () => (state.me ? enterRoom(state.visitIndex + 1) : joinFirst(r.id));
@@ -487,11 +488,11 @@ function startMine() {
   view = 'me';
   if (!unwatch) unwatch = store.watchMyNotes((list, added) => {
     state.myNotes = list;
-    if (added && added.length) toast(`${added[0].who}님이 문에 쪽지를 붙였어요`);
+    if (added && added.length) { toast(`${added[0].who}님이 문에 쪽지를 붙였어요`); buildFeed(); }
     if (view === 'me') { buildHotspots(); renderUI(); }
   });
-  if (store.supports.ilchon) { refreshIlchons(); store.watchIlchons(() => { const before = state.ilchon.incoming.length; refreshIlchons().then(() => { if (state.ilchon.incoming.length > before) toast('새 일촌 신청이 왔어요'); }); }); }
-  rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me);
+  if (store.supports.ilchon) { refreshIlchons(); store.watchIlchons(() => { const before = state.ilchon.incoming.length; refreshIlchons().then(() => { if (state.ilchon.incoming.length > before) { toast('새 일촌 신청이 왔어요'); buildFeed(); } }); }); }
+  rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); loadStreak(); setTimeout(buildFeed, 1500);
   if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
 }
 async function loadOthers() {
@@ -544,6 +545,39 @@ function showEmote(m, kind) {
 }
 function doEmote(kind) { const a = myActor(); if (!a) return; showEmote(a, kind); if (live) live.emote(kind); }
 for (const b of document.querySelectorAll('[data-emote]')) b.addEventListener('click', () => doEmote(b.dataset.emote));
+// ───── 방 레벨 · 한 장 연속 · 알림함 ─────
+const LEVELS = [[0, '새 방'], [5, '단골 생김'], [20, '동네 사랑방'], [50, '인기 미니룸'], [150, '전설의 방']];
+function levelOf(total) { let i = 0; LEVELS.forEach(([n], k) => { if (total >= n) i = k; }); return { lv: i + 1, title: LEVELS[i][1], next: LEVELS[i + 1] ? LEVELS[i + 1][0] : null }; }
+let streak = 0;
+async function loadStreak() {
+  if (!store.supports.gallery || !state.me) return;
+  try {
+    const days = new Set((await store.listPhotos(state.me.id)).map((p) => p.day));
+    let d = Date.parse(store.today()), n = 0; if (!days.has(store.today())) d -= 864e5;
+    while (days.has(new Date(d).toISOString().slice(0, 10))) { n++; d -= 864e5; }
+    streak = n; if (view === 'me') renderUI();
+  } catch (e) {}
+}
+const seenKey = 'doory.seen';
+const getSeen = () => { try { return +localStorage.getItem(seenKey) || 0; } catch (e) { return 0; } };
+let feed = [];
+async function buildFeed() {
+  if (!state.me) return;
+  const items = [];
+  for (const n of state.myNotes) items.push({ at: n.at || 0, icon: '📝', text: `${n.who}님이 문에 쪽지를 붙였어요: "${n.text}"`, go: n.by });
+  for (const x of state.ilchon.incoming) items.push({ at: x.at || 0, icon: '💌', text: `${x.otherName}님이 일촌을 신청했어요`, act: 'ilchon' });
+  if (state.extras.id === state.me.id) for (const p of state.extras.pyeongs) items.push({ at: p.at || 0, icon: '💬', text: `${p.who}님이 일촌평을 남겼어요: "${p.body}"`, go: p.author });
+  try { const vs = await store.listVisitors(state.me.id); const t = store.today(); for (const v of vs.filter((v) => v.day === t).slice(0, 10)) items.push({ at: Date.parse(t + 'T00:00:00+09:00'), label: '오늘', icon: '👣', text: `${v.name}님이 오늘 놀러 왔어요`, go: v.id }); } catch (e) {}
+  feed = items.sort((a, b) => b.at - a.at).slice(0, 40); renderBell();
+}
+function renderBell() { const b = $('bellBtn'); if (!b) return; const seen = getSeen(); const n = feed.filter((f) => f.at > seen).length; b.innerHTML = `🔔${n ? `<i class="badge">${n > 9 ? '9+' : n}</i>` : ''}`; b.hidden = !state.me || !store.supports.explore; }
+function openFeed() {
+  const seen = getSeen();
+  openSheet('새 소식', '내 방에 생긴 일들이에요.', feed.length ? feed.map((f, i) => `<button class="feedRow ${f.at > seen ? 'new' : ''}" data-f="${i}"><span>${f.icon}</span><div><p>${esc(f.text)}</p><small>${esc(f.label || ago(f.at))}</small></div></button>`).join('') : '<p class="muted">아직 새 소식이 없어요.</p>');
+  try { localStorage.setItem(seenKey, String(Date.now())); } catch (e) {} renderBell();
+  for (const b of sheetExtra.querySelectorAll('[data-f]')) b.onclick = () => { const f = feed[+b.dataset.f]; if (f.act === 'ilchon') return openIlchons(); if (f.go && f.go !== state.me.id) { sheet.classList.remove('open'); enterRoomById(f.go); } };
+}
+$('bellBtn').addEventListener('click', () => { buildFeed().then(openFeed); });
 // ───── 발자국 · 방 사진 ─────
 async function openFootprints() {
   openSheet('발자국', '내 방에 다녀간 사람들이에요. 하루에 한 번씩 남아요.', '<p class="muted">불러오는 중…</p>');
@@ -612,7 +646,7 @@ function saveMusicPref() { try { localStorage.setItem('doory.music', musicOn ? '
 function syncMusic() {
   const r = room(); const want = musicOn && r && !reduceSound() ? (r.bgm || 'lofi') : 'off';
   if (want === 'off') bgm.stop(); else if (bgm.playing() !== want) bgm.play(want);
-  const b = $('musicBtn'); if (b) { b.textContent = bgm.playing() !== 'off' ? '♪ 끄기' : '♪ 켜기'; b.setAttribute('aria-pressed', bgm.playing() !== 'off'); }
+  const b = $('musicBtn'); if (b) { const on = bgm.playing() !== 'off'; b.textContent = on ? '🎵' : '🔇'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? '배경음악 끄기' : '배경음악 켜기'); b.classList.toggle('on', on); }
   buildHotspots();
 }
 const reduceSound = () => false;
@@ -732,7 +766,7 @@ function setNight(v) {
   sun.intensity = v ? 0.25 : 2.1; sun.color.set(v ? 0x9fb3ff : 0xfff3e0);
   for (const l of lamps) { l.light.intensity = v ? 26 : 4; l.shade.material.emissiveIntensity = v ? 1.2 : 0.25; }
   doorLight.intensity = v ? 30 : 18; skyMat.color.set(0xffffff); drawSky(clock ? clock.getElapsedTime() : 0, v);
-  $('nightBtn').textContent = v ? '낮으로' : '밤으로';
+  $('nightBtn').textContent = v ? '☀️' : '🌙'; $('nightBtn').setAttribute('aria-label', v ? '낮으로 바꾸기' : '밤으로 바꾸기');
 }
 $('nightBtn').addEventListener('click', () => setNight(!night));
 
