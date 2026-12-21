@@ -540,9 +540,21 @@ async function loadNotes(r) {
   if (r.sample) { const extra = await store.getNotes(r.id); return [...extra, ...r.notes]; }
   return store.getNotes(r.id);
 }
+let roomNotesW = null;
+function watchGuestNotes(r) {
+  if (!store.watchRoomNotes || r.sample || (roomNotesW && roomNotesW.id === r.id)) return;
+  if (roomNotesW) roomNotesW.off(); let t = null;
+  const off = store.watchRoomNotes(r.id, () => { clearTimeout(t); t = setTimeout(async () => { const cur = room(); if (!cur || cur.id !== r.id || view === 'me') { off(); if (roomNotesW && roomNotesW.id === r.id) roomNotesW = null; return; }
+    try { state.notes = await loadNotes(cur); } catch (e) { return; } buildHotspots(); renderUI();
+    if (sheet.classList.contains('open') && sheetTitle.textContent === `${cur.name}님의 방명록`) { const a = document.activeElement; if (!(a && sheetExtra.contains(a) && /INPUT|TEXTAREA/.test(a.tagName))) { const y = sheetExtra.scrollTop; openNotes().then(() => { sheetExtra.scrollTop = y; }); } } }, 400); });
+  roomNotesW = { id: r.id, off };
+}
+function noteStick(color, text) {
+  if (reduce.matches) return; const el = document.createElement('div'); el.className = 'noteStick'; el.setAttribute('aria-hidden', 'true'); el.style.background = safeColor(color); el.textContent = text; document.body.appendChild(el); setTimeout(() => el.remove(), 1500);
+}
 async function openNotes() {
   const r = room(); if (!r) return;
-  const mine = view === 'me';
+  const mine = view === 'me'; if (!mine) watchGuestNotes(r);
   openSheet(mine ? '내 방명록' : `${r.name}님의 방명록`, mine ? '놀러 온 사람들이 문에 붙이고 간 쪽지예요.' : '문에 한 줄 쪽지를 붙이고 가요. 방명록에 남아요.', '<p class="muted">쪽지를 불러오는 중…</p>');
   let list;
   try { list = (mine ? state.myNotes : (state.notes = await loadNotes(r))).filter((n) => !state.blocked.has(n.by)); list = [...list.filter((n) => n.pinned).slice(0, 1), ...list.filter((n) => !n.pinned)]; } catch (e) { sheetExtra.innerHTML = '<p class="muted">쪽지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
@@ -584,7 +596,7 @@ async function openNotes() {
   if (f) f.addEventListener('submit', async (e) => {
     e.preventDefault(); const inp = document.getElementById('noteInput'); let v = inp.value.trim(); const drew = doodleDirty; if (!v && !drew) return; if (!v) v = '🎨 그림 쪽지';
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
-    try { let doodle = null; if (drew) { const blob = await new Promise((res) => $('dwCv').toBlob(res, 'image/png')); doodle = await store.uploadMedia(blob, 'doodle'); } await store.addNote(r.id, { who: state.me.name, text: v, c: NOTE_COLORS[noteColor], doodle }); doodleDirty = false; toast(`${r.name}님 방 문에 쪽지를 붙였어요`); state.notes = await loadNotes(r); buildHotspots(); openNotes(); }
+    try { let doodle = null; if (drew) { const blob = await new Promise((res) => $('dwCv').toBlob(res, 'image/png')); doodle = await store.uploadMedia(blob, 'doodle'); } await store.addNote(r.id, { who: state.me.name, text: v, c: NOTE_COLORS[noteColor], doodle }); noteStick(NOTE_COLORS[noteColor], v); doodleDirty = false; toast(`${r.name}님 방 문에 쪽지를 붙였어요`); state.notes = await loadNotes(r); buildHotspots(); openNotes(); }
     catch (err) { btn.disabled = false; toast(err && err.code === 'quota_exceeded' ? '저장 공간이 가득 찼어요' : '쪽지를 붙이지 못했어요'); }
   });
 }

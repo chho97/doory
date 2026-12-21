@@ -76,6 +76,11 @@ export function watchNoteHearts(cb) {
 export async function heartNote(id, on) { if (on) { const r = await sbc().from('note_hearts').insert({ note_id: id, liker: uid }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('note_hearts').delete().eq('note_id', id).eq('liker', uid)); }
 export async function deleteNote(roomId, noteId) { must(await sbc().from('notes').delete().eq('id', noteId)); }
 
+export function watchRoomNotes(roomId, cb) {
+  if (!roomId || roomId.startsWith('sample:')) return () => {};
+  const ch = sbc().channel('room-notes-' + roomId).on('postgres_changes', { event: '*', schema: 'public', table: 'notes', filter: `room=eq.${roomId}` }, () => cb()).subscribe();
+  return () => sbc().removeChannel(ch);
+}
 export function watchMyNotes(cb) {
   let list = [];
   getNotes(uid).then((l) => { list = l; cb(list, []); }).catch(() => cb([], []));

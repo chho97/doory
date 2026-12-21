@@ -181,3 +181,4 @@ export async function listHighlights() { return []; }
 export async function setHighlight() {}
 export async function pinNote() {}
 export async function myWrittenNotes() { return []; }
+export function watchRoomNotes() { return () => {}; }
