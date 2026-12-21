@@ -633,7 +633,7 @@ function renderUI() {
     if ($('aAway')) $('aAway').onclick = openAway;
   } else if (view === 'surf') {
     card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">열쇠친구</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${state.me ? `<button class="exBtn" id="sTour" aria-pressed="${!!tourT}" aria-label="${tourT ? '방 투어 멈추기' : '방 투어: 8초마다 다음 방으로'}">${tourT ? '⏸ 투어' : '▶ 투어'}</button>` : ''}${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}${ageBadge(r)}${waterChip(r)}</h1><p>${esc(r.bio || '')}</p>${awayOf(r) ? `<p class="awayNote">🚪 자리 비움 · ${esc(awayOf(r))}</p>` : ''}${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
-      ${hubRow(r)}<div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
+      ${hubRow(r)}<div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${state.me && !r.sample ? '<button class="btn" id="sDuo" aria-label="같이 찍기">📸</button>' : ''}${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
     $('sKnock').onclick = async () => { if (!state.me) return joinFirst(r.id); try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
     if ($('npBtn')) $('npBtn').onclick = toggleMusic; bindHub(card, r);
     if ($('sTour')) $('sTour').onclick = () => (tourT ? stopTour('방 투어를 멈췄어요') : startTour());
@@ -641,6 +641,7 @@ function renderUI() {
     if ($('sIl')) $('sIl').onclick = () => ilchonAction(r);
     if ($('sPy')) $('sPy').onclick = () => openPyeongs(r);
     if ($('sEx')) $('sEx').onclick = openExplore;
+    if ($('sDuo')) $('sDuo').onclick = () => ootdCard('v', true);
   } else if (view === 'decorate') {
     const d = selected >= 0 ? state.me.items[selected] : null, cat = d && CATALOG.find((c) => c.type === d.type);
     const tabs = [['items', '가구'], ['theme', '테마'], ['wall', '벽지'], ['floor', '바닥'], ['me', '나']];
@@ -1025,29 +1026,30 @@ async function openFootprints() {
   sheetExtra.innerHTML = chart + (list.length ? list.map((v) => `<div class="ilRow"><div><b><i class="dotc" style="background:${hex(v.shirt || 0xff8fab)}"></i>${esc(v.name)}</b><span>${esc(dayName(v.day))} 다녀감${isFriend(v.id) ? ' · 열쇠친구' : ''}</span></div><button class="btn" data-visit="${esc(v.id)}">답방 가기</button></div>`).join('') : '<p class="muted">아직 발자국이 없어요. 내 방 링크를 친구에게 보내 보세요.</p>');
   for (const b of sheetExtra.querySelectorAll('[data-visit]')) b.onclick = () => { sheet.classList.remove('open'); enterRoomById(b.dataset.visit); };
 }
-let cardBg = 'room';
+let cardBg = 'room', duoFocus = false;
 const CARD_BGS = { room: '내 방', pink: '분홍', sky: '하늘', night: '밤하늘' };
-async function ootdCard(pose) {
-  if (!owner || !state.me) return; owner.userData.pose = pose; const hd0 = owner.userData.heading; { const cp = camera.position.clone(); roomGroup.worldToLocal(cp); owner.userData.heading = Math.atan2(cp.x - owner.position.x, cp.z - owner.position.z); owner.rotation.y = owner.userData.heading; } limbs(owner, false, 0); previewK = Math.max(previewK, 0.98);
-  await new Promise((r) => setTimeout(r, 450)); if (pose === 'heart') showEmote(owner, 'heart'); await new Promise((r) => setTimeout(r, 150));
-  const hid = []; if (cardBg !== 'room') { for (const o of scene.children) if (o !== roomGroup && !o.isLight && o.visible) { o.visible = false; hid.push(o); } for (const o of roomGroup.children) if (o !== owner && !o.isLight && o.visible) { o.visible = false; hid.push(o); } }
+async function ootdCard(pose, duo) {
+  if (!owner || !state.me) return; if (duo && !visitor) return; const subj = duo ? visitor : owner; if (duo) { duoFocus = true; walk = null; const ln = owner.userData.npc; if (ln) { ln.to = null; ln.next = clock.getElapsedTime() + 30; } const cp = camera.position.clone(); roomGroup.worldToLocal(cp); const dx = cp.x - owner.position.x, dz = cp.z - owner.position.z, L = Math.hypot(dx, dz) || 1; const lim = N / 2 - 0.8; visitor.position.set(THREE.MathUtils.clamp(owner.position.x + (dz / L) * 1.15, -lim, lim), 0, THREE.MathUtils.clamp(owner.position.z - (dx / L) * 1.15, -lim, lim)); visitor.userData.sit = null; } owner.userData.pose = pose; if (duo) visitor.userData.pose = pose; const hd0 = owner.userData.heading; for (const m of duo ? [owner, visitor] : [owner]) { const cp = camera.position.clone(); roomGroup.worldToLocal(cp); m.userData.heading = Math.atan2(cp.x - m.position.x, cp.z - m.position.z); m.rotation.y = m.userData.heading; limbs(m, false, 0); } previewK = Math.max(previewK, 0.98);
+  await new Promise((r) => setTimeout(r, duo ? 900 : 450)); if (pose === 'heart') showEmote(owner, 'heart'); await new Promise((r) => setTimeout(r, 150));
+  const hid = []; if (cardBg !== 'room') { for (const o of scene.children) if (o !== roomGroup && !o.isLight && o.visible) { o.visible = false; hid.push(o); } for (const o of roomGroup.children) if (o !== owner && o !== visitor && !o.isLight && o.visible) { o.visible = false; hid.push(o); } }
   for (const h of hotspots) h.el.style.visibility = 'hidden'; const pr0 = renderer.getPixelRatio(); renderer.setPixelRatio(Math.min(3, pr0 * 2)); renderer.setSize(stage.clientWidth, stage.clientHeight, false); renderer.render(scene, camera);
-  const src = renderer.domElement, sw = src.width, sh = src.height; const hp = owner.getWorldPosition(new THREE.Vector3()); hp.y += 1.3; hp.project(camera);
-  const px = (hp.x + 1) / 2 * sw, py = (1 - hp.y) / 2 * sh, cs = Math.min(sw, sh) * 0.34, sx = Math.max(0, Math.min(sw - cs, px - cs / 2)), sy = Math.max(0, Math.min(sh - cs, py - cs / 2));
+  const src = renderer.domElement, sw = src.width, sh = src.height; const hp = duo ? owner.getWorldPosition(new THREE.Vector3()).add(visitor.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5) : owner.getWorldPosition(new THREE.Vector3()); hp.y += 1.3; hp.project(camera);
+  const px = (hp.x + 1) / 2 * sw, py = (1 - hp.y) / 2 * sh, cs = Math.min(sw, sh) * (duo ? 0.44 : 0.34), sx = Math.max(0, Math.min(sw - cs, px - cs / 2)), sy = Math.max(0, Math.min(sh - cs, py - cs / 2));
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#ffe3ee'); gr.addColorStop(1, '#e3edff'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   g.fillStyle = '#fff'; g.beginPath(); g.roundRect(120, 180, 840, 840, 48); g.fill(); g.save(); g.beginPath(); g.roundRect(140, 200, 800, 800, 36); g.clip();
   if (cardBg !== 'room') { const bg = g.createLinearGradient(0, 200, 0, 1000); const cols = { pink: ['#ffd1e1', '#ffeef4'], sky: ['#8fd0ff', '#e6f6ff'], night: ['#1b2140', '#4a3b72'] }[cardBg]; bg.addColorStop(0, cols[0]); bg.addColorStop(1, cols[1]); g.fillStyle = bg; g.fillRect(140, 200, 800, 800); if (cardBg === 'night') { g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { g.globalAlpha = 0.3 + Math.random() * 0.7; g.fillRect(140 + Math.random() * 800, 200 + Math.random() * 500, 3, 3); } g.globalAlpha = 1; } if (cardBg === 'sky') { g.fillStyle = 'rgba(255,255,255,.85)'; for (const [cx, cy, r] of [[300, 330, 50], [350, 320, 60], [410, 335, 45], [700, 420, 40], [745, 410, 52], [795, 425, 38]]) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); } } }
   g.drawImage(src, sx, sy, cs, cs, 140, 200, 800, 800); g.restore(); for (const o of hid) o.visible = true; renderer.setPixelRatio(pr0); renderer.setSize(stage.clientWidth, stage.clientHeight, false);
-  g.fillStyle = '#2a66cc'; g.font = '700 76px Fredoka, Jua, sans-serif'; g.textAlign = 'left'; g.fillText('doory', 90, 130); g.fillStyle = '#2b2340'; g.font = '400 54px Jua, sans-serif'; g.textAlign = 'right'; g.fillText('오늘의 코디', 990, 128);
-  const w = wearOf(state.me), tags = [TOPS[w.top], HSTYLES[w.hairStyle], w.hat !== 'none' ? HATS[w.hat] : null, w.glasses !== 'none' ? GLASSES[w.glasses] : null, SHOES[w.shoes], EYES[w.eyes] + ' 눈'].filter(Boolean);
+  g.fillStyle = '#2a66cc'; g.font = '700 76px Fredoka, Jua, sans-serif'; g.textAlign = 'left'; g.fillText('doory', 90, 130); g.fillStyle = '#2b2340'; g.font = '400 54px Jua, sans-serif'; g.textAlign = 'right'; g.fillText(duo ? '같이 찰칵' : '오늘의 코디', 990, 128);
+  const w = wearOf(state.me), tags = duo ? [`${visiting().name}님 방에서`, '도어리 투샷'] : [TOPS[w.top], HSTYLES[w.hairStyle], w.hat !== 'none' ? HATS[w.hat] : null, w.glasses !== 'none' ? GLASSES[w.glasses] : null, SHOES[w.shoes], EYES[w.eyes] + ' 눈'].filter(Boolean);
   g.textAlign = 'left'; g.font = '400 36px Jua, sans-serif'; let x = 120, y = 1180; for (const t of tags) { const tw = g.measureText('#' + t).width + 40; if (x + tw > 960) { x = 120; y += 66; } g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(x, y - 42, tw, 56, 28); g.fill(); g.fillStyle = '#5d5675'; g.fillText('#' + t, x + 20, y); x += tw + 12; }
-  g.fillStyle = '#2b2340'; g.font = '400 46px Jua, sans-serif'; g.fillText(`${state.me.name}의 미니미`, 120, 1095);
-  for (const h of hotspots) h.el.style.visibility = ''; owner.userData.pose = null; owner.userData.heading = hd0; const A = owner.userData.arms; if (A) { A[0].rotation.set(0, 0, -0.12); A[1].rotation.set(0, 0, 0.12); }
-  const blob = await new Promise((res) => c.toBlob(res, 'image/png')); const file = new File([blob], `doory_코디_${state.me.name}.png`, { type: 'image/png' });
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `${state.me.name}의 오늘의 코디 · 도어리` }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  const url = URL.createObjectURL(blob);
-  openSheet('오늘의 코디 카드', '길게 누르거나 저장 버튼으로 받아 인스타 스토리에 올려 보세요.', `<img class="snap" src="${url}" alt="${esc(state.me.name)}의 오늘의 코디 카드"><a class="btn primary dl" href="${url}" download="doory_코디.png">저장하기</a>`);
+  g.fillStyle = '#2b2340'; g.font = '400 46px Jua, sans-serif'; g.fillText(duo ? `${state.me.name} × ${visiting().name}` : `${state.me.name}의 미니미`, 120, 1095);
+  for (const h of hotspots) h.el.style.visibility = ''; for (const m of duo ? [owner, visitor] : [owner]) { m.userData.pose = null; const A = m.userData.arms; if (A) { A[0].rotation.set(0, 0, -0.12); A[1].rotation.set(0, 0, 0.12); } } owner.userData.heading = hd0; duoFocus = false;
+  const blob = await new Promise((res) => c.toBlob(res, 'image/png')); const file = new File([blob], `doory_${duo ? '투샷' : '코디'}_${state.me.name}.png`, { type: 'image/png' });
+  const url = URL.createObjectURL(blob), canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  openSheet(duo ? '같이 찰칵 카드' : '오늘의 코디 카드', '피드에 올리거나, 저장해서 인스타 스토리에 올려 보세요.', `<img class="snap" src="${url}" alt="${esc(state.me.name)}의 카드"><div class="actions">${store.supports.feed ? '<button class="btn primary" id="cardPost">📤 피드에 올리기</button>' : ''}${canShare ? '<button class="btn" id="cardShare">공유</button>' : ''}<a class="btn dl" href="${url}" download="doory_card.png">저장</a></div>`);
+  if ($('cardShare')) $('cardShare').onclick = async () => { try { await navigator.share({ files: [file], title: '도어리' }); } catch (e) {} };
+  if ($('cardPost')) $('cardPost').onclick = async () => { const b = $('cardPost'); b.disabled = true; b.textContent = '올리는 중…'; try { const jpg = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.88)); const path = await store.uploadMedia(jpg, 'photo'); await store.createPost({ kind: 'photo', path, caption: duo ? `${visiting().name}님이랑 같이 찰칵 📸 #같이찰칵` : `오늘의 코디 ✨ #오늘의코디 ${tags.slice(0, 3).map((t) => '#' + String(t).replace(/\s/g, '')).join(' ')}` }); sheet.classList.remove('open'); toast('피드에 올렸어요!'); } catch (e) { b.disabled = false; b.textContent = '📤 피드에 올리기'; toast('올리지 못했어요. 잠시 뒤 다시 해 주세요'); } };
 }
 async function snapRoom() {
   const r = room(); if (!r) return;
@@ -1425,7 +1427,7 @@ function tick() {
   }
   if (selected >= 0 && view === 'decorate' && itemMeshes[selected]) { const g = itemMeshes[selected], rr = (g.userData.r || 1) * 0.9; selRing.visible = true; selRing.position.set(g.position.x, 0.06, g.position.z); selRing.scale.setScalar(rr); }
   else selRing.visible = false;
-  { const want = view === 'decorate' && decoTab === 'me' && owner ? 1 : 0; if (Math.abs(previewK - want) > 0.002) { previewK += (want - previewK) * Math.min(1, dt * 5); const bz = camera.userData.baseZoom || 0.5; camera.zoom = bz * (1 + PREV_Z * previewK); const hp = owner ? owner.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(); controls.target.set(hp.x * previewK, 1.4 + (PREV_Y - 1.4) * previewK, hp.z * previewK); camera.updateProjectionMatrix(); } }
+  { const want = (view === 'decorate' && decoTab === 'me' && owner) || duoFocus ? 1 : 0; if (Math.abs(previewK - want) > 0.002) { previewK += (want - previewK) * Math.min(1, dt * 5); const bz = camera.userData.baseZoom || 0.5; camera.zoom = bz * (1 + PREV_Z * previewK); const hp = duoFocus && visitor && owner ? owner.getWorldPosition(new THREE.Vector3()).add(visitor.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5) : owner ? owner.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(); controls.target.set(hp.x * previewK, 1.4 + (PREV_Y - 1.4) * previewK, hp.z * previewK); camera.updateProjectionMatrix(); } }
   controls.update(); renderer.render(scene, camera);
   const w = stage.clientWidth, h = stage.clientHeight;
   for (const em of emotes) if (em.el) { v3.copy(em.m.position); v3.y += 3.4 + (clock.getElapsedTime() - em.t0) * 0.9; v3.project(camera); em.el.style.transform = `translate(-50%,-50%) translate(${(v3.x * 0.5 + 0.5) * w}px,${(-v3.y * 0.5 + 0.5) * h}px)`; em.el.style.opacity = String(Math.max(0, 1 - (clock.getElapsedTime() - em.t0) / 1.6)); }
