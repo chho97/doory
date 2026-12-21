@@ -54,6 +54,7 @@ const NOTE_COLORS = ['#fff7a8', '#ffd1dc', '#c9f2dd', '#e3d9ff'];
 // =============== state ===============
 const MOODS = ['😊 맑음', '🥱 졸려', '🔥 열일', '🌧 꿀꿀', '💗 설렘', '🎧 음악 중', '🍜 배고파', '🌙 밤샘'];
 const state = { blocked: new Set(), owned: new Set(), extras: { id: null, diaries: [], pyeongs: [] }, me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [], ilchon: { friends: [], incoming: [], outgoing: [] }, ilchonN: 0, returnTo: null };
+const urlInv = (() => { try { return new URLSearchParams(location.search).get('inv'); } catch (e) { return null; } })();
 const urlRoom = (() => { try { return new URLSearchParams(location.search).get('room'); } catch (e) { return null; } })();
 let view = 'loading'; // loading | onboard | me | decorate | surf
 const visiting = () => state.others[state.visitIndex % Math.max(1, state.others.length)];
@@ -583,6 +584,7 @@ function renderOnboard(card) {
     state.me = { ...d, id: store.info().uid, createdAt: Date.now() };
     await save(true);
     startMine(); toast(`${d.name}의 방이 생겼어요!`);
+    if (urlInv && urlInv !== state.me.id) store.claimInvite(urlInv).then((ok) => { if (ok) setTimeout(() => { toast('초대 선물로 열쇠코인 10개를 받았어요 🔑'); refreshCoins(); }, 2500); }).catch(() => {});
   };
 }
 
@@ -864,7 +866,7 @@ function openIlchons() {
 }
 async function shareMyRoom() {
   const url = store.shareUrl(state.me.id);
-  try { if (navigator.share) { await navigator.share({ title: `${state.me.name}의 방 · 도어리`, text: '문 열어 뒀어. 내 방에 놀러 와!', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { if (navigator.share) { await navigator.share({ title: `${state.me.name}의 방 · 도어리`, text: '문 열어 뒀어. 내 방에 놀러 와! 이 링크로 방 만들면 우리 둘 다 열쇠코인 10개!', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('내 방 링크를 복사했어요'); }
   catch (e) { openSheet('내 방 링크', '아래 주소를 길게 눌러 복사해 친구에게 보내 주세요.', `<input class="linkBox" readonly value="${esc(url)}">`); }
 }
@@ -872,11 +874,17 @@ function joinFirst(returnTo) {
   state.returnTo = returnTo || null; sheet.classList.remove('open');
   view = 'onboard'; obStep = 1; rebuild(); toast('먼저 내 방을 만들어요');
 }
+function doorFx() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let el = $('doorFx'); if (!el) { el = document.createElement('div'); el.id = 'doorFx'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><i></i>'; document.body.appendChild(el); }
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+}
 async function enterRoom(i) {
   if (!state.others.length) await loadOthers();
   state.visitIndex = ((i % state.others.length) + state.others.length) % state.others.length;
   view = 'surf'; state.notes = []; state.counts = { today: 0, total: 0, knock: 0 };
   rebuild();
+  requestAnimationFrame(() => requestAnimationFrame(doorFx));
   const r = visiting();
   store.visit(r.id).then(refreshCounts);
   loadNotes(r).then((n) => { if (visiting() === r) { state.notes = n; buildHotspots(); } }).catch(() => {});

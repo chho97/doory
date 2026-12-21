@@ -284,6 +284,12 @@ body.feedOpen #sheet{z-index:10}body.feedOpen #toast{z-index:11}
 .cardSw.cs-peach{background:#ffd6c9}.cardSw.cs-mint{background:#c9f2dd}.cardSw.cs-lav{background:#e3d9ff}.cardSw.cs-sky{background:#cfe6ff}.cardSw.cs-night{background:#2b2350;color:#fff}.cardSw.cs-film{background:#fffaf0;box-shadow:inset 0 0 0 3px #2b2340}
 .chipPick .cardSw.on{outline:3px solid #2b2340;outline-offset:1px}
 .fdHot{display:flex;gap:6px;overflow-x:auto;width:100%;scrollbar-width:none}.fdHot::-webkit-scrollbar{display:none}.fdTag.chip{flex:0 0 auto;border:1.5px solid rgba(255,255,255,.25);border-radius:99px;padding:4px 10px;font-size:13px}.fdTag.chip small{opacity:.6}
+#doorFx{position:fixed;inset:0;z-index:3;pointer-events:none;display:flex;visibility:hidden}
+#doorFx i{flex:1;background:linear-gradient(90deg,#c98b5a,#b5784a);box-shadow:inset 0 0 0 10px rgba(0,0,0,.08)}
+#doorFx i:first-child{border-right:3px solid #8a5a35}#doorFx i:last-child{border-left:3px solid #8a5a35;position:relative}
+#doorFx i:last-child::after{content:'';position:absolute;left:18px;top:50%;width:14px;height:14px;border-radius:50%;background:#ffd166}
+#doorFx.go{visibility:visible;animation:dfx 0s .75s forwards}#doorFx.go i:first-child{animation:dl .7s .1s cubic-bezier(.6,0,.3,1) forwards}#doorFx.go i:last-child{animation:dr .7s .1s cubic-bezier(.6,0,.3,1) forwards}
+@keyframes dl{to{transform:translateX(-100%)}}@keyframes dr{to{transform:translateX(100%)}}@keyframes dfx{to{visibility:hidden}}
 </style>
 </head>
 <body data-view="me">

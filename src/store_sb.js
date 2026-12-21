@@ -136,7 +136,7 @@ export async function listPhotos(roomId) {
   const rows = must(await withTimeout(sbc().from('photos').select('*').eq('owner', roomId).order('created_at', { ascending: false }).limit(60)));
   return rows.map((r) => ({ url: photoUrl({ photoPath: r.path }), day: r.day }));
 }
-export const shareUrl = (id) => location.origin + location.pathname + '?room=' + encodeURIComponent(id);
+export const shareUrl = (id) => location.origin + location.pathname + '?room=' + encodeURIComponent(id) + (uid ? '&inv=' + encodeURIComponent(uid) : '');
 export const supports = { ilchon: true, share: true, gallery: true, diary: true, pyeong: true, explore: true };
 // ───────── Day 4: 다이어리, 일촌평, 둘러보기 ─────────
 export async function listDiaries(roomId) {
@@ -283,3 +283,5 @@ export async function visitStats(roomId, days = 14) {
   const out = []; for (let i = days - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }); out.push({ day: d, n: c[d] || 0 }); }
   return out;
 }
+export async function claimInvite(inviter) { if (!inviter || inviter === uid) return false; const r = await sbc().from('invites').insert({ invitee: uid, inviter }); if (r.error) { if (r.error.code === '23505') return false; throw r.error; } return true; }
+export async function inviteCount() { const r = await sbc().from('invites').select('invitee', { count: 'exact', head: true }).eq('inviter', uid); if (r.error) throw r.error; return r.count || 0; }

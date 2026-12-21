@@ -146,3 +146,4 @@ export const myBlocks = none, block = nope, unblock = nope, coins = async () => 
 export const report = nope, myPostActivity = none, watchMyPosts = () => ({ refresh() {}, stop() {} });
 export const weekHot = async () => ({});
 export const visitStats = async () => [];
+export const claimInvite = async () => false, inviteCount = async () => 0;
