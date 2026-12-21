@@ -242,3 +242,25 @@ export async function listShop() { return must(await sbc().from('shop_items').se
 export async function myPurchases() { if (!uid) return []; return must(await sbc().from('purchases').select('item').eq('buyer', uid)).map((r) => r.item); }
 export async function buy(item) { must(await sbc().from('purchases').insert({ buyer: uid, item })); }
 supports.feed = true; supports.groups = true; supports.block = true; supports.shop = true;
+// ───────── Day 12: 신고 · 내 글 소식 ─────────
+export async function report(kind, target, reason) { const r = await sbc().from('reports').insert({ reporter: uid, kind, target: String(target).slice(0, 80), reason }); if (r.error && r.error.code !== '23505') throw r.error; }
+export async function myPostActivity() {
+  if (!uid) return [];
+  const [cm, lk] = await Promise.all([
+    sbc().from('post_comments').select('id,author,who,body,created_at,post_id,posts!inner(owner)').eq('posts.owner', uid).neq('author', uid).order('created_at', { ascending: false }).limit(20),
+    sbc().from('post_likes').select('liker,created_at,post_id,posts!inner(owner)').eq('posts.owner', uid).neq('liker', uid).order('created_at', { ascending: false }).limit(20),
+  ]);
+  const likes = must(lk), comments = must(cm), names = await namesOf(likes.map((l) => l.liker));
+  return [...comments.map((c) => ({ kind: 'comment', who: c.who, by: c.author, body: c.body, post: c.post_id, at: Date.parse(c.created_at) })), ...likes.map((l) => ({ kind: 'like', who: (names[l.liker] || {}).name || '이웃', by: l.liker, post: l.post_id, at: Date.parse(l.created_at) }))];
+}
+export function watchMyPosts(cb) {
+  let mine = new Set();
+  const refresh = () => sbc().from('posts').select('id').eq('owner', uid).limit(500).then(({ data }) => { mine = new Set((data || []).map((r) => r.id)); });
+  refresh();
+  const ch = sbc().channel('my-posts')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_comments' }, (p) => { if (mine.has(p.new.post_id) && p.new.author !== uid) cb({ kind: 'comment', who: p.new.who, body: p.new.body }); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_likes' }, (p) => { if (mine.has(p.new.post_id) && p.new.liker !== uid) cb({ kind: 'like' }); })
+    .subscribe();
+  return { refresh, stop: () => sbc().removeChannel(ch) };
+}
+supports.report = true;

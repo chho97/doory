@@ -75,8 +75,9 @@ async function openComments(p, art) {
   let list = [];
   try { list = (await C.store.listComments(p.id)).filter((c) => !blocked().has(c.author)); } catch (e) { C.sheetExtra.innerHTML = '<p class="muted">댓글을 불러오지 못했어요.</p>'; return; }
   const me = C.store.info().uid;
-  C.sheetExtra.innerHTML = `<div class="cmList">${list.length ? list.map((c) => `<div class="cm"><b>${C.esc(c.who)}</b> <small>${C.esc(C.ago(c.at))}</small><p>${C.esc(c.body)}</p>${c.author === me || p.owner === me ? `<button class="peel" data-cdel="${C.esc(c.id)}">지우기</button>` : ''}</div>`).join('') : '<p class="muted">첫 댓글을 남겨 보세요.</p>'}</div>${C.state.me ? `<form id="cmForm" class="noteForm"><label for="cmIn">댓글 (100자)</label><div class="row"><input id="cmIn" maxlength="100" autocomplete="off" placeholder="따뜻한 한마디"><button class="btn primary" type="submit">남기기</button></div></form>` : '<p class="muted">내 방을 만들면 댓글을 남길 수 있어요.</p>'}`;
+  C.sheetExtra.innerHTML = `<div class="cmList">${list.length ? list.map((c) => `<div class="cm"><b>${C.esc(c.who)}</b> <small>${C.esc(C.ago(c.at))}</small><p>${C.esc(c.body)}</p>${c.author === me || p.owner === me ? `<button class="peel" data-cdel="${C.esc(c.id)}">지우기</button>` : C.state.me ? `<button class="peel" data-crep="${C.esc(c.id)}" aria-label="댓글 신고">신고</button>` : ''}</div>`).join('') : '<p class="muted">첫 댓글을 남겨 보세요.</p>'}</div>${C.state.me ? `<form id="cmForm" class="noteForm"><label for="cmIn">댓글 (100자)</label><div class="row"><input id="cmIn" maxlength="100" autocomplete="off" placeholder="따뜻한 한마디"><button class="btn primary" type="submit">남기기</button></div></form>` : '<p class="muted">내 방을 만들면 댓글을 남길 수 있어요.</p>'}`;
   const f = C.$('cmForm'); if (f) f.addEventListener('submit', async (e) => { e.preventDefault(); const v = C.$('cmIn').value.trim(); if (!v) return; f.querySelector('button').disabled = true; try { await C.store.addComment(p.id, C.state.me.name, v); p.comments++; if (art) art.querySelector('[data-cm] b').textContent = p.comments; openComments(p, art); } catch (err) { f.querySelector('button').disabled = false; C.toast(String(err && err.message || '').includes('row-level') ? '이 글에는 댓글을 남길 수 없어요' : '댓글을 남기지 못했어요'); } });
+  for (const b of C.sheetExtra.querySelectorAll('[data-crep]')) b.onclick = () => askReport('comment', b.dataset.crep, '이 댓글');
   for (const b of C.sheetExtra.querySelectorAll('[data-cdel]')) b.onclick = async () => { b.disabled = true; try { await C.store.deleteComment(b.dataset.cdel); p.comments = Math.max(0, p.comments - 1); if (art) art.querySelector('[data-cm] b').textContent = p.comments; openComments(p, art); } catch (e) { b.disabled = false; C.toast('지우지 못했어요'); } };
 }
 function moreMenu(p, art) {
@@ -85,10 +86,17 @@ function moreMenu(p, art) {
     C.openSheet('내 글', p.caption || '', '<div class="actions"><button class="btn" id="mDel">이 글 지우기</button></div>');
     C.$('mDel').onclick = () => { C.openSheet('정말 지울까요?', '지운 영상·사진은 되돌릴 수 없어요.', '<div class="actions"><button class="btn primary" id="mDelYes">지우기</button></div>'); C.$('mDelYes').onclick = async () => { try { await C.store.deletePost(p.id, p.path); C.closeSheet(); fd.items = fd.items.filter((x) => x.id !== p.id); art.remove(); C.toast('지웠어요'); } catch (e) { C.toast('지우지 못했어요'); } }; };
   } else {
-    C.openSheet(`${p.name}님`, '', '<div class="actions"><button class="btn" id="mRoom">방 가기</button><button class="btn" id="mBlock">차단하기</button></div>');
+    C.openSheet(`${p.name}님`, '', '<div class="actions"><button class="btn" id="mRoom">방 가기</button><button class="btn" id="mBlock">차단하기</button><button class="btn" id="mRep">신고하기</button></div>');
+    C.$('mRep').onclick = () => askReport('post', p.id, `${p.name}님의 글`);
     C.$('mRoom').onclick = () => { C.closeSheet(); closeFeed(); C.goRoom(p.owner); };
     C.$('mBlock').onclick = () => askBlock(p.owner, p.name, () => { fd.items = fd.items.filter((x) => x.owner !== p.owner); render(); });
   }
+}
+const REASONS = ['스팸', '욕설·괴롭힘', '음란물', '폭력·위험', '사칭', '기타'];
+export function askReport(kind, target, label) {
+  if (!C.store.supports.report) return C.toast('신고는 정식 사이트에서 할 수 있어요');
+  C.openSheet('신고하기', `${label}을(를) 신고하는 이유를 골라 주세요. 신고한 사람은 상대에게 알려지지 않아요.`, `<div class="juke">${REASONS.map((r) => `<button data-rr="${r}">${r}</button>`).join('')}</div>`);
+  for (const b of C.sheetExtra.querySelectorAll('[data-rr]')) b.onclick = async () => { try { await C.store.report(kind, target, b.dataset.rr); C.closeSheet(); C.toast('신고를 받았어요. 확인할게요'); } catch (e) { C.toast('신고하지 못했어요'); } };
 }
 export function askBlock(id, name, after) {
   C.openSheet(`${name}님을 차단할까요?`, '차단하면 서로의 피드·방명록·댓글이 안 보이고, 그 사람은 내 방에 쪽지와 댓글을 남길 수 없어요. 차단 목록에서 언제든 풀 수 있어요.', '<div class="actions"><button class="btn primary" id="bYes">차단하기</button></div>');
@@ -142,7 +150,7 @@ async function doUpload(e) {
     const path = await C.store.uploadMedia(pending.blob, pending.kind);
     if (where === 'story') { await C.store.addStory({ kind: pending.kind, path, caption }); C.toast('스토리를 올렸어요. 24시간 동안 보여요'); }
     else { await C.store.createPost({ kind: pending.kind, path, caption, group: fd.uploadTo && fd.uploadTo.group }); C.toast('올렸어요!'); }
-    pending = null; C.closeSheet(); if (fd.open) render(); else openFeed();
+    pending = null; C.closeSheet(); if (C.onPosted) C.onPosted(); if (fd.open) render(); else openFeed();
   } catch (err) { btn.disabled = false; btn.textContent = '올리기'; C.toast(/size|exceed|large/i.test(String(err && err.message)) ? `${MAX_MB}MB보다 큰 파일은 올릴 수 없어요` : '올리지 못했어요. 잠시 뒤 다시 해 보세요'); }
 }
 
@@ -171,8 +179,8 @@ export async function hasStory(owner) { try { if (!fd.storiesAt || Date.now() - 
 function showStory() {
   clearTimeout(stT); const s = stList[stI], sv = C.$('storyView'); if (!s) return closeStory();
   markSeen(s.id); const me = C.store.info().uid === s.owner;
-  sv.innerHTML = `<div class="svBars">${stList.map((_, i) => `<i class="${i < stI ? 'done' : i === stI ? 'now' : ''}"><b></b></i>`).join('')}</div><header class="svTop">${ava(s.name, s.shirt)}<b>${C.esc(s.name)}</b><small>${C.esc(C.ago(s.at))}</small>${me ? '<button class="fdIcon" id="svDel" aria-label="스토리 지우기">🗑</button>' : ''}<button class="fdIcon" id="svClose" aria-label="스토리 닫기">✕</button></header>${s.kind === 'video' ? `<video src="${C.esc(s.url)}" playsinline autoplay muted></video>` : `<img src="${C.esc(s.url)}" alt="${C.esc(s.caption || s.name + '님의 스토리')}">`}${s.caption ? `<p class="svCap">${C.esc(s.caption)}</p>` : ''}<button class="svNav prev" aria-label="이전"></button><button class="svNav next" aria-label="다음"></button>`;
-  C.$('svClose').onclick = closeStory; if (me) C.$('svDel').onclick = async () => { try { await C.store.deleteStory(s.id, s.path); fd.stories = fd.stories.filter((x) => x.id !== s.id); stList.splice(stI, 1); C.toast('스토리를 지웠어요'); if (!stList.length) closeStory(); else { stI = Math.min(stI, stList.length - 1); showStory(); } } catch (e) { C.toast('지우지 못했어요'); } };
+  sv.innerHTML = `<div class="svBars">${stList.map((_, i) => `<i class="${i < stI ? 'done' : i === stI ? 'now' : ''}"><b></b></i>`).join('')}</div><header class="svTop">${ava(s.name, s.shirt)}<b>${C.esc(s.name)}</b><small>${C.esc(C.ago(s.at))}</small>${me ? '<button class="fdIcon" id="svDel" aria-label="스토리 지우기">🗑</button>' : C.state.me ? '<button class="fdIcon" id="svRep" aria-label="스토리 신고">⚠</button>' : ''}<button class="fdIcon" id="svClose" aria-label="스토리 닫기">✕</button></header>${s.kind === 'video' ? `<video src="${C.esc(s.url)}" playsinline autoplay muted></video>` : `<img src="${C.esc(s.url)}" alt="${C.esc(s.caption || s.name + '님의 스토리')}">`}${s.caption ? `<p class="svCap">${C.esc(s.caption)}</p>` : ''}<button class="svNav prev" aria-label="이전"></button><button class="svNav next" aria-label="다음"></button>`;
+  C.$('svClose').onclick = closeStory; if (C.$('svRep')) C.$('svRep').onclick = () => { clearTimeout(stT); askReport('story', s.id, `${s.name}님의 스토리`); }; if (me) C.$('svDel').onclick = async () => { try { await C.store.deleteStory(s.id, s.path); fd.stories = fd.stories.filter((x) => x.id !== s.id); stList.splice(stI, 1); C.toast('스토리를 지웠어요'); if (!stList.length) closeStory(); else { stI = Math.min(stI, stList.length - 1); showStory(); } } catch (e) { C.toast('지우지 못했어요'); } };
   sv.querySelector('.prev').onclick = () => { stI = Math.max(0, stI - 1); showStory(); }; sv.querySelector('.next').onclick = () => { stI++; showStory(); };
   const bar = sv.querySelector('.svBars .now b'); const v = sv.querySelector('video');
   const run = (sec) => { bar.style.transition = `width ${sec}s linear`; requestAnimationFrame(() => { bar.style.width = '100%'; }); stT = setTimeout(() => { stI++; showStory(); }, sec * 1000); };

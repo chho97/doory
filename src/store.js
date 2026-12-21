@@ -143,3 +143,4 @@ export const mediaUrl = () => null;
 export const uploadMedia = nope, listFeed = none, createPost = nope, deletePost = nope, like = nope, listComments = none, addComment = nope, deleteComment = nope;
 export const listStories = none, addStory = nope, deleteStory = nope, listGroups = none, createGroup = nope, joinGroup = nope, leaveGroup = nope, groupMembers = none;
 export const myBlocks = none, block = nope, unblock = nope, coins = async () => 0, listShop = none, myPurchases = none, buy = nope;
+export const report = nope, myPostActivity = none, watchMyPosts = () => ({ refresh() {}, stop() {} });
