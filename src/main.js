@@ -390,7 +390,7 @@ async function loadNotes(r) {
 async function openNotes() {
   const r = room(); if (!r) return;
   const mine = view === 'me';
-  openSheet(mine ? '내 방 문 앞 쪽지' : `${r.name}의 방 문 앞 쪽지`, mine ? '친구들이 내 방 문에 붙이고 간 쪽지예요.' : '한 줄 포스트잇을 문에 붙이고 가요.', '<p class="muted">쪽지를 불러오는 중…</p>');
+  openSheet(mine ? '내 방명록' : `${r.name}님의 방명록`, mine ? '놀러 온 사람들이 문에 붙이고 간 쪽지예요.' : '문에 한 줄 쪽지를 붙이고 가요. 방명록에 남아요.', '<p class="muted">쪽지를 불러오는 중…</p>');
   let list;
   try { list = mine ? state.myNotes : (state.notes = await loadNotes(r)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">쪽지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
   const myId = store.info().uid;
@@ -458,19 +458,19 @@ function renderUI() {
   if (view === 'onboard') return renderOnboard(card);
   if (view === 'me') {
     const L = levelOf(state.counts.total);
-    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방 <span class="lv" title="다녀간 사람 ${L.next ? L.next + '명이면 다음 레벨' : '최고 레벨'}">Lv.${L.lv} ${esc(L.title)}</span>${streak >= 2 ? `<span class="streak">📷 ${streak}일 연속</span>` : ''}</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p>${nowPlaying(r)}<div class="stats">${store.supports.explore ? `<button class="statBtn" id="aFoot"><b>${state.counts.total}</b> 발자국</button>` : `<span><b>${state.counts.total}</b> 다녀감</span>`}<span><b>${state.counts.knock}</b> 똑똑</span><span><b>${state.myNotes.length}</b> 쪽지</span>${store.supports.pyeong ? `<button class="statBtn" id="aPy"><b>${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</b> 일촌평</button>` : ''}${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 일촌${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
-      <div class="actions"><button class="btn primary" id="aPhoto">${r.photoDay === store.today() ? '한 장 바꾸기' : '오늘의 한 장'}</button><button class="btn" id="aDeco">방 꾸미기</button>${store.supports.share ? '<button class="btn" id="aShare">내 방 링크</button>' : ''}</div>`;
-    if ($('npBtn')) $('npBtn').onclick = toggleMusic;
+    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방 <span class="lv" title="다녀간 사람 ${L.next ? L.next + '명이면 다음 레벨' : '최고 레벨'}">Lv.${L.lv} ${esc(L.title)}</span>${streak >= 2 ? `<span class="streak">📷 ${streak}일 연속</span>` : ''}</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p>${nowPlaying(r)}<div class="stats">${store.supports.explore ? `<button class="statBtn" id="aFoot"><b>${state.counts.total}</b> 발자국</button>` : `<span><b>${state.counts.total}</b> 다녀감</span>`}<span><b>${state.counts.knock}</b> 똑똑</span>${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 일촌${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
+      ${hubRow(r)}<div class="actions"><button class="btn primary" id="aPhoto">${r.photoDay === store.today() ? '한 장 바꾸기' : '오늘의 한 장'}</button><button class="btn" id="aDeco">방 꾸미기</button>${store.supports.share ? '<button class="btn" id="aShare">내 방 링크</button>' : ''}</div>`;
+    if ($('npBtn')) $('npBtn').onclick = toggleMusic; bindHub(card, r);
     $('aPhoto').onclick = pickPhoto; $('aDeco').onclick = () => go('decorate');
     if ($('aIl')) $('aIl').onclick = openIlchons;
     if ($('aPy')) $('aPy').onclick = () => openPyeongs(r);
     if ($('aFoot')) $('aFoot').onclick = openFootprints;
     if ($('aShare')) $('aShare').onclick = shareMyRoom;
   } else if (view === 'surf') {
-    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">일촌</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}</h1><p>${esc(r.bio || '')}</p>${nowPlaying(r)}${store.supports.pyeong && !r.sample ? `<button class="statBtn small" id="sPy">일촌평 ${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</button>` : ''}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
-      <div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
+    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">일촌</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}</h1><p>${esc(r.bio || '')}</p>${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
+      ${hubRow(r)}<div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
     $('sKnock').onclick = async () => { if (!state.me) return joinFirst(r.id); try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
-    if ($('npBtn')) $('npBtn').onclick = toggleMusic;
+    if ($('npBtn')) $('npBtn').onclick = toggleMusic; bindHub(card, r);
     $('sNote').onclick = openNotes; $('sNext').onclick = () => (state.me ? enterRoom(state.visitIndex + 1) : joinFirst(r.id));
     if ($('sIl')) $('sIl').onclick = () => ilchonAction(r);
     if ($('sPy')) $('sPy').onclick = () => openPyeongs(r);
@@ -723,6 +723,36 @@ function syncMusic() {
   buildHotspots(); if (view === 'me' || view === 'surf') renderUI();
 }
 const reduceSound = () => false;
+
+function hubRow(r) {
+  if (r.sample) return '';
+  const ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = view === 'me' ? state.myNotes.length : state.notes.length;
+  const it = [['home', '🏠', '홈', ''], store.supports.gallery && ['gal', '📷', '사진첩', ''], store.supports.diary && ['dia', '📔', '다이어리', ex.diaries.length], ['gb', '✍️', '방명록', notes], store.supports.pyeong && ['py', '💬', '일촌평', ex.pyeongs.length], ['jb', '🎵', '쥬크박스', '']].filter(Boolean);
+  return `<nav class="hubRow" aria-label="미니홈피 메뉴">${it.map(([k, ic, n, c]) => `<button data-hub="${k}"><span aria-hidden="true">${ic}</span>${n}${c !== '' ? `<b>${c}</b>` : ''}</button>`).join('')}</nav>`;
+}
+function bindHub(card, r) { for (const b of card.querySelectorAll('[data-hub]')) b.onclick = () => hubGo(b.dataset.hub, r); }
+function hubGo(k, r) { if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); }
+async function openHub(r) {
+  const mine = view === 'me', ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = (mine ? state.myNotes : state.notes) || [];
+  const L = levelOf(state.counts.total), song = (bgm.BGMS[r.bgm || 'lofi'] || bgm.BGMS.lofi).name;
+  const sec = (k, title, body) => `<section class="hubSec"><header><b>${title}</b><button class="linkBtn" data-hub="${k}">더 보기</button></header>${body}</section>`;
+  const html = `<div class="hubProfile"><span class="hubAva" style="background:${hex(r.shirt || 0xff8fab)}">${esc((r.name || '?').slice(0, 1))}</span><div><b>${esc(r.name)}의 미니홈피</b><small>Lv.${L.lv} ${esc(L.title)} · 오늘 ${state.counts.today || 0} · 전체 ${state.counts.total}</small>${r.mood ? `<small>오늘의 기분 ${esc(r.mood)}</small>` : ''}</div></div>${r.bio ? `<p class="hubBio">${esc(r.bio)}</p>` : ''}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
+  ${store.supports.gallery ? sec('gal', '📷 사진첩', '<div class="hubPics" id="hubPics"><p class="muted">불러오는 중…</p></div>') : ''}
+  ${store.supports.diary ? sec('dia', '📔 다이어리', ex.diaries.length ? `<p class="hubLine">${esc(fmtDay(ex.diaries[0].at))} · ${esc(ex.diaries[0].body.slice(0, 60))}${ex.diaries[0].body.length > 60 ? '…' : ''}</p>` : '<p class="muted">아직 다이어리가 없어요.</p>') : ''}
+  ${sec('gb', `✍️ 방명록 ${notes.length}`, notes.length ? notes.slice(0, 3).map((n) => `<p class="hubLine"><b>${esc(n.who)}</b> ${esc(n.text)}</p>`).join('') : '<p class="muted">아직 방명록이 없어요.</p>')}
+  ${store.supports.pyeong ? sec('py', `💬 일촌평 ${ex.pyeongs.length}`, ex.pyeongs.length ? ex.pyeongs.slice(0, 3).map((p) => `<p class="hubLine"><b>${esc(p.who)}</b> ${esc(p.body)}</p>`).join('') : '<p class="muted">아직 일촌평이 없어요.</p>') : ''}
+  ${sec('jb', '🎵 쥬크박스', `<p class="hubLine">방 BGM · ${esc(song)}</p>`)}`;
+  openSheet(mine ? '내 미니홈피' : `${r.name}님의 미니홈피`, '', html);
+  for (const b of sheetExtra.querySelectorAll('[data-hub]')) b.onclick = () => hubGo(b.dataset.hub, r);
+  if (store.supports.gallery) { try { const list = await store.listPhotos(r.id); const el = $('hubPics'); if (el) el.innerHTML = list.length ? list.slice(0, 4).map((p) => `<img src="${esc(p.url)}" alt="${esc(p.day)}의 한 장" loading="lazy">`).join('') : '<p class="muted">아직 사진이 없어요.</p>'; } catch (e) { const el = $('hubPics'); if (el) el.innerHTML = '<p class="muted">사진을 불러오지 못했어요.</p>'; } }
+}
+function openJukebox(r) {
+  const mine = view === 'me', cur = r.bgm || 'lofi', on = bgm.playing();
+  openSheet(mine ? '내 쥬크박스' : `${r.name}님의 쥬크박스`, mine ? '방에 놀러 온 사람에게 흘러나올 음악을 골라요. 모두 도어리가 직접 만든 음악이에요.' : '방 주인이 고른 음악이 먼저예요. 다른 곡은 나만 잠깐 들어요.', `<div class="juke">${Object.entries(bgm.BGMS).filter(([k]) => k !== 'off').map(([k, v]) => `<button data-jb="${k}" class="${on === k ? 'on' : ''}"><span>${on === k ? '▶' : '♪'}</span>${esc(v.name)}${k === cur ? '<small>방 BGM</small>' : ''}</button>`).join('')}</div><div class="actions"><button class="btn" id="jbStop">음악 끄기</button></div>`);
+  for (const b of sheetExtra.querySelectorAll('[data-jb]')) b.onclick = () => { const k = b.dataset.jb; musicOn = true; saveMusicPref(); bgm.play(k); if (mine && state.me.bgm !== k) { state.me.bgm = k; save(); } syncMusicIcon(); openJukebox(r); };
+  $('jbStop').onclick = () => { musicOn = false; saveMusicPref(); bgm.stop(); syncMusicIcon(); openJukebox(r); };
+}
+function syncMusicIcon() { const b = $('musicBtn'); if (b) { const on = bgm.playing() !== 'off'; b.textContent = on ? '🎵' : '🔇'; b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); } buildHotspots(); if (view === 'me' || view === 'surf') renderUI(); }
 function nowPlaying(r) { if (bgm.playing() === 'off') return ''; const s = (bgm.BGMS[r && r.bgm] || bgm.BGMS.lofi).name; return `<button class="nowPlay" id="npBtn" aria-label="음악 끄기"><i></i><i></i><i></i> ${esc(s)} 재생 중</button>`; }
 function toggleMusic() { musicOn = bgm.playing() === 'off'; saveMusicPref(); syncMusic(); if (musicOn) { const r = room(); toast(`♪ ${(bgm.BGMS[r && r.bgm] || bgm.BGMS.lofi).name}`); } }
 $('musicBtn').addEventListener('click', toggleMusic);
