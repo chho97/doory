@@ -1431,7 +1431,7 @@ for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('c
   if (!state.me) return joinFirst(view === 'surf' && visiting() ? visiting().id : null);
   if (g === 'photo') { if (view !== 'me') go('me'); pickPhoto(); }
   else if (g === 'notes') { if (view !== 'me') go('me'); openNotes(); }
-  else if (g === 'feed') openShorts();
+  else if (g === 'feed') { setPref('feedSeen', String(Date.now())); feedDot(0); openShorts(); }
   else go(g);
 });
 
@@ -1596,8 +1596,15 @@ async function boot() {
   afterLoad(mine);
 }
 async function bootLoad() { try { afterLoad(await loadMineRetry()); } catch (e) { toast('아직 연결이 안 돼요'); } }
+function feedDot(n) { const b = document.querySelector('[data-go=feed]'); if (!b) return; let d = b.querySelector('.navDot'); if (!n) { if (d) d.remove(); b.removeAttribute('aria-description'); return; } if (!d) { d = document.createElement('b'); d.className = 'navDot'; b.appendChild(d); } d.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-description', `열쇠친구 새 글 ${n}개`); }
+async function checkFriendPosts() {
+  if (!state.me || !store.supports.feed || document.visibilityState !== 'visible') return; const fr = new Set((state.ilchon.friends || []).map((f) => f.other || f.id)); if (!fr.size) return feedDot(0);
+  const seen = +(pref('feedSeen') || 0) || Date.now() - 864e5; let l = []; try { l = await store.listFeed({ limit: 30 }); } catch (e) { return; }
+  feedDot(l.filter((p) => fr.has(p.owner) && p.at > seen && !state.blocked.has(p.owner)).length);
+}
 function afterLoad(mine) {
   if (mine) setTimeout(() => { checkPickedMe().finally(checkNewBadges); }, 6000);
+  if (mine) { setTimeout(checkFriendPosts, 8000); setInterval(checkFriendPosts, 120000); }
   setInterval(() => { if (state.me && document.visibilityState === 'visible') checkNewBadges(); }, 60000);
   if (mine && Date.now() < Date.parse('2027-01-05T00:00:00+09:00') && pref('day100') !== '1') setTimeout(() => { setPref('day100', '1'); confetti(); toast('🎂 도어리 개발 100일! 꾸미기에서 100일 케이크를 방에 놓아 보세요'); }, 2500);
   if (window.__doory_moved && mine) setTimeout(() => toast(`${mine.name}의 방으로 옮겨 왔어요`), 1500);
