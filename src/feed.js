@@ -17,6 +17,10 @@ export function initFeed(ctx) {
   for (const b of el.querySelectorAll('[data-ft]')) b.onclick = () => { fd.owner = null; fd.group = null; fd.tag = null; fd.mode = b.dataset.ft; render(); };
   C.$('fdAdd').onclick = () => openUpload();
   const syncAuto = () => { const b = C.$('fdAuto'); if (!b) return; const on = autoPlay(); b.setAttribute('aria-pressed', on); b.textContent = on ? '▶' : '⏸'; b.title = on ? '영상 자동 재생 켜짐' : '영상 자동 재생 꺼짐 (눌러서 재생)'; };
+  { const L = C.$('fdList'); let y0 = null, pulled = 0; const ind = document.createElement('div'); ind.className = 'fdPull'; ind.setAttribute('aria-hidden', 'true'); ind.textContent = '↓ 당겨서 새로고침'; L.before(ind);
+    L.addEventListener('touchstart', (e) => { y0 = L.scrollTop <= 0 ? e.touches[0].clientY : null; pulled = 0; }, { passive: true });
+    L.addEventListener('touchmove', (e) => { if (y0 == null) return; pulled = Math.max(0, e.touches[0].clientY - y0); if (pulled > 10) { ind.classList.add('show'); ind.style.transform = `translate(-50%, ${Math.min(pulled, 90) - 40}px)`; ind.textContent = pulled > 80 ? '↻ 놓으면 새로고침' : '↓ 당겨서 새로고침'; } }, { passive: true });
+    L.addEventListener('touchend', () => { if (y0 != null && pulled > 80) { ind.textContent = '새로 불러오는 중…'; render().finally(() => setTimeout(() => ind.classList.remove('show'), 300)); } else ind.classList.remove('show'); y0 = null; pulled = 0; }); }
   if (C.$('fdAuto')) { syncAuto(); C.$('fdAuto').onclick = () => { try { localStorage.setItem('doory.autoplay', autoPlay() ? 'off' : 'on'); } catch (e) {} syncAuto(); C.toast(autoPlay() ? '영상이 저절로 재생돼요' : '영상 자동 재생을 껐어요. 영상을 누르면 재생돼요 (데이터 아끼기)'); if (!autoPlay()) for (const v of document.querySelectorAll('#fdList video')) v.pause(); }; }
   fi.addEventListener('change', onPick);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sv.hidden) closeStory(); });
