@@ -291,6 +291,7 @@ body.feedOpen #sheet{z-index:10}body.feedOpen #toast{z-index:11}
 #doorFx.go{visibility:visible;animation:dfx 0s .75s forwards}#doorFx.go i:first-child{animation:dl .7s .1s cubic-bezier(.6,0,.3,1) forwards}#doorFx.go i:last-child{animation:dr .7s .1s cubic-bezier(.6,0,.3,1) forwards}
 @keyframes dl{to{transform:translateX(-100%)}}@keyframes dr{to{transform:translateX(100%)}}@keyframes dfx{to{visibility:hidden}}
 .actions .btn.tourBtn{flex:0 0 46px;padding:0}
+.bubble.say{background:#fff;border-color:#3d7be0;max-width:220px;white-space:normal;text-align:center;animation:pop .25s}
 </style>
 </head>
 <body data-view="me">
@@ -309,7 +310,7 @@ body.feedOpen #sheet{z-index:10}body.feedOpen #toast{z-index:11}
 <div class="hint">드래그해서 방을 돌려 보세요 · 물건을 눌러 보세요</div>
 <div id="toast" role="status"></div>
 <div class="dock">
-  <div class="emoteBar" id="emoteBar"><span id="liveCount" class="liveCount" hidden></span><button data-emote="hi" aria-label="인사하기">👋</button><button data-emote="heart" aria-label="하트 보내기">💗</button><button data-emote="jump" aria-label="점프하기">⭐</button><button id="snapBtn" aria-label="방 사진 찍기">📷</button></div>
+  <div class="emoteBar" id="emoteBar"><span id="liveCount" class="liveCount" hidden></span><button id="sayBtn" aria-label="말풍선으로 말하기">💬</button><button data-emote="hi" aria-label="인사하기">👋</button><button data-emote="heart" aria-label="하트 보내기">💗</button><button data-emote="jump" aria-label="점프하기">⭐</button><button id="snapBtn" aria-label="방 사진 찍기">📷</button></div>
   <div id="card"></div>
   <nav class="tabs" aria-label="도어리 메뉴">
     <button data-go="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M10 20v-6h4v6"/></svg>내 방</button>

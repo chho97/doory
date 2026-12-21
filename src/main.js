@@ -663,6 +663,7 @@ function joinLiveFor(r) {
     sync: (ps) => { liveState = ps; applyLive(); },
     move: (p) => { const gm = ghosts.get(p.id); if (gm) { if (gm.mesh.userData.sit) standUp(gm.mesh); gm.tx = p.x; gm.tz = p.z; gm.pose = p.pose || null; } },
     emote: (p) => { const gm = ghosts.get(p.id); if (gm && EMO[p.e]) showEmote(gm.mesh, p.e); },
+    say: (p) => { const gm = ghosts.get(p.id); if (gm && !state.blocked.has(p.id) && typeof p.text === 'string') showSay(gm.mesh, p.text); },
   });
 }
 function clearGhosts() { for (const [k, gm] of ghosts) { if (!gm.isOwner) roomGroup.remove(gm.mesh); } ghosts.clear(); }
@@ -683,8 +684,22 @@ function showEmote(m, kind) {
   const el = document.createElement('div'); el.className = 'emoteFx'; el.textContent = EMO[kind]; labelLayer.appendChild(el);
   emotes.push({ m, el, t0: clock.getElapsedTime(), jump: kind === 'jump', wave: kind === 'hi' });
 }
+const BAD = /(씨발|시발|ㅅㅂ|개새|병신|ㅂㅅ|좆|존나|fuck|shit)/gi;
+function showSay(mesh, text) {
+  const t = String(text).slice(0, 40).replace(BAD, (m) => '♡'.repeat(m.length)); if (!t.trim()) return;
+  if (mesh.userData.say) { mesh.userData.say.el.remove(); hotspots = hotspots.filter((h) => h !== mesh.userData.say); }
+  const el = document.createElement('div'); el.className = 'bubble say'; el.textContent = t; labelLayer.appendChild(el);
+  const hs = { el, pos: new THREE.Vector3(0, mesh.userData.sit && mesh.userData.sit.sleep ? 2.2 : 3.5, 0), obj: mesh }; hotspots.push(hs); mesh.userData.say = hs;
+  setTimeout(() => { el.remove(); hotspots = hotspots.filter((h) => h !== hs); if (mesh.userData.say === hs) mesh.userData.say = null; }, 5000);
+}
+function openSay() {
+  if (!state.me) return; openSheet('말풍선으로 말하기', '같은 방에 있는 사람에게 5초 동안 보여요. 저장되지 않아요.', '<form id="sayF" class="noteForm"><div class="row"><input id="sayIn" maxlength="40" autocomplete="off" placeholder="안녕! 방 예쁘다"><button class="btn primary" type="submit">말하기</button></div></form>');
+  setTimeout(() => $('sayIn') && $('sayIn').focus(), 50);
+  $('sayF').addEventListener('submit', (e) => { e.preventDefault(); const v = $('sayIn').value.trim(); if (!v) return; const a = myActor(); if (a) showSay(a, v); if (live) live.say(v); sheet.classList.remove('open'); });
+}
 function doEmote(kind) { const a = myActor(); if (!a) return; showEmote(a, kind); if (live) live.emote(kind); }
 for (const b of document.querySelectorAll('[data-emote]')) b.addEventListener('click', () => doEmote(b.dataset.emote));
+if ($('sayBtn')) $('sayBtn').addEventListener('click', openSay);
 // ───── 방 레벨 · 한 장 연속 · 알림함 ─────
 const LEVELS = [[0, '새 방'], [5, '단골 생김'], [20, '동네 사랑방'], [50, '인기 미니룸'], [150, '전설의 방']];
 function levelOf(total) { let i = 0; LEVELS.forEach(([n], k) => { if (total >= n) i = k; }); return { lv: i + 1, title: LEVELS[i][1], next: LEVELS[i + 1] ? LEVELS[i + 1][0] : null }; }
@@ -1016,8 +1031,10 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 let lastT = 0, lastSky = -1, emotes = [];
 const ghosts = new Map();
-function limbs(m, moving, t) { const L = m.userData.legs, A = m.userData.arms; if (!L) return; if (m.userData.sit && !moving) { const sl = m.userData.sit.sleep; L[0].rotation.x = L[1].rotation.x = sl ? 0 : -1.45; if (A) A[0].rotation.x = A[1].rotation.x = sl ? 0 : -0.35; return; } const s = moving ? Math.sin(t * 13) * 0.55 : 0; L[0].rotation.x = s; L[1].rotation.x = -s; if (A) { A[0].rotation.x = -s * 0.8; A[1].rotation.x = s * 0.8; } }
+function limbs(m, moving, t) { const L = m.userData.legs, A = m.userData.arms; if (!L) return; if (!moving && !m.userData.sit && dancing) { const b = Math.sin(t * 8); m.userData.body.rotation.z = b * 0.12; m.userData.body.position.y = Math.abs(b) * 0.15; if (A) { A[0].rotation.z = -0.12 - 2.3 + b * 0.4; A[1].rotation.z = 0.12 + 2.3 + b * 0.4; } L[0].rotation.x = L[1].rotation.x = 0; return; } if (m.userData.body.rotation.z) { m.userData.body.rotation.z = 0; if (A) { A[0].rotation.z = -0.12; A[1].rotation.z = 0.12; } } if (m.userData.sit && !moving) { const sl = m.userData.sit.sleep; L[0].rotation.x = L[1].rotation.x = sl ? 0 : -1.45; if (A) A[0].rotation.x = A[1].rotation.x = sl ? 0 : -0.35; return; } const s = moving ? Math.sin(t * 13) * 0.55 : 0; L[0].rotation.x = s; L[1].rotation.x = -s; if (A) { A[0].rotation.x = -s * 0.8; A[1].rotation.x = s * 0.8; } }
+let dancing = false;
 function tick() {
+  dancing = bgm.playing() !== 'off' && itemMeshes.some((g) => g.userData.spin);
   if (document.hidden || document.body.classList.contains('feedOpen')) { requestAnimationFrame(tick); return; }
   const t = clock.getElapsedTime(); const dt = Math.min(0.05, t - lastT); lastT = t;
   if (walk && walk.m) { const m = walk.m, dx = walk.x - m.position.x, dz = walk.z - m.position.z, d = Math.hypot(dx, dz);

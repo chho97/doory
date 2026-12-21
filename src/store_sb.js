@@ -166,11 +166,13 @@ export function joinLive(roomId, me, h) {
     ch.on('presence', { event: 'sync' }, () => h.sync(ch.presenceState()))
       .on('broadcast', { event: 'move' }, ({ payload }) => h.move(payload))
       .on('broadcast', { event: 'emote' }, ({ payload }) => h.emote(payload))
+      .on('broadcast', { event: 'say' }, ({ payload }) => h.say && h.say(payload))
       .subscribe(async (st) => { if (st === 'SUBSCRIBED') { try { await ch.track({ id: uid, ...me }); } catch (e) {} } });
   } catch (e) { return null; }
   return {
     move: (x, z, pose) => { me.x = x; me.z = z; me.pose = pose || null; ch.send({ type: 'broadcast', event: 'move', payload: { id: uid, x, z, pose: pose || null } }); ch.track({ id: uid, ...me }).catch(() => {}); },
     emote: (e) => ch.send({ type: 'broadcast', event: 'emote', payload: { id: uid, e } }),
+    say: (text) => ch.send({ type: 'broadcast', event: 'say', payload: { id: uid, text: String(text).slice(0, 40) } }),
     leave: () => { try { sbc().removeChannel(ch); } catch (e) {} },
   };
 }
