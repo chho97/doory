@@ -163,3 +163,6 @@ export async function noteHearts(ids) { const out = { n: {}, mine: new Set() }; 
 export async function heartNote(id, on) { _nh.set(String(id), on); }
 export function watchNoteHearts() { return () => {}; }
 export async function myHeartActivity() { return []; }
+export async function care() { return false; }
+export async function myCares() { return []; }
+export function watchCares() { return () => {}; }
