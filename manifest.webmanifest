@@ -1,0 +1,16 @@
+{
+  "name": "도어리 - 문 열고, 내 방에 놀러 와",
+  "short_name": "도어리",
+  "description": "싸이월드 감성 3D 미니룸 SNS",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e8f2ff",
+  "theme_color": "#3d7be0",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

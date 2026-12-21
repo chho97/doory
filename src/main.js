@@ -17,6 +17,8 @@ const FLOORS = { wood: { name: '밝은 원목', a: '#eab983', b: '#e0ab70' }, wa
 const SHIRTS = [0xff8fab, 0x7ec8e3, 0xffd166, 0x7dd3a8, 0xc7a0ff, 0xff9a52];
 const HAIRS = [0x3b2a24, 0x6b4a2f, 0x2e2420, 0xc98b5a, 0x8a8f9c];
 const CATALOG = [
+  { type: 'xtree', name: '크리스마스 트리', tag: '겨울 한정' }, { type: 'snowman', name: '눈사람', tag: '겨울 한정' }, { type: 'gift', name: '선물 상자', tag: '겨울 한정' },
+  { type: 'guitar', name: '통기타' }, { type: 'fishbowl', name: '어항' }, { type: 'easel', name: '그림 이젤' },
   { type: 'sofa', name: '구름 소파' }, { type: 'plant', name: '몬스테라' }, { type: 'lamp', name: '스탠드' }, { type: 'tv', name: '레트로 TV' },
   { type: 'cat', name: '고양이' }, { type: 'beanbag', name: '빈백' }, { type: 'rug', name: '딸기 러그' }, { type: 'turntable', name: '턴테이블' },
   { type: 'shelf', name: '책장' }, { type: 'bed', name: '침대' }, { type: 'desk', name: '컴퓨터 책상' }, { type: 'chair', name: '의자' },
@@ -101,7 +103,21 @@ add(rbox(N + T + 0.06, 0.12, T + 0.06, 0xffffff, 0.04), -T / 2, H + 0.06, -N / 2
 const skirtL = add(rbox(0.08, 0.35, N, 0xa7d2f5, 0.03), -N / 2 + 0.04, 0.18, 0);
 const skirtR = add(rbox(N, 0.35, 0.08, 0xf3d9b8, 0.03), 0, 0.18, -N / 2 + 0.04);
 // window
-const skyTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6fc3ff'); gr.addColorStop(1, '#d8f0ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; [[70, 90, 34], [110, 80, 26], [180, 150, 22], [205, 145, 16]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); });
+// 창밖: 낮엔 하늘과 구름, 밤엔 별, 겨울(12~2월)엔 눈이 내림
+const SNOW_SEASON = [11, 0, 1].includes(new Date().getMonth());
+const skyCanvas = document.createElement('canvas'); skyCanvas.width = skyCanvas.height = 256; const skyG = skyCanvas.getContext('2d');
+const flakes = Array.from({ length: 70 }, () => ({ x: Math.random() * 256, y: Math.random() * 256, r: 1 + Math.random() * 2.5, v: 12 + Math.random() * 24, d: Math.random() * 6 }));
+const skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace;
+function drawSky(t, dark) {
+  const g = skyG, w = 256, h = 256, gr = g.createLinearGradient(0, 0, 0, h);
+  if (dark) { gr.addColorStop(0, '#1d2350'); gr.addColorStop(1, '#3a3f7a'); } else { gr.addColorStop(0, SNOW_SEASON ? '#9cc7ea' : '#6fc3ff'); gr.addColorStop(1, '#e4f3ff'); }
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  if (dark) { g.fillStyle = '#fff7c2'; g.beginPath(); g.arc(190, 60, 22, 0, 7); g.fill(); g.fillStyle = '#1d2350'; g.beginPath(); g.arc(200, 54, 20, 0, 7); g.fill(); g.fillStyle = '#fff'; for (let i = 0; i < 18; i++) { const tw = 0.5 + 0.5 * Math.sin(t * 2 + i); g.globalAlpha = tw; g.fillRect((i * 67) % 250, (i * 41) % 150, 2, 2); } g.globalAlpha = 1; }
+  else { g.fillStyle = '#fff'; [[70, 90, 34], [110, 80, 26], [180, 150, 22], [205, 145, 16]].forEach(([x, y, r]) => { g.beginPath(); g.arc((x + t * 4) % 300 - 20, y, r, 0, 7); g.fill(); }); }
+  if (SNOW_SEASON) { g.fillStyle = 'rgba(255,255,255,.92)'; for (const f of flakes) { const y = (f.y + t * f.v) % 270 - 10, x = f.x + Math.sin(t + f.d) * 6; g.beginPath(); g.arc(x, y, f.r, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.fillRect(0, h - 14, w, 14); }
+  skyTex.needsUpdate = true;
+}
+drawSky(0, false);
 const skyMat = new THREE.MeshBasicMaterial({ map: skyTex });
 const sky = new THREE.Mesh(new THREE.PlaneGeometry(wx1 - wx0, wy1 - wy0), skyMat); sky.rotation.y = Math.PI / 2; sky.position.set(-N / 2 - T, (wy0 + wy1) / 2, 0); scene.add(sky);
 const FW = 0xfffaf2;
@@ -162,10 +178,41 @@ function build(type, color) {
     case 'sofa': { const c = color ?? 0xffb3c6; A(rbox(3.2, 0.7, 1.5, c, 0.3), 0, 0.55, 0); A(rbox(3.2, 1.2, 0.45, c, 0.22), 0, 1.25, -0.6); A(rbox(0.5, 0.95, 1.5, c, 0.25), -1.55, 0.95, 0); A(rbox(0.5, 0.95, 1.5, c, 0.25), 1.55, 0.95, 0); A(rbox(0.8, 0.6, 0.25, 0xfff6e0, 0.12), -0.7, 1.15, -0.25); for (const x of [-1.3, 1.3]) A(cyl(0.08, 0.06, 0.25, 0xb57a4c), x, 0.12, 0.5); g.userData.r = 1.7; break; }
     case 'tv': { A(rbox(2.2, 1.0, 1.0, 0xc98b5a, 0.1), 0, 0.5, 0); A(rbox(1.8, 1.4, 1.1, 0x5a4d6b, 0.25), 0, 1.7, -0.05); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0), new THREE.MeshBasicMaterial({ map: tvTex })); s.position.set(0, 1.72, 0.51); g.add(s); for (const sx of [-1, 1]) { const a = A(cyl(0.025, 0.025, 0.9, 0x2b2340), 0.25 * sx, 2.75, -0.1); a.rotation.z = -0.4 * sx; } g.userData.r = 1.2; g.userData.spot = new THREE.Vector3(0, 3.2, 0); break; }
     case 'beanbag': { const b = A(sph(0.95, color ?? 0xffd166, { roughness: 0.9 }), 0, 0.62, 0); b.scale.set(1, 0.65, 1); const t = A(sph(0.6, color ?? 0xffd166, { roughness: 0.9 }), 0, 1.0, -0.35); t.scale.set(1.1, 0.8, 0.7); g.userData.r = 1.0; break; }
+    case 'xtree': { A(cyl(0.3, 0.36, 0.45, 0xc0392b), 0, 0.22, 0); A(cyl(0.09, 0.09, 0.5, 0x8b5a2b), 0, 0.6, 0);
+      [[1.15, 1.2, 0.95], [0.9, 1.0, 1.75], [0.62, 0.85, 2.45]].forEach(([r, h, y]) => A(new THREE.Mesh(new THREE.ConeGeometry(r, h, 18), mat(0x2e8b57, { roughness: 0.8 })), 0, y, 0));
+      const star = A(new THREE.Mesh(new THREE.OctahedronGeometry(0.2), mat(0xffd166, { emissive: 0xffc94d, emissiveIntensity: 0.8 })), 0, 3.0, 0); star.scale.set(1, 1.2, 0.45);
+      const bulbs = []; const cols = [0xff6b6b, 0xffd166, 0x7ec8e3, 0xffffff, 0xc7a0ff];
+      for (let i = 0; i < 22; i++) { const y = 0.95 + (i / 22) * 1.8, rr = 1.05 - (y - 0.95) * 0.48, a = i * 2.4; const b = A(sph(0.07, cols[i % 5], { emissive: cols[i % 5], emissiveIntensity: 0.9 }), Math.cos(a) * rr, y, Math.sin(a) * rr); b.castShadow = false; bulbs.push(b); }
+      g.userData.blink = bulbs; g.userData.r = 1.2; break; }
+    case 'snowman': { A(sph(0.62, 0xffffff, { roughness: 0.9 }), 0, 0.6, 0); A(sph(0.44, 0xffffff, { roughness: 0.9 }), 0, 1.45, 0);
+      const nose = A(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.35, 10), mat(0xff8c3a)), 0, 1.45, 0.5); nose.rotation.x = Math.PI / 2;
+      for (const sx of [-1, 1]) A(sph(0.05, 0x2b2340), 0.15 * sx, 1.58, 0.38);
+      A(cyl(0.3, 0.3, 0.06, 0x2b2340), 0, 1.86, 0); A(cyl(0.2, 0.2, 0.36, 0x2b2340), 0, 2.06, 0);
+      const sc = A(new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.07, 8, 24), mat(0xe0457a)), 0, 1.15, 0); sc.rotation.x = Math.PI / 2; g.userData.r = 0.7; break; }
+    case 'gift': { const c = color ?? 0xff6b6b; A(rbox(0.9, 0.7, 0.9, c, 0.06), 0, 0.35, 0); A(rbox(0.96, 0.16, 0.96, c, 0.05), 0, 0.76, 0);
+      A(rbox(0.16, 0.74, 0.92, 0xffd166, 0.02), 0, 0.37, 0); A(rbox(0.92, 0.74, 0.16, 0xffd166, 0.02), 0, 0.37, 0);
+      for (const sx of [-1, 1]) { const b = A(new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.05, 8, 16), mat(0xffd166)), 0.12 * sx, 0.95, 0); b.rotation.y = Math.PI / 2; b.rotation.x = 0.6 * sx; }
+      A(rbox(0.6, 0.45, 0.6, 0x7ec8e3, 0.05), 0.8, 0.23, 0.4); A(rbox(0.1, 0.47, 0.62, 0xffffff, 0.02), 0.8, 0.24, 0.4); g.userData.r = 0.8; break; }
+    case 'guitar': { const gb = new THREE.Group(); g.add(gb); gb.position.set(0, 0, 0); gb.rotation.x = -0.25;
+      const bd = add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.2, 28), mat(0xd39a68)), 0, 0.6, 0, gb); bd.rotation.x = Math.PI / 2; bd.scale.set(1, 1, 1.3);
+      const bd2 = add(new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.2, 28), mat(0xd39a68)), 0, 1.15, 0, gb); bd2.rotation.x = Math.PI / 2;
+      const hole = add(new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), mat(0x2b2340)), 0, 0.85, 0.11, gb); hole.castShadow = false;
+      add(rbox(0.12, 1.2, 0.08, 0x6b4a2f, 0.02), 0, 1.85, 0.03, gb); add(rbox(0.2, 0.3, 0.08, 0x3b2a24, 0.03), 0, 2.55, 0.03, gb);
+      g.userData.r = 0.6; break; }
+    case 'fishbowl': { A(cyl(0.45, 0.5, 0.9, 0x8b5a2b), 0, 0.45, 0); const glass = A(sph(0.55, 0xbfe6ff, { transparent: true, opacity: 0.35, roughness: 0.05 }), 0, 1.4, 0); glass.castShadow = false;
+      const water = A(sph(0.5, 0x7ec8e3, { transparent: true, opacity: 0.45 }), 0, 1.32, 0); water.scale.y = 0.8; water.castShadow = false;
+      const fish = new THREE.Group(); fish.position.set(0, 1.35, 0); g.add(fish); const fb = add(sph(0.11, 0xff8c3a), 0.25, 0, 0, fish); fb.scale.set(1.4, 1, 0.7);
+      const ft = add(new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.14, 8), mat(0xff8c3a)), 0.42, 0, 0, fish); ft.rotation.z = Math.PI / 2;
+      g.userData.swim = fish; g.userData.r = 0.6; break; }
+    case 'easel': { for (const sx of [-1, 1]) { const l = A(rbox(0.08, 2.4, 0.08, 0xb5784a, 0.02), 0.45 * sx, 1.15, 0); l.rotation.z = -0.12 * sx; }
+      const bl = A(rbox(0.08, 2.2, 0.08, 0xb5784a, 0.02), 0, 1.05, -0.45); bl.rotation.x = 0.3;
+      A(rbox(1.3, 1.0, 0.06, 0xffffff, 0.02), 0, 1.6, 0.06); const art = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85), mat(0xffffff, { map: easelTex })); art.position.set(0, 1.6, 0.1); g.add(art);
+      A(rbox(1.2, 0.06, 0.2, 0xb5784a, 0.02), 0, 1.08, 0.08); g.userData.r = 0.7; break; }
     case 'cat': { const c = color ?? 0xf4a259; const b = A(sph(0.42, c), 0, 0.38, 0); b.scale.set(1, 0.85, 1.3); A(sph(0.34, c), 0, 0.78, 0.42); for (const sx of [-1, 1]) { const e = A(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 12), mat(c)), 0.17 * sx, 1.08, 0.4); e.rotation.z = -0.2 * sx; A(sph(0.04, 0x2b2340), 0.12 * sx, 0.82, 0.73); } const tail = A(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 8, 20, Math.PI), mat(c)), 0, 0.5, -0.55); tail.rotation.y = Math.PI / 2; g.userData.r = 0.6; break; }
   }
   return g;
 }
+const easelTex = canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#fff6e0'; g.fillRect(0, 0, w, h); const c = ['#ff8fab', '#7ec8e3', '#ffd166', '#7dd3a8']; for (let i = 0; i < 9; i++) { g.fillStyle = c[i % 4]; g.globalAlpha = 0.8; g.beginPath(); g.arc(30 + (i * 53) % 210, 40 + (i * 37) % 120, 18 + (i % 3) * 10, 0, 7); g.fill(); } g.globalAlpha = 1; });
 const screenTex = canvasTex(256, 192, (g, w, h) => { g.fillStyle = '#7ec8e3'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '700 46px Fredoka, sans-serif'; g.textAlign = 'center'; g.fillText('doory', w / 2, 92); g.fillStyle = '#ff8fab'; g.beginPath(); g.arc(w / 2 - 12, 128, 12, 0, 7); g.arc(w / 2 + 12, 128, 12, 0, 7); g.fill(); g.beginPath(); g.moveTo(w / 2 - 24, 132); g.lineTo(w / 2 + 24, 132); g.lineTo(w / 2, 158); g.fill(); });
 const tvTex = canvasTex(256, 192, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffb38a'); gr.addColorStop(1, '#7a5cff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(w / 2, h * 0.62, 34, 0, 7); g.fill(); g.fillStyle = '#3b2a5a'; g.fillRect(0, h * 0.72, w, h); });
 
@@ -187,6 +234,7 @@ function minimi(shirt, hair) {
 
 // =============== room build ===============
 const roomGroup = new THREE.Group(); scene.add(roomGroup);
+let blinkers = [], swimmers = [];
 let itemMeshes = [], owner = null, visitor = null, lamps = [], spinners = [];
 function wallTex(c, kind) {
   return canvasTex(512, 512, (g, w, h) => {
@@ -210,15 +258,17 @@ function applySurfaces(r) {
 function rebuild() {
   const r = room();
   for (const c of [...roomGroup.children]) { roomGroup.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-  itemMeshes = []; lamps = []; spinners = [];
+  itemMeshes = []; lamps = []; spinners = []; blinkers = []; swimmers = [];
   r.items.forEach((d, i) => {
     const g = build(d.type, d.color); g.position.set(d.x, 0, d.z); g.rotation.y = d.r || 0; g.userData.index = i; roomGroup.add(g); itemMeshes.push(g);
-    if (g.userData.lamp) lamps.push(g.userData.lamp); if (g.userData.spin) spinners.push(g.userData.spin);
+    if (g.userData.lamp) lamps.push(g.userData.lamp); if (g.userData.spin) spinners.push(g.userData.spin); if (g.userData.blink) blinkers.push(...g.userData.blink); if (g.userData.swim) swimmers.push(g.userData.swim);
   });
   owner = minimi(r.shirt, r.hair); owner.position.set(0.3, 0, 1.0); owner.rotation.y = 0.35; roomGroup.add(owner); walk = null;
   visitor = null;
   if (view === 'surf' && state.me) { visitor = minimi(state.me.shirt, state.me.hair); visitor.position.set(2.3, 0, -2.6); visitor.rotation.y = 0.5; roomGroup.add(visitor); }
   applySurfaces(r); drawSign(r.name || '내 방'); setPhoto(store.photoUrl(r)); setNight(night);
+  for (const gm of ghosts.values()) if (!gm.isOwner && gm.mesh.parent) gm.mesh.parent.remove(gm.mesh);
+  ghosts.clear(); if (liveRoom && liveRoom === r.id) applyLive();
   buildHotspots(); renderUI();
 }
 
@@ -355,7 +405,7 @@ function renderUI() {
     const d = selected >= 0 ? state.me.items[selected] : null, cat = d && CATALOG.find((c) => c.type === d.type);
     const tabs = [['items', '가구'], ['wall', '벽지'], ['floor', '바닥'], ['me', '나']];
     let drawer = '';
-    if (decoTab === 'items') drawer = CATALOG.map((c) => `<button class="item" data-add="${c.type}"><span class="sw sw-${c.type}"></span>${c.name}</button>`).join('');
+    if (decoTab === 'items') drawer = CATALOG.map((c) => `<button class="item" data-add="${c.type}"><span class="sw sw-${c.type}"></span>${c.name}${c.tag ? `<small>${c.tag}</small>` : ''}</button>`).join('');
     else if (decoTab === 'wall') drawer = Object.entries(WALLS).map(([k, w]) => `<button class="item ${state.me.wall === k ? 'sel' : ''}" data-wall="${k}"><span class="sw" style="background:${w.l}"></span>${w.name}</button>`).join('');
     else if (decoTab === 'floor') drawer = Object.entries(FLOORS).map(([k, f]) => `<button class="item ${state.me.floor === k ? 'sel' : ''}" data-floor="${k}"><span class="sw" style="background:${f.a}"></span>${f.name}</button>`).join('');
     else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"><span class="lab">오늘의 기분</span><div class="chipPick">${['', ...MOODS].map((m) => `<button class="${(state.me.mood || '') === m ? 'on' : ''}" data-mood="${esc(m)}">${m ? esc(m) : '없음'}</button>`).join('')}</div><span class="lab">내 방 BGM</span><div class="chipPick">${Object.entries(bgm.BGMS).map(([k, v]) => `<button class="${(state.me.bgm || 'lofi') === k ? 'on' : ''}" data-bgm="${k}">${esc(v.name)}</button>`).join('')}</div></div>`;
@@ -416,13 +466,13 @@ function startMine() {
     if (view === 'me') { buildHotspots(); renderUI(); }
   });
   if (store.supports.ilchon) { refreshIlchons(); store.watchIlchons(() => { const before = state.ilchon.incoming.length; refreshIlchons().then(() => { if (state.ilchon.incoming.length > before) toast('새 일촌 신청이 왔어요'); }); }); }
-  rebuild(); refreshCounts(); loadExtras(state.me); syncMusic();
+  rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me);
   if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
 }
 async function loadOthers() {
   let real = [];
   try { real = await store.listRooms(); } catch (e) {}
-  real = real.filter((r) => Array.isArray(r.items) && r.name && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
+  real = real.filter((r) => Array.isArray(r.items) && r.name && !/^테스트/.test(r.name) && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
   real.sort((a, b) => (isFriend(b.id) ? 1 : 0) - (isFriend(a.id) ? 1 : 0));
   state.others = [...real, ...SAMPLES];
 }
@@ -433,6 +483,42 @@ async function enterRoomById(id) {
   if (i < 0) { toast('그 방을 찾지 못했어요'); if (state.me) startMine(); return; }
   enterRoom(i);
 }
+// ───── 실시간: 같은 방에 있는 사람 · 감정표현 ─────
+let live = null, liveRoom = null, liveState = {};
+const EMO = { hi: '👋', heart: '💗', jump: '⭐' };
+function myActor() { return view === 'surf' ? visitor : owner; }
+function joinLiveFor(r) {
+  const id = r && !r.sample ? r.id : null;
+  if (id === liveRoom && live) { applyLive(); return; }
+  if (live) { live.leave(); live = null; } liveRoom = id; liveState = {}; clearGhosts(); renderLiveCount();
+  if (!id || !state.me) return;
+  const a = myActor(); const me = { name: state.me.name, shirt: state.me.shirt, hair: state.me.hair, x: a ? a.position.x : 0, z: a ? a.position.z : 0 };
+  live = store.joinLive(id, me, {
+    sync: (ps) => { liveState = ps; applyLive(); },
+    move: (p) => { const gm = ghosts.get(p.id); if (gm) { gm.tx = p.x; gm.tz = p.z; } },
+    emote: (p) => { const gm = ghosts.get(p.id); if (gm && EMO[p.e]) showEmote(gm.mesh, p.e); },
+  });
+}
+function clearGhosts() { for (const [k, gm] of ghosts) { if (!gm.isOwner) roomGroup.remove(gm.mesh); } ghosts.clear(); }
+function applyLive() {
+  const myId = store.info().uid, r = room(); if (!r) return;
+  const keys = Object.keys(liveState).filter((k) => k !== myId);
+  for (const [k, gm] of ghosts) if (!keys.includes(k) || gm.mesh.parent !== roomGroup) { if (!gm.isOwner && gm.mesh.parent) roomGroup.remove(gm.mesh); ghosts.delete(k); }
+  for (const k of keys) {
+    if (ghosts.has(k)) continue; const meta = (liveState[k] || [])[0] || {};
+    if (k === r.id && owner) { ghosts.set(k, { mesh: owner, isOwner: true, tx: meta.x ?? owner.position.x, tz: meta.z ?? owner.position.z }); continue; }
+    const m = minimi(meta.shirt ?? 0xc7a0ff, meta.hair ?? 0x3b2a24); m.position.set(meta.x ?? 2.6, 0, meta.z ?? -3); roomGroup.add(m);
+    ghosts.set(k, { mesh: m, tx: m.position.x, tz: m.position.z, name: meta.name });
+  }
+  renderLiveCount();
+}
+function renderLiveCount() { const el = $('liveCount'); if (!el) return; const n = Object.keys(liveState).length; el.hidden = n < 2; el.textContent = `지금 ${n}명 같이 있어요`; }
+function showEmote(m, kind) {
+  const el = document.createElement('div'); el.className = 'emoteFx'; el.textContent = EMO[kind]; labelLayer.appendChild(el);
+  emotes.push({ m, el, t0: clock.getElapsedTime(), jump: kind === 'jump', wave: kind === 'hi' });
+}
+function doEmote(kind) { const a = myActor(); if (!a) return; showEmote(a, kind); if (live) live.emote(kind); }
+for (const b of document.querySelectorAll('[data-emote]')) b.addEventListener('click', () => doEmote(b.dataset.emote));
 // ───── 다이어리 · 일촌평 · 둘러보기 · BGM ─────
 async function loadExtras(r) {
   if (!r || r.sample || !store.supports.diary) { state.extras = { id: r ? r.id : null, diaries: [], pyeongs: [] }; return; }
@@ -541,7 +627,7 @@ async function enterRoom(i) {
   const r = visiting();
   store.visit(r.id).then(refreshCounts);
   loadNotes(r).then((n) => { if (visiting() === r) { state.notes = n; buildHotspots(); } }).catch(() => {});
-  loadExtras(r); syncMusic();
+  loadExtras(r); syncMusic(); joinLiveFor(r);
 }
 function go(v) {
   const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0';
@@ -550,7 +636,7 @@ function go(v) {
   const prev = view; selected = -1; sheet.classList.remove('open');
   if (v === 'surf') { if (prev !== 'surf') loadOthers().then(() => enterRoom(0)); return; }
   view = v;
-  if (prev === 'surf') { rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); } else { buildHotspots(); renderUI(); }
+  if (prev === 'surf') { rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); } else { buildHotspots(); renderUI(); }
 }
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
   const g = b.dataset.go;
@@ -595,7 +681,7 @@ function setNight(v) {
   hemi.intensity = v ? 0.35 : 1.25; hemi.color.set(v ? 0x8fa2ff : 0xeaf4ff);
   sun.intensity = v ? 0.25 : 2.1; sun.color.set(v ? 0x9fb3ff : 0xfff3e0);
   for (const l of lamps) { l.light.intensity = v ? 26 : 4; l.shade.material.emissiveIntensity = v ? 1.2 : 0.25; }
-  doorLight.intensity = v ? 30 : 18; skyMat.color.set(v ? 0x2a3270 : 0xffffff);
+  doorLight.intensity = v ? 30 : 18; skyMat.color.set(0xffffff); drawSky(clock ? clock.getElapsedTime() : 0, v);
   $('nightBtn').textContent = v ? '낮으로' : '밤으로';
 }
 $('nightBtn').addEventListener('click', () => setNight(!night));
@@ -621,9 +707,10 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
   if (ray.intersectObjects(itemMeshes, true).length) return;
   if (!ray.ray.intersectPlane(floorPlane, hit)) return;
-  const lim = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(hit.x, -lim, lim), z: THREE.MathUtils.clamp(hit.z, -lim, lim) };
+  const lim = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(hit.x, -lim, lim), z: THREE.MathUtils.clamp(hit.z, -lim, lim) }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2));
 });
-let lastT = 0;
+let lastT = 0, lastSky = -1, emotes = [];
+const ghosts = new Map();
 function tick() {
   const t = clock.getElapsedTime(); const dt = Math.min(0.05, t - lastT); lastT = t;
   if (walk && walk.m) { const m = walk.m, dx = walk.x - m.position.x, dz = walk.z - m.position.z, d = Math.hypot(dx, dz);
@@ -632,11 +719,18 @@ function tick() {
     if (owner && !(walk && walk.m === owner)) { owner.userData.body.position.y = Math.abs(Math.sin(t * 2)) * 0.06; owner.rotation.y = (owner.userData.heading ?? 0.35) + Math.sin(t * 0.7) * 0.15; }
     if (visitor && !(walk && walk.m === visitor)) visitor.userData.body.position.y = Math.abs(Math.sin(t * 2 + 1)) * 0.06;
     for (const s of spinners) s.rotation.y = t * 1.5;
+    blinkers.forEach((b, i) => { b.material.emissiveIntensity = 0.3 + 0.9 * (0.5 + 0.5 * Math.sin(t * 3 + i * 1.7)); });
+    swimmers.forEach((f, i) => { f.rotation.y = t * 0.9 + i; f.position.y = 1.35 + Math.sin(t * 2 + i) * 0.06; });
+    if (SNOW_SEASON && Math.floor(t * 20) !== lastSky) { lastSky = Math.floor(t * 20); drawSky(t, night); }
+    for (const gm of ghosts.values()) { const m = gm.mesh, dx = gm.tx - m.position.x, dz = gm.tz - m.position.z, d = Math.hypot(dx, dz); if (d > 0.05) { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } else m.userData.body.position.y = Math.abs(Math.sin(t * 2 + 2)) * 0.06; }
+    for (const em of emotes) { const k = (t - em.t0) / 1.6; if (em.jump && k < 0.4) em.m.userData.body.position.y = Math.sin(k / 0.4 * Math.PI) * 0.9; if (em.wave && k < 1) em.m.rotation.z = Math.sin(k * 25) * 0.15 * (1 - k); }
+    emotes = emotes.filter((em) => { if (t - em.t0 > 1.6) { em.m.rotation.z = 0; em.el && em.el.remove(); return false; } return true; });
   }
   if (selected >= 0 && view === 'decorate' && itemMeshes[selected]) { const g = itemMeshes[selected], rr = (g.userData.r || 1) * 0.9; selRing.visible = true; selRing.position.set(g.position.x, 0.06, g.position.z); selRing.scale.setScalar(rr); }
   else selRing.visible = false;
   controls.update(); renderer.render(scene, camera);
   const w = stage.clientWidth, h = stage.clientHeight;
+  for (const em of emotes) if (em.el) { v3.copy(em.m.position); v3.y += 3.4 + (clock.getElapsedTime() - em.t0) * 0.9; v3.project(camera); em.el.style.transform = `translate(-50%,-50%) translate(${(v3.x * 0.5 + 0.5) * w}px,${(-v3.y * 0.5 + 0.5) * h}px)`; em.el.style.opacity = String(Math.max(0, 1 - (clock.getElapsedTime() - em.t0) / 1.6)); }
   for (const hs of hotspots) { if (hs.obj) v3.copy(hs.obj.position).add(hs.pos); else v3.copy(hs.pos); v3.project(camera); const hw = (hs.el.offsetWidth || 0) / 2 + 6; const px = Math.max(hw, Math.min(w - hw, (v3.x * 0.5 + 0.5) * w)); hs.el.style.transform = `translate(-50%,-50%) translate(${px}px,${(-v3.y * 0.5 + 0.5) * h}px)`; }
   requestAnimationFrame(tick);
 }

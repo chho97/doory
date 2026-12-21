@@ -3,4 +3,4 @@ import * as art from './store.js';
 import * as sb from './store_sb.js';
 const useSb = typeof window !== 'undefined' && window.DOORY_CONFIG && window.DOORY_CONFIG.supabaseUrl;
 const be = useSb ? sb : art;
-export const { init, info, today, loadMyRoom, saveMyRoom, setErrorHandler, listRooms, getNotes, addNote, deleteNote, watchMyNotes, visit, knock, counts, uploadPhoto, photoUrl, getRoom, myIlchons, ilchonCount, requestIlchon, acceptIlchon, removeIlchon, watchIlchons, addPhotoHistory, listPhotos, shareUrl, supports, listDiaries, addDiary, deleteDiary, listPyeongs, savePyeong, deletePyeong, todayHot } = be;
+export const { init, info, today, loadMyRoom, saveMyRoom, setErrorHandler, listRooms, getNotes, addNote, deleteNote, watchMyNotes, visit, knock, counts, uploadPhoto, photoUrl, getRoom, myIlchons, ilchonCount, requestIlchon, acceptIlchon, removeIlchon, watchIlchons, addPhotoHistory, listPhotos, shareUrl, supports, listDiaries, addDiary, deleteDiary, listPyeongs, savePyeong, deletePyeong, todayHot, joinLive } = be;

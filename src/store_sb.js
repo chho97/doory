@@ -156,3 +156,21 @@ export async function todayHot() {
   const rows = must(await withTimeout(sbc().from('visits').select('room').eq('day', today()).limit(1000)));
   const c = {}; for (const r of rows) c[r.room] = (c[r.room] || 0) + 1; return c;
 }
+
+// ───────── Day 5: 지금 같은 방에 있는 사람(실시간) ─────────
+export function joinLive(roomId, me, h) {
+  if (!roomId || roomId.startsWith('sample:')) return null;
+  let ch;
+  try {
+    ch = sbc().channel('live:' + roomId, { config: { presence: { key: uid }, broadcast: { self: false } } });
+    ch.on('presence', { event: 'sync' }, () => h.sync(ch.presenceState()))
+      .on('broadcast', { event: 'move' }, ({ payload }) => h.move(payload))
+      .on('broadcast', { event: 'emote' }, ({ payload }) => h.emote(payload))
+      .subscribe(async (st) => { if (st === 'SUBSCRIBED') { try { await ch.track({ id: uid, ...me }); } catch (e) {} } });
+  } catch (e) { return null; }
+  return {
+    move: (x, z) => { me.x = x; me.z = z; ch.send({ type: 'broadcast', event: 'move', payload: { id: uid, x, z } }); ch.track({ id: uid, ...me }).catch(() => {}); },
+    emote: (e) => ch.send({ type: 'broadcast', event: 'emote', payload: { id: uid, e } }),
+    leave: () => { try { sbc().removeChannel(ch); } catch (e) {} },
+  };
+}

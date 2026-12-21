@@ -132,3 +132,5 @@ export async function listPyeongs() { return []; }
 export async function savePyeong() { throw { code: 'unsupported' }; }
 export async function deletePyeong() {}
 export async function todayHot() { return {}; }
+
+export function joinLive() { return null; }

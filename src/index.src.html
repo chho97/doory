@@ -3,7 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>도어리 3D 미니룸</title>
+<title>도어리 - 문 열고, 내 방에 놀러 와</title>
+<meta name="description" content="싸이월드 감성 3D 미니룸 SNS. 내 방을 꾸미고, 파도타기로 친구 방에 놀러 가고, 문 앞에 쪽지를 붙여요.">
+<meta name="theme-color" content="#3d7be0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="도어리">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="도어리">
+<meta property="og:title" content="도어리 - 문 열고, 내 방에 놀러 와">
+<meta property="og:description" content="싸이월드 감성 3D 미니룸. 내 방 꾸미고, 일촌 맺고, 문 앞에 쪽지 남기기.">
+<meta property="og:image" content="https://chho97.github.io/doory/og.png">
+<meta property="og:url" content="https://chho97.github.io/doory/">
+<meta name="twitter:card" content="summary_large_image">
+
 <meta name="claude:search" content="싸이월드 감성 SNS 도어리의 3D 미니룸. 이름과 미니미를 골라 내 방을 만들고, 드래그해서 아늑한 방을 돌려 보고, 가구를 끌어 옮기며 방을 꾸미고, 다른 사람 방에 파도타기로 놀러 가 문 앞에 쪽지를 붙일 수 있습니다. 오늘의 한 장 사진을 올리면 방 액자에 걸리고, 낮과 밤 조명을 바꿀 수 있습니다.">
 <style>
 /*FONTS*/
@@ -30,7 +45,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #3d7be0;outline-offse
 .btn{height:44px;padding:0 14px;border-radius:14px;border:2px solid #2b2340;background:#fff;color:#2b2340;font-family:Jua,sans-serif;font-size:16px;cursor:pointer;white-space:nowrap}
 .btn.primary{background:#3d7be0;border-color:#3d7be0;color:#fff}
 .btn.ghost{border-color:transparent;background:rgba(255,255,255,.7);font-size:14px}
-.hint{position:fixed;left:50%;bottom:262px;transform:translateX(-50%);background:rgba(43,35,64,.82);color:#fff;font-size:13px;border-radius:999px;padding:7px 14px;pointer-events:none;white-space:nowrap;transition:opacity .4s}
+.hint{position:fixed;left:50%;bottom:316px;transform:translateX(-50%);background:rgba(43,35,64,.82);color:#fff;font-size:13px;border-radius:999px;padding:7px 14px;pointer-events:none;white-space:nowrap;transition:opacity .4s}
 .dock{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(620px,calc(100% - 20px));display:flex;flex-direction:column;gap:8px}
 #card{background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-radius:24px;padding:14px 16px;box-shadow:0 10px 30px rgba(43,35,64,.16);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 #card .who{flex:1 1 240px}
@@ -122,6 +137,14 @@ textarea{width:100%;border-radius:14px;border:2px solid #ece8f7;padding:10px 12p
 .exSw{width:100%;height:56px;border-radius:10px;position:relative}.exSw i{position:absolute;left:50%;bottom:8px;width:22px;height:26px;margin-left:-11px;border-radius:9px 9px 6px 6px}
 .exCard b{font-size:14px}.exCard small{font-size:12px;color:#6b6485;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.exCard em{font-style:normal;font-size:11px;color:#c2255c}
 @media (max-width:520px){#musicBtn{height:38px;font-size:13px;padding:0 8px}}
+
+.emoteBar{display:flex;justify-content:flex-end;align-items:center;gap:6px}
+body:not([data-view=me]):not([data-view=surf]) .emoteBar{display:none}
+.emoteBar button{width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.9);font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(43,35,64,.12)}
+.liveCount{margin-right:auto;background:#2fbf8a;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+.emoteFx{position:absolute;left:0;top:0;font-size:34px;pointer-events:none}
+.item small{color:#c2255c}
+.sw-xtree{background:#2e8b57;border-radius:50% 50% 6px 6px}.sw-snowman{background:#fff;border-radius:50%}.sw-gift{background:#ff6b6b}.sw-guitar{background:#d39a68;border-radius:50%}.sw-fishbowl{background:#bfe6ff;border-radius:50%}.sw-easel{background:#fff6e0}
 </style>
 </head>
 <body data-view="me">
@@ -139,6 +162,7 @@ textarea{width:100%;border-radius:14px;border:2px solid #ece8f7;padding:10px 12p
 <div class="hint">드래그해서 방을 돌려 보세요 · 물건을 눌러 보세요</div>
 <div id="toast" role="status"></div>
 <div class="dock">
+  <div class="emoteBar" id="emoteBar"><span id="liveCount" class="liveCount" hidden></span><button data-emote="hi" aria-label="인사하기">👋</button><button data-emote="heart" aria-label="하트 보내기">💗</button><button data-emote="jump" aria-label="점프하기">⭐</button></div>
   <div id="card"></div>
   <nav class="tabs" aria-label="도어리 메뉴">
     <button data-go="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M10 20v-6h4v6"/></svg>내 방</button>
@@ -155,6 +179,7 @@ textarea{width:100%;border-radius:14px;border:2px solid #ece8f7;padding:10px 12p
   <button class="btn" id="sheetClose">닫기</button>
 </div>
 <script>/*CONFIG*/</script>
+<script>if ('serviceWorker' in navigator && /github\.io$|doory\.kr$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script>/*BUNDLE*/</script>
 </body>
 </html>
