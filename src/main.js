@@ -533,7 +533,12 @@ async function openNotes() {
   };
   const jn = document.getElementById('joinFromNote'); if (jn) jn.onclick = () => joinFirst(r.id);
   for (const b of sheetExtra.querySelectorAll('[data-stk]')) b.onclick = () => { const i = $('noteInput'); if (!i) return; if (i.value.length + 2 <= 40) i.value += b.dataset.stk; i.focus(); };
-  for (const b of sheetExtra.querySelectorAll('[data-nc]')) b.onclick = () => { noteColor = +b.dataset.nc; for (const x of sheetExtra.querySelectorAll('[data-nc]')) x.classList.toggle('on', x === b); };
+  const ni = $('noteInput'); let np = null;
+  if (ni && state.me) { np = document.createElement('div'); np.className = 'notePrev'; np.setAttribute('aria-hidden', 'true'); ni.closest('form').insertBefore(np, ni.closest('form').firstChild); }
+  const updPrev = () => { if (!np) return; np.style.background = safeColor(NOTE_COLORS[noteColor]); np.innerHTML = `<b>${esc(state.me.name)} → ${esc(r.name)}님 문에 붙을 모습</b>${esc(ni.value || '여기에 쪽지가 보여요')}`; };
+  if (ni) { ni.addEventListener('input', updPrev); updPrev(); }
+  for (const b of sheetExtra.querySelectorAll('[data-stk]')) b.addEventListener('click', updPrev);
+  for (const b of sheetExtra.querySelectorAll('[data-nc]')) b.onclick = () => { noteColor = +b.dataset.nc; updPrev(); for (const x of sheetExtra.querySelectorAll('[data-nc]')) x.classList.toggle('on', x === b); };
   for (const b of sheetExtra.querySelectorAll('[data-reply]')) b.onclick = () => { const n = list.find((x) => String(x.id) === b.dataset.reply); openSheet(`${n.who}님 쪽지에 답글`, `"${n.text}"`, `<form id="rpF" class="noteForm"><label for="rpIn">답글 (60자)</label><div class="row"><input id="rpIn" maxlength="60" value="${esc(n.reply || '')}" autocomplete="off" placeholder="와줘서 고마워!"><button class="btn primary" type="submit">남기기</button></div></form>`); $('rpF').addEventListener('submit', async (e) => { e.preventDefault(); try { await store.replyNote(n.id, $('rpIn').value.trim()); n.reply = $('rpIn').value.trim(); toast('답글을 남겼어요'); openNotes(); } catch (err) { toast('답글을 남기지 못했어요'); } }); };
   if ($('dwToggle')) { $('dwToggle').onclick = () => { const pad = $('dwPad'); pad.hidden = !pad.hidden; if (!pad.hidden) setupDoodle(); }; }
   const f = document.getElementById('noteForm');
@@ -577,7 +582,7 @@ function setCounter(c) { $('counterT').textContent = `TODAY ${c.today}`; $('coun
 async function refreshCounts() {
   const r = room(); if (!r) return;
   const id = r.id;
-  try { const c = await store.counts(id); if (r.base) { c.today += r.base.today; c.total += r.base.total; c.knock += r.base.knock; } if (room() && room().id === id) { state.counts = c; setCounter(c); renderUI(); } } catch (e) {}
+  try { const c = await store.counts(id); if (r.base) { c.today += r.base.today; c.total += r.base.total; c.knock += r.base.knock; } if (room() && room().id === id) { state.counts = c; setCounter(c); renderUI(); } if (state.me && id === state.me.id) checkLevelUp(c.total); } catch (e) {}
 }
 function swatches(list, cur, attr) { return list.map((c) => `<button class="dot ${c === cur ? 'sel' : ''}" data-${attr}="${c}" style="background:${hex(c)}" aria-label="색 고르기"></button>`).join(''); }
 function renderUI() {
@@ -891,6 +896,16 @@ if ($('faceBtn')) $('faceBtn').addEventListener('click', () => { const row = $('
 for (const b of document.querySelectorAll('[data-face]')) b.addEventListener('click', () => { doEmote(b.dataset.face); $('faceRow').hidden = true; });
 // ───── 방 레벨 · 한 장 연속 · 알림함 ─────
 const LEVELS = [[0, '새 방'], [5, '단골 생김'], [20, '동네 사랑방'], [50, '인기 미니룸'], [150, '전설의 방']];
+function checkLevelUp(total) {
+  const L = levelOf(total), k = 'doory.lv.' + state.me.id; let prev = 0; try { prev = +localStorage.getItem(k) || 0; localStorage.setItem(k, String(L.lv)); } catch (e) { return; }
+  if (prev && L.lv > prev) { confetti(); toast(`🎉 방 레벨 업! Lv.${L.lv} ${L.title}`); }
+}
+function confetti() {
+  if (reduce.matches) return; const box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+  const cols = ['#ff6b9a', '#ffd166', '#6bb8ff', '#9be3a8', '#c7a0ff', '#ff9f5a'];
+  for (let i = 0; i < 70; i++) { const p = document.createElement('i'); p.style.left = Math.random() * 100 + '%'; p.style.background = cols[i % cols.length]; p.style.animationDelay = (Math.random() * 0.6).toFixed(2) + 's'; p.style.animationDuration = (2 + Math.random() * 1.5).toFixed(2) + 's'; p.style.transform = `rotate(${Math.random() * 360}deg)`; box.appendChild(p); }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 4200);
+}
 function levelOf(total) { let i = 0; LEVELS.forEach(([n], k) => { if (total >= n) i = k; }); return { lv: i + 1, title: LEVELS[i][1], next: LEVELS[i + 1] ? LEVELS[i + 1][0] : null }; }
 let streak = 0;
 async function loadStreak() {
@@ -1339,4 +1354,4 @@ window.addEventListener('online', () => { if (offBar) offBar.hidden = true; toas
 if (!navigator.onLine && offBar) offBar.hidden = false;
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) { sheet.classList.remove('open'); if (lastFocus && lastFocus.focus) lastFocus.focus(); } });
 boot();
-window.__doory = { steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
