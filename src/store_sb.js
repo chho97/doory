@@ -299,3 +299,4 @@ export function watchMyReplies(cb) {
   const ch = sbc().channel('my-replies').on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notes', filter: `author=eq.${uid}` }, (p) => { if (p.new.reply && p.new.reply !== (p.old && p.old.reply)) cb({ room: p.new.room, reply: p.new.reply, body: p.new.body }); }).subscribe();
   return () => sbc().removeChannel(ch);
 }
+export async function removeMedia(path) { if (path && path.startsWith(uid + '/')) await sbc().storage.from('media').remove([path]); }
