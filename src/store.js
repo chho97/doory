@@ -34,7 +34,7 @@ export async function loadMyRoom() {
 }
 let chain = Promise.resolve(), pending = null, timer = null;
 export function saveMyRoom(room, immediate = false) {
-  const body = { name: room.name, bio: room.bio, tags: room.tags || [], wall: room.wall, floor: room.floor, shirt: room.shirt, hair: room.hair, items: room.items, photoId: room.photoId || null, photoDay: room.photoDay || null, updatedAt: Date.now(), createdAt: room.createdAt || Date.now() };
+  const body = { bgm: room.bgm || 'lofi', mood: room.mood || '', name: room.name, bio: room.bio, tags: room.tags || [], wall: room.wall, floor: room.floor, shirt: room.shirt, hair: room.hair, items: room.items, photoId: room.photoId || null, photoDay: room.photoDay || null, updatedAt: Date.now(), createdAt: room.createdAt || Date.now() };
   if (mode !== 'cloud') { local.me = { ...body, photoLocal: room.photoLocal || null }; saveLocal(); return Promise.resolve(); }
   if (!canWrite) return Promise.resolve();
   pending = body; clearTimeout(timer);
@@ -124,4 +124,11 @@ export function watchIlchons() { return () => {}; }
 export async function addPhotoHistory() {}
 export async function listPhotos(roomId) { return []; }
 export const shareUrl = () => location.href.split('?')[0];
-export const supports = { ilchon: false, share: false, gallery: false };
+export const supports = { ilchon: false, share: false, gallery: false, diary: false, pyeong: false, explore: false };
+export async function listDiaries() { return []; }
+export async function addDiary() { throw { code: 'unsupported' }; }
+export async function deleteDiary() {}
+export async function listPyeongs() { return []; }
+export async function savePyeong() { throw { code: 'unsupported' }; }
+export async function deletePyeong() {}
+export async function todayHot() { return {}; }

@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 
 import * as store from './store_index.js';
+import * as bgm from './bgm.js';
 
 // =============== data ===============
 const WALLS = {
@@ -36,7 +37,8 @@ const SAMPLES = [
 const NOTE_COLORS = ['#fff7a8', '#ffd1dc', '#c9f2dd', '#e3d9ff'];
 
 // =============== state ===============
-const state = { me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [], ilchon: { friends: [], incoming: [], outgoing: [] }, ilchonN: 0, returnTo: null };
+const MOODS = ['😊 맑음', '🥱 졸려', '🔥 열일', '🌧 꿀꿀', '💗 설렘', '🎧 음악 중', '🍜 배고파', '🌙 밤샘'];
+const state = { extras: { id: null, diaries: [], pyeongs: [] }, me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [], ilchon: { friends: [], incoming: [], outgoing: [] }, ilchonN: 0, returnTo: null };
 const urlRoom = (() => { try { return new URLSearchParams(location.search).get('room'); } catch (e) { return null; } })();
 let view = 'loading'; // loading | onboard | me | decorate | surf
 const visiting = () => state.others[state.visitIndex % Math.max(1, state.others.length)];
@@ -228,7 +230,7 @@ function buildHotspots() {
   labelLayer.innerHTML = ''; hotspots = [];
   if (view !== 'me' && view !== 'surf') return;
   const r = room(); if (!r) return;
-  const mk = (label, pos, fn) => { const b = document.createElement('button'); b.className = 'tag'; b.textContent = label; b.addEventListener('click', fn); labelLayer.appendChild(b); hotspots.push({ el: b, pos }); };
+  const mk = (label, pos, fn, cls, obj) => { const b = document.createElement(fn ? 'button' : 'div'); b.className = cls || 'tag'; b.textContent = label; if (fn) b.addEventListener('click', fn); labelLayer.appendChild(b); hotspots.push({ el: b, pos, obj }); };
   const n = view === 'me' ? state.myNotes.length : state.notes.length;
   mk(`문 · 쪽지 ${n}`, new THREE.Vector3((dx0 + dx1) / 2, dh + 1.25, -N / 2), openNotes);
   const has = !!store.photoUrl(r) && (r.photoDay === store.today() || !!r.photoLocal);
@@ -237,6 +239,12 @@ function buildHotspots() {
     else openSheet('오늘의 한 장', has ? `${r.name}님이 오늘 남긴 사진이 액자에 걸려 있어요.` : `${r.name}님은 아직 오늘의 한 장을 안 남겼어요.`);
   });
   if (store.supports.gallery && !r.sample) mk('창문 · 사진첩', new THREE.Vector3(-N / 2 + 0.2, 5.4, 0), () => openGallery(r));
+  const ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] };
+  const spotOf = (type) => { const i = r.items.findIndex((d) => d.type === type); if (i < 0 || !itemMeshes[i] || !itemMeshes[i].userData.spot) return null; const g = itemMeshes[i]; return g.userData.spot.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y).add(g.position); };
+  const shelf = spotOf('shelf'); if (shelf && store.supports.diary && !r.sample) mk(`책장 · 다이어리 ${ex.diaries.length}`, shelf, () => openDiary(r));
+  const tt = spotOf('turntable'); const song = (bgm.BGMS[r.bgm || 'lofi'] || bgm.BGMS.lofi).name;
+  if (tt) mk(bgm.playing() !== 'off' ? `턴테이블 · ♪ ${song}` : `턴테이블 · ${song} 틀기`, tt, () => toggleMusic());
+  if (r.mood) mk(r.mood, new THREE.Vector3(0, 3.1, 0), null, 'bubble', owner);
 }
 async function openGallery(r) {
   openSheet(`${r.name}의 사진첩`, '그동안 남긴 오늘의 한 장이에요.', '<p class="muted">불러오는 중…</p>');
@@ -329,17 +337,20 @@ function renderUI() {
   if (view === 'loading') { card.innerHTML = '<div class="who"><h1>문 여는 중…</h1><p>방을 불러오고 있어요.</p></div>'; return; }
   if (view === 'onboard') return renderOnboard(card);
   if (view === 'me') {
-    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p><div class="stats"><span><b>${state.counts.total}</b> 다녀감</span><span><b>${state.counts.knock}</b> 똑똑</span><span><b>${state.myNotes.length}</b> 쪽지</span>${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 일촌${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
+    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p><div class="stats"><span><b>${state.counts.total}</b> 다녀감</span><span><b>${state.counts.knock}</b> 똑똑</span><span><b>${state.myNotes.length}</b> 쪽지</span>${store.supports.pyeong ? `<button class="statBtn" id="aPy"><b>${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</b> 일촌평</button>` : ''}${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 일촌${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
       <div class="actions"><button class="btn primary" id="aPhoto">${r.photoDay === store.today() ? '한 장 바꾸기' : '오늘의 한 장'}</button><button class="btn" id="aDeco">방 꾸미기</button>${store.supports.share ? '<button class="btn" id="aShare">내 방 링크</button>' : ''}</div>`;
     $('aPhoto').onclick = pickPhoto; $('aDeco').onclick = () => go('decorate');
     if ($('aIl')) $('aIl').onclick = openIlchons;
+    if ($('aPy')) $('aPy').onclick = () => openPyeongs(r);
     if ($('aShare')) $('aShare').onclick = shareMyRoom;
   } else if (view === 'surf') {
-    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">일촌</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방</h1><p>${esc(r.bio || '')}</p>${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
+    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">일촌</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}</h1><p>${esc(r.bio || '')}</p>${store.supports.pyeong && !r.sample ? `<button class="statBtn small" id="sPy">일촌평 ${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</button>` : ''}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
       <div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
     $('sKnock').onclick = async () => { if (!state.me) return joinFirst(r.id); try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
     $('sNote').onclick = openNotes; $('sNext').onclick = () => (state.me ? enterRoom(state.visitIndex + 1) : joinFirst(r.id));
     if ($('sIl')) $('sIl').onclick = () => ilchonAction(r);
+    if ($('sPy')) $('sPy').onclick = () => openPyeongs(r);
+    if ($('sEx')) $('sEx').onclick = openExplore;
   } else if (view === 'decorate') {
     const d = selected >= 0 ? state.me.items[selected] : null, cat = d && CATALOG.find((c) => c.type === d.type);
     const tabs = [['items', '가구'], ['wall', '벽지'], ['floor', '바닥'], ['me', '나']];
@@ -347,7 +358,7 @@ function renderUI() {
     if (decoTab === 'items') drawer = CATALOG.map((c) => `<button class="item" data-add="${c.type}"><span class="sw sw-${c.type}"></span>${c.name}</button>`).join('');
     else if (decoTab === 'wall') drawer = Object.entries(WALLS).map(([k, w]) => `<button class="item ${state.me.wall === k ? 'sel' : ''}" data-wall="${k}"><span class="sw" style="background:${w.l}"></span>${w.name}</button>`).join('');
     else if (decoTab === 'floor') drawer = Object.entries(FLOORS).map(([k, f]) => `<button class="item ${state.me.floor === k ? 'sel' : ''}" data-floor="${k}"><span class="sw" style="background:${f.a}"></span>${f.name}</button>`).join('');
-    else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"></div>`;
+    else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"><span class="lab">오늘의 기분</span><div class="chipPick">${['', ...MOODS].map((m) => `<button class="${(state.me.mood || '') === m ? 'on' : ''}" data-mood="${esc(m)}">${m ? esc(m) : '없음'}</button>`).join('')}</div><span class="lab">내 방 BGM</span><div class="chipPick">${Object.entries(bgm.BGMS).map(([k, v]) => `<button class="${(state.me.bgm || 'lofi') === k ? 'on' : ''}" data-bgm="${k}">${esc(v.name)}</button>`).join('')}</div></div>`;
     card.innerHTML = `<div class="deco"><div class="decoHead"><b>${d ? esc(cat ? cat.name : d.type) + ' 선택됨' : '가구를 눌러 끌어서 옮겨 보세요'}</b><div class="row">${d ? '<button class="btn" id="dRot">돌리기</button><button class="btn" id="dDel">빼기</button>' : ''}<button class="btn primary" id="dDone">완료</button></div></div>
       <div class="seg">${tabs.map(([k, n]) => `<button data-t="${k}" class="${decoTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="drawer">${drawer}</div></div>`;
     $('dDone').onclick = () => { save(true); go('me'); toast('방을 저장했어요'); };
@@ -359,6 +370,8 @@ function renderUI() {
     for (const b of card.querySelectorAll('[data-shirt]')) b.onclick = () => { state.me.shirt = +b.dataset.shirt; save(); rebuild(); };
     for (const b of card.querySelectorAll('[data-hair]')) b.onclick = () => { state.me.hair = +b.dataset.hair; save(); rebuild(); };
     const bio = $('bioIn'); if (bio) bio.addEventListener('change', () => { state.me.bio = bio.value.trim().slice(0, 40); save(); });
+    for (const b of card.querySelectorAll('[data-mood]')) b.onclick = () => { state.me.mood = b.dataset.mood; save(); renderUI(); };
+    for (const b of card.querySelectorAll('[data-bgm]')) b.onclick = () => { state.me.bgm = b.dataset.bgm; save(); musicOn = b.dataset.bgm !== 'off'; saveMusicPref(); syncMusic(); renderUI(); };
   }
 }
 
@@ -403,7 +416,7 @@ function startMine() {
     if (view === 'me') { buildHotspots(); renderUI(); }
   });
   if (store.supports.ilchon) { refreshIlchons(); store.watchIlchons(() => { const before = state.ilchon.incoming.length; refreshIlchons().then(() => { if (state.ilchon.incoming.length > before) toast('새 일촌 신청이 왔어요'); }); }); }
-  rebuild(); refreshCounts();
+  rebuild(); refreshCounts(); loadExtras(state.me); syncMusic();
   if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
 }
 async function loadOthers() {
@@ -420,6 +433,55 @@ async function enterRoomById(id) {
   if (i < 0) { toast('그 방을 찾지 못했어요'); if (state.me) startMine(); return; }
   enterRoom(i);
 }
+// ───── 다이어리 · 일촌평 · 둘러보기 · BGM ─────
+async function loadExtras(r) {
+  if (!r || r.sample || !store.supports.diary) { state.extras = { id: r ? r.id : null, diaries: [], pyeongs: [] }; return; }
+  const id = r.id;
+  try { const [diaries, pyeongs] = await Promise.all([store.listDiaries(id), store.listPyeongs(id)]); if (room() && room().id === id) { state.extras = { id, diaries, pyeongs }; buildHotspots(); renderUI(); } } catch (e) {}
+}
+const fmtDay = (t) => new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', timeZone: 'Asia/Seoul' });
+function openDiary(r) {
+  const mine = view === 'me', list = state.extras.id === r.id ? state.extras.diaries : [];
+  const items = list.length ? list.map((d) => `<article class="diary"><header>${esc(fmtDay(d.at))}${d.mood ? ` · ${esc(d.mood)}` : ''}${mine ? `<button class="peel" data-del="${esc(d.id)}">지우기</button>` : ''}</header><p>${esc(d.body)}</p></article>`).join('') : `<p class="muted">${mine ? '아직 쓴 다이어리가 없어요. 오늘 하루를 한 줄로 남겨 보세요.' : '아직 다이어리가 없어요.'}</p>`;
+  const form = mine ? `<form id="dyForm" class="noteForm"><label for="dyIn">오늘의 다이어리 (300자)</label><textarea id="dyIn" maxlength="300" rows="3" placeholder="오늘 있었던 일, 지금 기분"></textarea><div class="row" style="margin-top:8px"><button class="btn primary" type="submit">남기기</button></div></form>` : '';
+  openSheet(mine ? '내 다이어리' : `${r.name}의 다이어리`, mine ? '책장에 꽂히는 나만의 일기장이에요. 방에 놀러 온 사람도 읽을 수 있어요.' : '책장에 꽂힌 일기장이에요.', `${form}<div class="diaries">${items}</div>`);
+  const f = $('dyForm'); if (f) f.addEventListener('submit', async (e) => { e.preventDefault(); const v = $('dyIn').value.trim(); if (!v) return; const btn = f.querySelector('button'); btn.disabled = true; try { await store.addDiary(v, state.me.mood); await loadExtras(state.me); openDiary(state.me); toast('다이어리를 남겼어요'); } catch (err) { btn.disabled = false; toast('다이어리를 남기지 못했어요'); } });
+  for (const b of sheetExtra.querySelectorAll('[data-del]')) b.onclick = async () => { b.disabled = true; try { await store.deleteDiary(b.dataset.del); await loadExtras(state.me); openDiary(state.me); } catch (err) { b.disabled = false; toast('지우지 못했어요'); } };
+}
+function openPyeongs(r) {
+  const mine = view === 'me', list = state.extras.id === r.id ? state.extras.pyeongs : [], meId = store.info().uid;
+  const myP = list.find((p) => p.author === meId), friend = !mine && state.me && isFriend(r.id);
+  const items = list.length ? list.map((p) => `<div class="pyeong"><b>${esc(p.who)}</b><span>${esc(p.body)}</span>${(mine || p.author === meId) ? `<button class="peel" data-pdel="${esc(p.author)}">지우기</button>` : ''}</div>`).join('') : '<p class="muted">아직 일촌평이 없어요.</p>';
+  const form = friend ? `<form id="pyForm" class="noteForm"><label for="pyIn">${esc(r.name)}님 일촌평 (30자)</label><div class="row"><input id="pyIn" maxlength="30" value="${esc(myP ? myP.body : '')}" placeholder="예: 우리 동네 최고 감성러" autocomplete="off"><button class="btn primary" type="submit">${myP ? '고치기' : '남기기'}</button></div></form>` : (!mine ? '<p class="muted">일촌만 일촌평을 남길 수 있어요.</p>' : '');
+  openSheet(mine ? '내 일촌평' : `${r.name}님의 일촌평`, '일촌들이 남긴 한 줄 소개예요.', `<div class="pyeongs">${items}</div>${form}`);
+  const f = $('pyForm'); if (f) f.addEventListener('submit', async (e) => { e.preventDefault(); const v = $('pyIn').value.trim(); if (!v) return; try { await store.savePyeong(r.id, state.me.name, v); await loadExtras(r); openPyeongs(r); toast('일촌평을 남겼어요'); } catch (err) { toast('일촌평을 남기지 못했어요'); } });
+  for (const b of sheetExtra.querySelectorAll('[data-pdel]')) b.onclick = async () => { try { await store.deletePyeong(r.id, b.dataset.pdel); await loadExtras(r); openPyeongs(r); } catch (err) { toast('지우지 못했어요'); } };
+}
+let exTab = 'friends';
+async function openExplore() {
+  openSheet('둘러보기', '놀러 갈 방을 골라 보세요.', '<p class="muted">방을 불러오는 중…</p>');
+  await loadOthers(); let hot = {}; try { hot = await store.todayHot(); } catch (e) {}
+  const real = state.others.filter((r) => !r.sample);
+  const lists = { friends: real.filter((r) => isFriend(r.id)), hot: [...real].filter((r) => hot[r.id]).sort((a, b) => (hot[b.id] || 0) - (hot[a.id] || 0)), fresh: [...real].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) };
+  const draw = () => {
+    const L = lists[exTab]; const tabs = [['friends', `일촌 ${lists.friends.length}`], ['hot', '오늘 인기'], ['fresh', '새로 온 방']];
+    sheetExtra.innerHTML = `<div class="seg">${tabs.map(([k, n]) => `<button data-ex="${k}" class="${exTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>` + (L.length ? `<div class="exGrid">${L.slice(0, 30).map((r) => `<button class="exCard" data-go="${esc(r.id)}"><span class="exSw" style="background:${(WALLS[r.wall] || WALLS.sky).l}"><i style="background:${hex(r.shirt || 0xff8fab)}"></i></span><b>${esc(r.name)}의 방</b><small>${esc(r.mood || r.bio || '')}</small>${hot[r.id] ? `<em>오늘 ${hot[r.id]}명</em>` : ''}</button>`).join('')}</div>` : `<p class="muted">${exTab === 'friends' ? '아직 일촌이 없어요.' : exTab === 'hot' ? '오늘은 아직 놀러 간 사람이 없어요.' : '아직 다른 방이 없어요.'}</p>`);
+    for (const b of sheetExtra.querySelectorAll('[data-ex]')) b.onclick = () => { exTab = b.dataset.ex; draw(); };
+    for (const b of sheetExtra.querySelectorAll('[data-go]')) b.onclick = () => { sheet.classList.remove('open'); enterRoomById(b.dataset.go); };
+  };
+  draw();
+}
+let musicOn = (() => { try { return localStorage.getItem('doory.music') === 'on'; } catch (e) { return false; } })();
+function saveMusicPref() { try { localStorage.setItem('doory.music', musicOn ? 'on' : 'off'); } catch (e) {} }
+function syncMusic() {
+  const r = room(); const want = musicOn && r && !reduceSound() ? (r.bgm || 'lofi') : 'off';
+  if (want === 'off') bgm.stop(); else if (bgm.playing() !== want) bgm.play(want);
+  const b = $('musicBtn'); if (b) { b.textContent = bgm.playing() !== 'off' ? '♪ 끄기' : '♪ 켜기'; b.setAttribute('aria-pressed', bgm.playing() !== 'off'); }
+  buildHotspots();
+}
+const reduceSound = () => false;
+function toggleMusic() { musicOn = bgm.playing() === 'off'; saveMusicPref(); syncMusic(); if (musicOn) { const r = room(); toast(`♪ ${(bgm.BGMS[r && r.bgm] || bgm.BGMS.lofi).name}`); } }
+$('musicBtn').addEventListener('click', toggleMusic);
 // ───── 일촌 ─────
 const isFriend = (id) => state.ilchon.friends.some((x) => x.other === id);
 async function refreshIlchons() {
@@ -479,6 +541,7 @@ async function enterRoom(i) {
   const r = visiting();
   store.visit(r.id).then(refreshCounts);
   loadNotes(r).then((n) => { if (visiting() === r) { state.notes = n; buildHotspots(); } }).catch(() => {});
+  loadExtras(r); syncMusic();
 }
 function go(v) {
   const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0';
@@ -487,7 +550,7 @@ function go(v) {
   const prev = view; selected = -1; sheet.classList.remove('open');
   if (v === 'surf') { if (prev !== 'surf') loadOthers().then(() => enterRoom(0)); return; }
   view = v;
-  if (prev === 'surf') { rebuild(); refreshCounts(); } else { buildHotspots(); renderUI(); }
+  if (prev === 'surf') { rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); } else { buildHotspots(); renderUI(); }
 }
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
   const g = b.dataset.go;
@@ -574,7 +637,7 @@ function tick() {
   else selRing.visible = false;
   controls.update(); renderer.render(scene, camera);
   const w = stage.clientWidth, h = stage.clientHeight;
-  for (const hs of hotspots) { v3.copy(hs.pos).project(camera); hs.el.style.transform = `translate(-50%,-50%) translate(${(v3.x * 0.5 + 0.5) * w}px,${(-v3.y * 0.5 + 0.5) * h}px)`; }
+  for (const hs of hotspots) { if (hs.obj) v3.copy(hs.obj.position).add(hs.pos); else v3.copy(hs.pos); v3.project(camera); const hw = (hs.el.offsetWidth || 0) / 2 + 6; const px = Math.max(hw, Math.min(w - hw, (v3.x * 0.5 + 0.5) * w)); hs.el.style.transform = `translate(-50%,-50%) translate(${px}px,${(-v3.y * 0.5 + 0.5) * h}px)`; }
   requestAnimationFrame(tick);
 }
 

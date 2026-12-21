@@ -23,7 +23,7 @@ export async function init() {
 }
 export const info = () => ({ mode: 'supabase', uid, canWrite: !!uid });
 
-const toRoom = (r) => r && ({ id: r.user_id, name: r.name, bio: r.bio, tags: r.tags || [], wall: r.wall, floor: r.floor, shirt: r.shirt, hair: r.hair, items: Array.isArray(r.items) ? r.items : [], photoPath: r.photo_path, photoDay: r.photo_day, createdAt: Date.parse(r.created_at), updatedAt: Date.parse(r.updated_at) });
+const toRoom = (r) => r && ({ id: r.user_id, name: r.name, bio: r.bio, tags: r.tags || [], wall: r.wall, floor: r.floor, shirt: r.shirt, hair: r.hair, items: Array.isArray(r.items) ? r.items : [], photoPath: r.photo_path, photoDay: r.photo_day, bgm: r.bgm || 'lofi', mood: r.mood || '', createdAt: Date.parse(r.created_at), updatedAt: Date.parse(r.updated_at) });
 
 export async function loadMyRoom() {
   const row = must(await withTimeout(sbc().from('rooms').select('*').eq('user_id', uid).maybeSingle()));
@@ -32,7 +32,7 @@ export async function loadMyRoom() {
 
 let chain = Promise.resolve(), pending = null, timer = null;
 export function saveMyRoom(room, immediate = false) {
-  pending = { user_id: uid, name: room.name, bio: room.bio || '', tags: room.tags || [], wall: room.wall, floor: room.floor, shirt: room.shirt, hair: room.hair, items: room.items, photo_path: room.photoPath || null, photo_day: room.photoDay || null };
+  pending = { user_id: uid, name: room.name, bio: room.bio || '', tags: room.tags || [], wall: room.wall, floor: room.floor, shirt: room.shirt, hair: room.hair, items: room.items, photo_path: room.photoPath || null, photo_day: room.photoDay || null, bgm: room.bgm || 'lofi', mood: (room.mood || '').slice(0, 20) };
   clearTimeout(timer);
   return new Promise((res) => {
     timer = setTimeout(() => {
@@ -137,4 +137,22 @@ export async function listPhotos(roomId) {
   return rows.map((r) => ({ url: photoUrl({ photoPath: r.path }), day: r.day }));
 }
 export const shareUrl = (id) => location.origin + location.pathname + '?room=' + encodeURIComponent(id);
-export const supports = { ilchon: true, share: true, gallery: true };
+export const supports = { ilchon: true, share: true, gallery: true, diary: true, pyeong: true, explore: true };
+// ───────── Day 4: 다이어리, 일촌평, 둘러보기 ─────────
+export async function listDiaries(roomId) {
+  if (roomId.startsWith('sample:')) return [];
+  return must(await withTimeout(sbc().from('diaries').select('*').eq('owner', roomId).order('created_at', { ascending: false }).limit(50))).map((d) => ({ id: d.id, body: d.body, mood: d.mood, at: Date.parse(d.created_at) }));
+}
+export async function addDiary(body, mood) { must(await sbc().from('diaries').insert({ owner: uid, body: String(body).slice(0, 300), mood: String(mood || '').slice(0, 20) })); }
+export async function deleteDiary(id) { must(await sbc().from('diaries').delete().eq('id', id)); }
+export async function listPyeongs(roomId) {
+  if (roomId.startsWith('sample:')) return [];
+  return must(await withTimeout(sbc().from('pyeongs').select('*').eq('room', roomId).order('created_at', { ascending: false }).limit(30))).map((p) => ({ author: p.author, who: p.author_name, body: p.body, at: Date.parse(p.created_at) }));
+}
+export async function savePyeong(roomId, who, body) { must(await sbc().from('pyeongs').upsert({ room: roomId, author: uid, author_name: String(who).slice(0, 12), body: String(body).slice(0, 30) })); }
+export async function deletePyeong(roomId, author) { must(await sbc().from('pyeongs').delete().eq('room', roomId).eq('author', author)); }
+// 오늘 많이 놀러 간 방: 오늘 방문 기록을 세어 줄 세움
+export async function todayHot() {
+  const rows = must(await withTimeout(sbc().from('visits').select('room').eq('day', today()).limit(1000)));
+  const c = {}; for (const r of rows) c[r.room] = (c[r.room] || 0) + 1; return c;
+}

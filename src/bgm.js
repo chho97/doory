@@ -1,0 +1,83 @@
+// 도어리 BGM — 저작권 걱정 없는 직접 만든 배경음악(브라우저에서 바로 합성)
+export const BGMS = {
+  off: { name: '끄기' },
+  lofi: { name: '느긋한 로파이', bpm: 78 },
+  citypop: { name: '시티팝 드라이브', bpm: 104 },
+  chip: { name: '8비트 오락실', bpm: 132 },
+  piano: { name: '새벽 피아노', bpm: 66 },
+  rain: { name: '창밖에 비', bpm: 60 },
+  dream: { name: '꿈속 오르골', bpm: 88 },
+};
+const PROG = { // 코드 진행(미디 번호)
+  lofi: [[60, 64, 67, 71], [57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65]],
+  citypop: [[65, 69, 72, 76], [64, 67, 71, 74], [62, 65, 69, 72], [67, 71, 74, 77]],
+  chip: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
+  piano: [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]],
+  rain: [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]],
+  dream: [[64, 67, 71, 76], [60, 64, 67, 72], [62, 65, 69, 74], [59, 62, 67, 71]],
+};
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+let ctx = null, master = null, timer = null, cur = 'off', step = 0, nextT = 0, noiseBuf = null, rainSrc = null;
+
+function ensure() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.35; master.connect(ctx.destination);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return true;
+}
+function tone(m, t, dur, type = 'sine', vol = 0.12, attack = 0.01) {
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = hz(m);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+function noise(t, dur, vol, freq = 6000, type = 'highpass') {
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.05);
+}
+function kick(t, vol = 0.5) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.3); }
+
+// 8분음표 한 칸씩 예약
+function schedule(style, s, t) {
+  const b = BGMS[style], beat = 60 / b.bpm, e = beat / 2, bar = Math.floor(s / 8) % 4, pos = s % 8, ch = PROG[style][bar];
+  if (style === 'lofi') {
+    if (pos === 0) ch.forEach((m, i) => tone(m, t + i * 0.02, beat * 3.6, 'triangle', 0.05, 0.05));
+    if (pos === 0 || pos === 5) kick(t, 0.35); if (pos === 2 || pos === 6) noise(t, 0.12, 0.08, 1800, 'bandpass');
+    noise(t, e, 0.012, 3000); if (pos === 3 || pos === 7) tone(ch[(s >> 1) % ch.length] + 12, t, e * 1.8, 'sine', 0.05);
+    if (pos === 0) tone(ch[0] - 24, t, beat * 1.8, 'sine', 0.14);
+  } else if (style === 'citypop') {
+    if (pos % 2 === 1) ch.forEach((m) => tone(m, t, e * 0.9, 'square', 0.018));
+    tone(ch[0] - 24 + (pos % 4 === 3 ? 7 : 0), t, e * 0.9, 'sawtooth', 0.05, 0.005);
+    if (pos % 4 === 0) kick(t, 0.4); if (pos % 4 === 2) noise(t, 0.15, 0.1, 2000, 'bandpass'); noise(t, 0.04, 0.03, 8000);
+    const mel = [76, 79, 81, 79, 77, 76, 74, 76]; if ((s >> 3) % 2 === 1) tone(mel[pos] + (bar === 3 ? 2 : 0), t, e * 0.9, 'triangle', 0.06);
+  } else if (style === 'chip') {
+    tone(ch[pos % ch.length] + 12, t, e * 0.8, 'square', 0.04, 0.002);
+    if (pos % 2 === 0) tone(ch[0] - 12, t, e * 0.9, 'triangle', 0.1, 0.002);
+    if (pos % 4 === 0) noise(t, 0.05, 0.08, 1000, 'lowpass'); if (pos % 4 === 2) noise(t, 0.08, 0.06, 5000);
+  } else if (style === 'piano') {
+    const arp = [0, 1, 2, 3, 2, 1, 2, 3]; tone(ch[arp[pos]] + (pos > 3 ? 12 : 0), t, beat * 2.5, 'triangle', 0.07, 0.005);
+    if (pos === 0) tone(ch[0] - 12, t, beat * 4, 'sine', 0.08, 0.01);
+  } else if (style === 'rain') {
+    if (pos === 0) ch.forEach((m) => tone(m, t, beat * 4.2, 'sine', 0.035, 0.6));
+    if (pos === 4 && (s >> 3) % 2 === 0) tone(ch[2] + 12, t, beat * 2, 'sine', 0.03, 0.05);
+  } else if (style === 'dream') {
+    if (pos === 0) ch.forEach((m) => tone(m - 12, t, beat * 4, 'sine', 0.03, 0.4));
+    const seq = [0, 2, 1, 3, 2, 0, 3, 1]; tone(ch[seq[pos]] + 12, t, beat * 1.5, 'sine', 0.05, 0.003); tone(ch[seq[pos]] + 24, t, beat * 0.6, 'sine', 0.015, 0.003);
+  }
+}
+function startRain() { if (rainSrc) return; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 1400; g.gain.value = 0.09; s.connect(f); f.connect(g); g.connect(master); s.start(); rainSrc = s; }
+function stopRain() { if (rainSrc) { try { rainSrc.stop(); } catch (e) {} rainSrc = null; } }
+
+export function play(style) {
+  stop();
+  if (!style || style === 'off' || !BGMS[style]) return false;
+  if (!ensure()) return false;
+  cur = style; step = 0; nextT = ctx.currentTime + 0.08;
+  if (style === 'rain') startRain();
+  timer = setInterval(() => { const e = 30 / BGMS[cur].bpm; while (nextT < ctx.currentTime + 0.3) { schedule(cur, step, nextT); step++; nextT += e; } }, 60);
+  return true;
+}
+export function stop() { if (timer) clearInterval(timer); timer = null; stopRain(); cur = 'off'; }
+export const playing = () => cur;

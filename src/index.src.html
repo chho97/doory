@@ -103,6 +103,25 @@ body[data-view=onboard] .tabs,body[data-view=loading] .tabs,body[data-view=onboa
 .match.friend{background:#e0457a}
 .friendBtn{border-color:#e0457a;color:#c2255c}
 .btn:disabled{opacity:.5}
+
+.bubble{position:absolute;left:0;top:0;pointer-events:none;background:#fff;border:2px solid #2b2340;border-radius:16px;padding:4px 10px;font-family:Jua,sans-serif;font-size:14px;white-space:nowrap;box-shadow:0 3px 0 rgba(43,35,64,.15)}
+.bubble::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#2b2340}
+.chipPick{display:flex;flex-wrap:wrap;gap:6px}
+.chipPick button{height:36px;padding:0 12px;border-radius:999px;border:2px solid #e1dcf0;background:#fff;font-size:13px;cursor:pointer;color:#2b2340}
+.chipPick button.on{background:#2b2340;border-color:#2b2340;color:#fff}
+.diary{background:#fffaf2;border-radius:12px;padding:12px 14px;margin-bottom:10px;position:relative}
+.diary header{font-size:12px;color:#7a6a55;margin-bottom:4px}
+.diary p{margin:0;font-size:15px;line-height:1.55;white-space:pre-wrap}
+textarea{width:100%;border-radius:14px;border:2px solid #ece8f7;padding:10px 12px;font-size:16px;font-family:inherit;resize:vertical}
+.pyeong{display:flex;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px dashed #e1dcf0;position:relative}
+.pyeong b{flex:0 0 auto;color:#3d7be0;font-size:14px}.pyeong span{font-size:15px}
+.statBtn.small{font-size:13px;color:#5d5675;margin-top:4px;display:inline-block}
+.exBtn{margin-left:auto;height:30px;border-radius:999px;border:2px solid #2b2340;background:#fff;font:400 13px Jua,sans-serif;padding:0 10px;cursor:pointer}
+.exGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.exCard{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:2px solid #ece8f7;background:#fff;border-radius:16px;padding:10px;text-align:left;cursor:pointer;font-family:inherit;color:#2b2340}
+.exSw{width:100%;height:56px;border-radius:10px;position:relative}.exSw i{position:absolute;left:50%;bottom:8px;width:22px;height:26px;margin-left:-11px;border-radius:9px 9px 6px 6px}
+.exCard b{font-size:14px}.exCard small{font-size:12px;color:#6b6485;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.exCard em{font-style:normal;font-size:11px;color:#c2255c}
+@media (max-width:520px){#musicBtn{height:38px;font-size:13px;padding:0 8px}}
 </style>
 </head>
 <body data-view="me">
@@ -112,6 +131,7 @@ body[data-view=onboard] .tabs,body[data-view=loading] .tabs,body[data-view=onboa
   <div class="logo">doory</div>
   <div class="tr">
     <div class="counter"><span id="counterT">TODAY 12</span><span id="counterA">TOTAL 1,284</span></div>
+    <button class="btn" id="musicBtn" aria-pressed="false">♪ 켜기</button>
     <button class="btn" id="nightBtn">밤으로</button>
   </div>
 </div>
