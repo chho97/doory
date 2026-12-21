@@ -7,6 +7,11 @@ export const BGMS = {
   piano: { name: '새벽 피아노', bpm: 66 },
   rain: { name: '창밖에 비', bpm: 60 },
   dream: { name: '꿈속 오르골', bpm: 88 },
+  jazz: { name: '심야 재즈바', bpm: 92, shop: 'bgm:jazz' },
+  summer: { name: '여름 바다', bpm: 112, shop: 'bgm:summer' },
+  waltz: { name: '회전목마 왈츠', bpm: 150, shop: 'bgm:waltz' },
+  arcade: { name: '오락실 보스전', bpm: 156, shop: 'bgm:arcade' },
+  lullaby: { name: '별빛 자장가', bpm: 58, shop: 'bgm:lullaby' },
 };
 const PROG = { // 코드 진행(미디 번호)
   lofi: [[60, 64, 67, 71], [57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65]],
@@ -15,6 +20,11 @@ const PROG = { // 코드 진행(미디 번호)
   piano: [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]],
   rain: [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]],
   dream: [[64, 67, 71, 76], [60, 64, 67, 72], [62, 65, 69, 74], [59, 62, 67, 71]],
+  jazz: [[62, 65, 69, 72], [67, 71, 74, 77], [60, 64, 67, 71], [57, 61, 64, 67]],
+  summer: [[65, 69, 72], [67, 71, 74], [64, 67, 71], [69, 72, 76]],
+  waltz: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]],
+  arcade: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]],
+  lullaby: [[60, 64, 67, 72], [65, 69, 72, 77], [60, 64, 67, 72], [67, 71, 74, 79]],
 };
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 let ctx = null, master = null, timer = null, cur = 'off', step = 0, nextT = 0, noiseBuf = null, rainSrc = null;
@@ -62,6 +72,26 @@ function schedule(style, s, t) {
   } else if (style === 'rain') {
     if (pos === 0) ch.forEach((m) => tone(m, t, beat * 4.2, 'sine', 0.035, 0.6));
     if (pos === 4 && (s >> 3) % 2 === 0) tone(ch[2] + 12, t, beat * 2, 'sine', 0.03, 0.05);
+  } else if (style === 'jazz') {
+    if (pos === 0 || pos === 5) ch.forEach((m) => tone(m, t, e * 1.6, 'triangle', 0.03, 0.01));
+    const walk = [0, 2, 4, 5]; if (pos % 2 === 0) tone(ch[0] - 24 + walk[(pos >> 1) % 4], t, e * 1.8, 'sine', 0.13, 0.005);
+    noise(t + (pos % 2 ? e * 0.33 : 0), 0.05, 0.03, 7000); if (pos === 2 || pos === 6) noise(t, 0.2, 0.025, 3000, 'bandpass');
+    const lick = [74, 77, 76, 74, 72, 71, 69, 72]; if ((s >> 3) % 2 === 1 && pos % 2 === 0) tone(lick[pos] - (bar === 1 ? 2 : 0), t, e * 1.6, 'sine', 0.05, 0.02);
+  } else if (style === 'summer') {
+    if (pos % 2 === 1) ch.forEach((m) => tone(m + 12, t, e * 0.5, 'square', 0.012, 0.002));
+    tone(ch[0] - 24 + (pos === 3 || pos === 7 ? 7 : 0), t, e * 0.8, 'triangle', 0.11, 0.003);
+    if (pos === 0 || pos === 3 || pos === 6) kick(t, 0.35); if (pos === 4) noise(t, 0.12, 0.08, 2500, 'bandpass'); noise(t, 0.03, 0.025, 9000);
+    const mel = [72, 74, 76, 79, 76, 74, 72, 69]; if ((s >> 3) % 2 === 0) tone(mel[pos] + (bar === 2 ? -1 : 0), t, e * 0.9, 'sine', 0.055);
+  } else if (style === 'waltz') {
+    const p3 = s % 6; if (p3 === 0) tone(ch[0] - 12, t, e * 1.8, 'triangle', 0.12); if (p3 === 2 || p3 === 4) ch.forEach((m) => tone(m, t, e * 1.2, 'sine', 0.035));
+    const mel = [79, 77, 76, 77, 79, 84]; tone(mel[p3] + (bar === 1 ? -2 : 0), t, e * 1.1, 'sine', 0.04, 0.003); tone(mel[p3] + 12, t, e * 0.5, 'sine', 0.01, 0.003);
+  } else if (style === 'arcade') {
+    tone(ch[(pos * 2) % ch.length] + 12, t, e * 0.6, 'square', 0.035, 0.002); tone(ch[0] - 12 + (pos % 2 ? 12 : 0), t, e * 0.8, 'sawtooth', 0.05, 0.002);
+    if (pos % 2 === 0) kick(t, 0.4); if (pos % 4 === 2) noise(t, 0.08, 0.1, 4000); if ((s >> 3) % 2 === 1) tone([69, 72, 76, 74, 72, 71, 72, 76][pos] + 12, t, e * 0.7, 'square', 0.02, 0.002);
+  } else if (style === 'lullaby') {
+    if (pos === 0) ch.forEach((m) => tone(m - 12, t, beat * 4, 'sine', 0.025, 0.5));
+    const mel = [72, 0, 76, 0, 79, 0, 76, 74]; if (mel[pos]) tone(mel[pos] + (bar === 1 ? 5 : bar === 3 ? 7 : 0), t, beat * 1.6, 'sine', 0.05, 0.01);
+    if (pos === 4) tone(ch[3] + 12, t, beat, 'sine', 0.012, 0.003);
   } else if (style === 'dream') {
     if (pos === 0) ch.forEach((m) => tone(m - 12, t, beat * 4, 'sine', 0.03, 0.4));
     const seq = [0, 2, 1, 3, 2, 0, 3, 1]; tone(ch[seq[pos]] + 12, t, beat * 1.5, 'sine', 0.05, 0.003); tone(ch[seq[pos]] + 24, t, beat * 0.6, 'sine', 0.015, 0.003);

@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 import * as store from './store_index.js';
 import * as bgm from './bgm.js';
+import { initFeed, openFeed as openShorts, openStory, hasStory, askBlock, openBlockList, openShop } from './feed.js';
 
 // =============== data ===============
 const WALLS = {
@@ -51,7 +52,7 @@ const NOTE_COLORS = ['#fff7a8', '#ffd1dc', '#c9f2dd', '#e3d9ff'];
 
 // =============== state ===============
 const MOODS = ['😊 맑음', '🥱 졸려', '🔥 열일', '🌧 꿀꿀', '💗 설렘', '🎧 음악 중', '🍜 배고파', '🌙 밤샘'];
-const state = { extras: { id: null, diaries: [], pyeongs: [] }, me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [], ilchon: { friends: [], incoming: [], outgoing: [] }, ilchonN: 0, returnTo: null };
+const state = { blocked: new Set(), owned: new Set(), extras: { id: null, diaries: [], pyeongs: [] }, me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [], ilchon: { friends: [], incoming: [], outgoing: [] }, ilchonN: 0, returnTo: null };
 const urlRoom = (() => { try { return new URLSearchParams(location.search).get('room'); } catch (e) { return null; } })();
 let view = 'loading'; // loading | onboard | me | decorate | surf
 const visiting = () => state.others[state.visitIndex % Math.max(1, state.others.length)];
@@ -188,7 +189,7 @@ function build(type, color) {
     case 'plant': { A(cyl(0.45, 0.35, 0.8, 0xe98a5b), 0, 0.4, 0); const leaf = (x, y, z, s, c) => { const l = A(sph(0.5, c, { roughness: 0.6 }), x, y, z); l.scale.set(0.6 * s, 1.2 * s, 0.6 * s); }; leaf(0, 1.6, 0, 1, 0x7cc576); leaf(-0.35, 1.3, 0.15, 0.85, 0x5fb35a); leaf(0.35, 1.35, -0.1, 0.85, 0x8fd685); leaf(0.05, 1.25, 0.4, 0.7, 0x5fb35a); g.userData.r = 0.5; break; }
     case 'lamp': { A(cyl(0.4, 0.45, 0.1, 0xffffff), 0, 0.05, 0); A(cyl(0.05, 0.05, 3.0, 0xffffff), 0, 1.55, 0); const sh = A(cyl(0.35, 0.6, 0.7, 0xfff1c9, 32, { emissive: 0xffe2a0, emissiveIntensity: 0.25 }), 0, 3.2, 0); const l = new THREE.PointLight(0xffd59a, 4, 7, 1.6); l.position.set(0, 2.9, 0); g.add(l); g.userData.lamp = { light: l, shade: sh }; g.userData.r = 0.5; break; }
     case 'sofa': { const c = color ?? 0xffb3c6; A(rbox(3.2, 0.7, 1.5, c, 0.3), 0, 0.55, 0); A(rbox(3.2, 1.2, 0.45, c, 0.22), 0, 1.25, -0.6); A(rbox(0.5, 0.95, 1.5, c, 0.25), -1.55, 0.95, 0); A(rbox(0.5, 0.95, 1.5, c, 0.25), 1.55, 0.95, 0); A(rbox(0.8, 0.6, 0.25, 0xfff6e0, 0.12), -0.7, 1.15, -0.25); for (const x of [-1.3, 1.3]) A(cyl(0.08, 0.06, 0.25, 0xb57a4c), x, 0.12, 0.5); g.userData.r = 1.7; break; }
-    case 'tv': { A(rbox(2.2, 1.0, 1.0, 0xc98b5a, 0.1), 0, 0.5, 0); A(rbox(1.8, 1.4, 1.1, 0x5a4d6b, 0.25), 0, 1.7, -0.05); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0), new THREE.MeshBasicMaterial({ map: tvTex })); s.position.set(0, 1.72, 0.51); g.add(s); for (const sx of [-1, 1]) { const a = A(cyl(0.025, 0.025, 0.9, 0x2b2340), 0.25 * sx, 2.75, -0.1); a.rotation.z = -0.4 * sx; } g.userData.r = 1.2; g.userData.spot = new THREE.Vector3(0, 3.2, 0); break; }
+    case 'tv': { A(rbox(2.2, 1.0, 1.0, 0xc98b5a, 0.1), 0, 0.5, 0); A(rbox(1.8, 1.4, 1.1, 0x5a4d6b, 0.25), 0, 1.7, -0.05); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0), new THREE.MeshBasicMaterial({ map: tvTex })); s.position.set(0, 1.72, 0.51); g.add(s); g.userData.screen = s; for (const sx of [-1, 1]) { const a = A(cyl(0.025, 0.025, 0.9, 0x2b2340), 0.25 * sx, 2.75, -0.1); a.rotation.z = -0.4 * sx; } g.userData.r = 1.2; g.userData.spot = new THREE.Vector3(0, 3.2, 0); break; }
     case 'beanbag': { const b = A(sph(0.95, color ?? 0xffd166, { roughness: 0.9 }), 0, 0.62, 0); b.scale.set(1, 0.65, 1); const t = A(sph(0.6, color ?? 0xffd166, { roughness: 0.9 }), 0, 1.0, -0.35); t.scale.set(1.1, 0.8, 0.7); g.userData.r = 1.0; break; }
     case 'xtree': { A(cyl(0.3, 0.36, 0.45, 0xc0392b), 0, 0.22, 0); A(cyl(0.09, 0.09, 0.5, 0x8b5a2b), 0, 0.6, 0);
       [[1.15, 1.2, 0.95], [0.9, 1.0, 1.75], [0.62, 0.85, 2.45]].forEach(([r, h, y]) => A(new THREE.Mesh(new THREE.ConeGeometry(r, h, 18), mat(0x2e8b57, { roughness: 0.8 })), 0, y, 0));
@@ -319,6 +320,18 @@ function applySurfaces(r) {
   doorPanel.material.color.set(W.door);
 }
 function wallSnap(g, x, z) { const lim = N / 2; if (x + lim < z + lim) { g.position.set(-lim + T / 2 + 0.02, 0, THREE.MathUtils.clamp(z, -lim + 1.2, lim - 1.2)); g.rotation.y = Math.PI / 2; } else { g.position.set(THREE.MathUtils.clamp(x, -lim + 1.2, lim - 1.2), 0, -lim + T / 2 + 0.02); g.rotation.y = 0; } }
+let tvVid = null, tvTexV = null, tvFor = null;
+function stopTv() { if (tvVid) { tvVid.pause(); tvVid.removeAttribute('src'); tvVid.load(); } if (tvTexV) tvTexV.dispose(); tvVid = null; tvTexV = null; }
+async function tvVideoFor(r) {
+  const tv = itemMeshes.find((g) => g.userData.screen); stopTv(); tvFor = r.id;
+  if (!tv || r.sample || !store.supports.feed || !r.id || r.id === 'draft') return;
+  let list = []; try { list = await store.listFeed({ owner: r.id, kind: 'video', limit: 1 }); } catch (e) { return; }
+  if (!list.length || tvFor !== r.id || !tv.parent) return;
+  const v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.muted = true; v.loop = true; v.playsInline = true; v.src = list[0].url;
+  try { await v.play(); } catch (e) { return; }
+  if (tvFor !== r.id || !tv.parent) { v.pause(); return; }
+  tvVid = v; tvTexV = new THREE.VideoTexture(v); tvTexV.colorSpace = THREE.SRGBColorSpace; tv.userData.screen.material = new THREE.MeshBasicMaterial({ map: tvTexV });
+}
 function rebuild() {
   const r = room();
   for (const c of [...roomGroup.children]) { roomGroup.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
@@ -331,6 +344,7 @@ function rebuild() {
   owner = minimi(r.shirt, r.hair, wearOf(r), r.mood); owner.position.set(0.3, 0, 1.0); owner.rotation.y = 0.35; roomGroup.add(owner); walk = null;
   visitor = null;
   if (view === 'surf' && state.me) { visitor = minimi(state.me.shirt, state.me.hair, wearOf(state.me), state.me.mood); visitor.position.set(2.3, 0, -2.6); visitor.rotation.y = 0.5; roomGroup.add(visitor); }
+  tvVideoFor(r);
   applySurfaces(r); drawSign(r.name || '내 방'); setPhoto(store.photoUrl(r)); setNight(night);
   for (const gm of ghosts.values()) if (!gm.isOwner && gm.mesh.parent) gm.mesh.parent.remove(gm.mesh);
   ghosts.clear(); if (liveRoom && liveRoom === r.id) applyLive();
@@ -361,6 +375,7 @@ function buildHotspots() {
   const tt = spotOf('turntable'); const song = (bgm.BGMS[r.bgm || 'lofi'] || bgm.BGMS.lofi).name;
   if (tt) mk(bgm.playing() !== 'off' ? `턴테이블 · ♪ ${song}` : `턴테이블 · ${song} 틀기`, tt, () => toggleMusic());
   if (r.mood) mk(r.mood, new THREE.Vector3(0, 3.1, 0), null, 'bubble', owner);
+  if (store.supports.feed && !r.sample && r.id) { const rid = r.id; hasStory(rid).then((has) => { if (!has || !room() || room().id !== rid || !owner) return; mk('📸 스토리', new THREE.Vector3(0, r.mood ? 3.75 : 3.1, 0), () => openStory(rid), 'tag story', owner); }); }
 }
 async function openGallery(r) {
   openSheet(`${r.name}의 사진첩`, '그동안 남긴 오늘의 한 장이에요.', '<p class="muted">불러오는 중…</p>');
@@ -392,7 +407,7 @@ async function openNotes() {
   const mine = view === 'me';
   openSheet(mine ? '내 방명록' : `${r.name}님의 방명록`, mine ? '놀러 온 사람들이 문에 붙이고 간 쪽지예요.' : '문에 한 줄 쪽지를 붙이고 가요. 방명록에 남아요.', '<p class="muted">쪽지를 불러오는 중…</p>');
   let list;
-  try { list = mine ? state.myNotes : (state.notes = await loadNotes(r)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">쪽지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
+  try { list = (mine ? state.myNotes : (state.notes = await loadNotes(r))).filter((n) => !state.blocked.has(n.by)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">쪽지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
   const myId = store.info().uid;
   const items = list.length ? list.map((n) => `<div class="note" style="background:${safeColor(n.c)}"><b>${esc(n.who)} <span>${esc(ago(n.at))}</span></b>${esc(n.text)}${n.id && (mine || n.by === myId) && !r.sample ? `<button class="peel" data-peel="${esc(n.id)}" aria-label="쪽지 떼기">떼기</button>` : ''}</div>`).join('') : `<p class="muted">${mine ? '아직 붙은 쪽지가 없어요. 친구에게 내 방을 알려 보세요.' : '아직 붙은 쪽지가 없어요. 첫 쪽지를 남겨 보세요.'}</p>`;
   const form = mine ? '' : !state.me ? '<div class="actions"><button class="btn primary" id="joinFromNote">내 방 만들고 쪽지 남기기</button></div>' : `<form id="noteForm" class="noteForm"><label for="noteInput">한 줄 쪽지 (40자)</label><div class="stickers" aria-label="스티커">${STICKERS.map((e) => `<button type="button" data-stk="${e}">${e}</button>`).join('')}</div><div class="ncPick" aria-label="쪽지 색">${NOTE_COLORS.map((c, i) => `<button type="button" data-nc="${i}" class="${i === noteColor ? 'on' : ''}" style="background:${c}" aria-label="쪽지 색 ${i + 1}"></button>`).join('')}</div><div class="row"><input id="noteInput" maxlength="40" placeholder="문에 붙일 말을 적어요" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`;
@@ -483,7 +498,7 @@ function renderUI() {
     else if (decoTab === 'wall') drawer = Object.entries(WALLS).map(([k, w]) => `<button class="item ${state.me.wall === k ? 'sel' : ''}" data-wall="${k}"><span class="sw" style="background:${w.l}"></span>${w.name}</button>`).join('');
     else if (decoTab === 'theme') drawer = Object.entries(PRESETS).map(([k, p]) => `<button class="item" data-preset="${k}"><span class="sw" style="background:${WALLS[p.wall].l}"></span>${p.name}<small>방 통째로</small></button>`).join('');
     else if (decoTab === 'floor') drawer = Object.entries(FLOORS).map(([k, f]) => `<button class="item ${state.me.floor === k ? 'sel' : ''}" data-floor="${k}"><span class="sw" style="background:${f.a}"></span>${f.name}</button>`).join('');
-    else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"><span class="lab">옷 모양</span><div class="chipPick">${Object.entries(TOPS).map(([k, v]) => `<button class="${wearOf(state.me).top === k ? 'on' : ''}" data-top="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">신발</span><div class="chipPick">${Object.entries(SHOES).map(([k, v]) => `<button class="${wearOf(state.me).shoes === k ? 'on' : ''}" data-shoes="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">관심사 (3개까지)</span><div class="chipPick">${TAG_PICKS.map((t) => `<button class="${(state.me.tags || []).includes(t) ? 'on' : ''}" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div><span class="lab">모자</span><div class="chipPick">${Object.entries(HATS).map(([k, v]) => `<button class="${wearOf(state.me).hat === k ? 'on' : ''}" data-hat="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">안경</span><div class="chipPick">${Object.entries(GLASSES).map(([k, v]) => `<button class="${wearOf(state.me).glasses === k ? 'on' : ''}" data-glasses="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">오늘의 기분</span><div class="chipPick">${['', ...MOODS].map((m) => `<button class="${(state.me.mood || '') === m ? 'on' : ''}" data-mood="${esc(m)}">${m ? esc(m) : '없음'}</button>`).join('')}</div><span class="lab">내 방 BGM</span><div class="chipPick">${Object.entries(bgm.BGMS).map(([k, v]) => `<button class="${(state.me.bgm || 'lofi') === k ? 'on' : ''}" data-bgm="${k}">${esc(v.name)}</button>`).join('')}</div></div>`;
+    else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"><span class="lab">옷 모양</span><div class="chipPick">${Object.entries(TOPS).map(([k, v]) => `<button class="${wearOf(state.me).top === k ? 'on' : ''}" data-top="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">신발</span><div class="chipPick">${Object.entries(SHOES).map(([k, v]) => `<button class="${wearOf(state.me).shoes === k ? 'on' : ''}" data-shoes="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">관심사 (3개까지)</span><div class="chipPick">${TAG_PICKS.map((t) => `<button class="${(state.me.tags || []).includes(t) ? 'on' : ''}" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div><span class="lab">모자</span><div class="chipPick">${Object.entries(HATS).map(([k, v]) => `<button class="${wearOf(state.me).hat === k ? 'on' : ''}" data-hat="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">안경</span><div class="chipPick">${Object.entries(GLASSES).map(([k, v]) => `<button class="${wearOf(state.me).glasses === k ? 'on' : ''}" data-glasses="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">오늘의 기분</span><div class="chipPick">${['', ...MOODS].map((m) => `<button class="${(state.me.mood || '') === m ? 'on' : ''}" data-mood="${esc(m)}">${m ? esc(m) : '없음'}</button>`).join('')}</div><span class="lab">내 방 BGM</span><div class="chipPick">${Object.entries(bgm.BGMS).filter(([k, v]) => !v.shop || state.owned.has(v.shop) || state.me.bgm === k).map(([k, v]) => `<button class="${(state.me.bgm || 'lofi') === k ? 'on' : ''}" data-bgm="${k}">${esc(v.name)}</button>`).join('')}</div></div>`;
     card.innerHTML = `<div class="deco"><div class="decoHead"><b>${d ? esc(cat ? cat.name : d.type) + ' 선택됨' : '가구를 눌러 끌어서 옮겨 보세요'}</b><div class="row">${d ? `${WALL_TYPES.includes(d.type) ? '' : '<button class="btn" id="dRot">돌리기</button>'}<button class="btn" id="dDel">빼기</button>` : ''}<button class="btn primary" id="dDone">완료</button></div></div>
       ${d && COLORABLE.includes(d.type) ? `<div class="colorRow"><span class="lab">색</span>${ITEM_COLORS.map((c) => `<button class="dot sm ${d.color === c ? 'sel' : ''}" data-icolor="${c}" style="background:${hex(c)}" aria-label="가구 색 고르기"></button>`).join('')}</div>` : ''}<div class="seg">${tabs.map(([k, n]) => `<button data-t="${k}" class="${decoTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="drawer">${drawer}</div></div>`;
     $('dDone').onclick = () => { save(true); go('me'); toast('방을 저장했어요'); };
@@ -553,6 +568,17 @@ function showGuide(i = 0) {
   openSheet(`${ic} ${t}`, b, `<div class="steps" style="margin-bottom:12px">${GUIDE.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><div class="actions"><button class="btn primary" id="gNext">${i < GUIDE.length - 1 ? '다음' : '시작하기'}</button></div>`);
   $('gNext').onclick = () => showGuide(i + 1);
 }
+let guests = [];
+async function doorGuests() {
+  if (view !== 'me' || !store.supports.explore || !state.me) return;
+  let list = []; try { list = await store.listVisitors(state.me.id); } catch (e) { return; }
+  const today = store.today(), seen = new Set(), pick = [];
+  for (const v of list) { if (v.day !== today || seen.has(v.id) || state.blocked.has(v.id)) continue; seen.add(v.id); pick.push(v); if (pick.length >= 3) break; }
+  if (!pick.length || view !== 'me') return;
+  pick.forEach((v, i) => { const m = minimi(v.shirt || 0xff8fab, 0x3a2a20, null, ''); m.scale.setScalar(0.85); m.position.set((dx0 + dx1) / 2 + (i - (pick.length - 1) / 2) * 1.1, 0, -N / 2 + 1.1); m.traverse((o) => { if (o.material && o.material.transparent === false) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.85; } }); roomGroup.add(m); guests.push(m); });
+  toast(pick.length === 1 ? `오늘 ${pick[0].name}님이 다녀갔어요` : `오늘 ${pick[0].name}님 외 ${pick.length - 1}명이 다녀갔어요`);
+  setTimeout(() => { for (const m of guests) if (m.parent) m.parent.remove(m); guests = []; }, 7000);
+}
 function startMine() {
   setTimeout(() => { let seen = '1'; try { seen = localStorage.getItem('doory.guide'); } catch (e) {} if (!seen && view === 'me') showGuide(0); }, 1200);
   view = 'me';
@@ -562,13 +588,15 @@ function startMine() {
     if (view === 'me') { buildHotspots(); renderUI(); }
   });
   if (store.supports.ilchon) { refreshIlchons(); store.watchIlchons(() => { const before = state.ilchon.incoming.length; refreshIlchons().then(() => { if (state.ilchon.incoming.length > before) { toast('새 일촌 신청이 왔어요'); buildFeed(); } }); }); }
-  rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); loadStreak(); setTimeout(buildFeed, 1500);
+  if (store.supports.block) store.myBlocks().then((b) => { state.blocked = new Set(b); }).catch(() => {});
+  if (store.supports.shop) store.myPurchases().then((b) => { state.owned = new Set(b); }).catch(() => {});
+  rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); loadStreak(); setTimeout(buildFeed, 1500); setTimeout(doorGuests, 2500);
   if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
 }
 async function loadOthers() {
   let real = [];
   try { real = await store.listRooms(); } catch (e) {}
-  real = real.filter((r) => Array.isArray(r.items) && r.name && !/^테스트/.test(r.name) && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
+  real = real.filter((r) => Array.isArray(r.items) && r.name && !/^테스트/.test(r.name) && !state.blocked.has(r.id) && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
   real.sort((a, b) => (isFriend(b.id) ? 1 : 0) - (isFriend(a.id) ? 1 : 0));
   state.others = [...real, ...SAMPLES];
 }
@@ -727,11 +755,11 @@ const reduceSound = () => false;
 function hubRow(r) {
   if (r.sample) return '';
   const ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = view === 'me' ? state.myNotes.length : state.notes.length;
-  const it = [['home', '🏠', '홈', ''], store.supports.gallery && ['gal', '📷', '사진첩', ''], store.supports.diary && ['dia', '📔', '다이어리', ex.diaries.length], ['gb', '✍️', '방명록', notes], store.supports.pyeong && ['py', '💬', '일촌평', ex.pyeongs.length], ['jb', '🎵', '쥬크박스', '']].filter(Boolean);
+  const it = [['home', '🏠', '홈', ''], store.supports.gallery && ['gal', '📷', '사진첩', ''], store.supports.diary && ['dia', '📔', '다이어리', ex.diaries.length], ['gb', '✍️', '방명록', notes], store.supports.pyeong && ['py', '💬', '일촌평', ex.pyeongs.length], ['jb', '🎵', '쥬크박스', ''], store.supports.feed && ['vid', '🎬', '영상·사진', ''], view === 'me' && store.supports.shop && ['shop', '🔑', '상점', ''], view === 'me' && store.supports.block && ['blk', '🚫', '차단 목록', ''], view !== 'me' && store.supports.block && state.me && ['more', '⋯', '더 보기', '']].filter(Boolean);
   return `<nav class="hubRow" aria-label="미니홈피 메뉴">${it.map(([k, ic, n, c]) => `<button data-hub="${k}"><span aria-hidden="true">${ic}</span>${n}${c !== '' ? `<b>${c}</b>` : ''}</button>`).join('')}</nav>`;
 }
 function bindHub(card, r) { for (const b of card.querySelectorAll('[data-hub]')) b.onclick = () => hubGo(b.dataset.hub, r); }
-function hubGo(k, r) { if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); }
+function hubGo(k, r) { if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); else if (k === 'vid') openShorts({ owner: r.id, name: r.name }); else if (k === 'shop') openShop(() => renderUI()); else if (k === 'blk') openBlockList(); else if (k === 'more') { openSheet(`${r.name}님`, '', '<div class="actions"><button class="btn" id="rmBlock">차단하기</button></div>'); $('rmBlock').onclick = () => askBlock(r.id, r.name, () => { loadOthers().then(() => enterRoom(state.visitIndex)); }); } }
 async function openHub(r) {
   const mine = view === 'me', ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = (mine ? state.myNotes : state.notes) || [];
   const L = levelOf(state.counts.total), song = (bgm.BGMS[r.bgm || 'lofi'] || bgm.BGMS.lofi).name;
@@ -741,14 +769,17 @@ async function openHub(r) {
   ${store.supports.diary ? sec('dia', '📔 다이어리', ex.diaries.length ? `<p class="hubLine">${esc(fmtDay(ex.diaries[0].at))} · ${esc(ex.diaries[0].body.slice(0, 60))}${ex.diaries[0].body.length > 60 ? '…' : ''}</p>` : '<p class="muted">아직 다이어리가 없어요.</p>') : ''}
   ${sec('gb', `✍️ 방명록 ${notes.length}`, notes.length ? notes.slice(0, 3).map((n) => `<p class="hubLine"><b>${esc(n.who)}</b> ${esc(n.text)}</p>`).join('') : '<p class="muted">아직 방명록이 없어요.</p>')}
   ${store.supports.pyeong ? sec('py', `💬 일촌평 ${ex.pyeongs.length}`, ex.pyeongs.length ? ex.pyeongs.slice(0, 3).map((p) => `<p class="hubLine"><b>${esc(p.who)}</b> ${esc(p.body)}</p>`).join('') : '<p class="muted">아직 일촌평이 없어요.</p>') : ''}
+  ${store.supports.feed ? sec('vid', '🎬 올린 영상·사진', '<div class="hubPics" id="hubVids"><p class="muted">불러오는 중…</p></div>') : ''}
   ${sec('jb', '🎵 쥬크박스', `<p class="hubLine">방 BGM · ${esc(song)}</p>`)}`;
   openSheet(mine ? '내 미니홈피' : `${r.name}님의 미니홈피`, '', html);
   for (const b of sheetExtra.querySelectorAll('[data-hub]')) b.onclick = () => hubGo(b.dataset.hub, r);
+  if (store.supports.feed) store.listFeed({ owner: r.id, limit: 8 }).then((list) => { const el = $('hubVids'); if (el) { el.innerHTML = list.length ? list.slice(0, 8).map((p) => `<button class="hubVid" data-vp="${esc(p.id)}" aria-label="${esc(p.caption || '영상·사진 보기')}">${p.kind === 'video' ? `<video src="${esc(p.url)}#t=0.5" muted playsinline preload="metadata"></video><i>▶</i>` : `<img src="${esc(p.url)}" alt="" loading="lazy">`}</button>`).join('') : '<p class="muted">아직 올린 영상·사진이 없어요.</p>'; for (const b of el.querySelectorAll('[data-vp]')) b.onclick = () => { sheet.classList.remove('open'); openShorts({ owner: r.id, name: r.name, startId: b.dataset.vp }); }; } }).catch(() => { const el = $('hubVids'); if (el) el.innerHTML = '<p class="muted">불러오지 못했어요.</p>'; });
   if (store.supports.gallery) { try { const list = await store.listPhotos(r.id); const el = $('hubPics'); if (el) el.innerHTML = list.length ? list.slice(0, 4).map((p) => `<img src="${esc(p.url)}" alt="${esc(p.day)}의 한 장" loading="lazy">`).join('') : '<p class="muted">아직 사진이 없어요.</p>'; } catch (e) { const el = $('hubPics'); if (el) el.innerHTML = '<p class="muted">사진을 불러오지 못했어요.</p>'; } }
 }
 function openJukebox(r) {
   const mine = view === 'me', cur = r.bgm || 'lofi', on = bgm.playing();
-  openSheet(mine ? '내 쥬크박스' : `${r.name}님의 쥬크박스`, mine ? '방에 놀러 온 사람에게 흘러나올 음악을 골라요. 모두 도어리가 직접 만든 음악이에요.' : '방 주인이 고른 음악이 먼저예요. 다른 곡은 나만 잠깐 들어요.', `<div class="juke">${Object.entries(bgm.BGMS).filter(([k]) => k !== 'off').map(([k, v]) => `<button data-jb="${k}" class="${on === k ? 'on' : ''}"><span>${on === k ? '▶' : '♪'}</span>${esc(v.name)}${k === cur ? '<small>방 BGM</small>' : ''}</button>`).join('')}</div><div class="actions"><button class="btn" id="jbStop">음악 끄기</button></div>`);
+  openSheet(mine ? '내 쥬크박스' : `${r.name}님의 쥬크박스`, mine ? '방에 놀러 온 사람에게 흘러나올 음악을 골라요. 모두 도어리가 직접 만든 음악이에요.' : '방 주인이 고른 음악이 먼저예요. 다른 곡은 나만 잠깐 들어요.', `<div class="juke">${Object.entries(bgm.BGMS).filter(([k, v]) => k !== 'off' && (!v.shop || state.owned.has(v.shop) || k === cur)).map(([k, v]) => `<button data-jb="${k}" class="${on === k ? 'on' : ''}"><span>${on === k ? '▶' : '♪'}</span>${esc(v.name)}${k === cur ? '<small>방 BGM</small>' : ''}</button>`).join('')}</div><div class="actions"><button class="btn" id="jbStop">음악 끄기</button>${mine && store.supports.shop ? '<button class="btn primary" id="jbShop">🔑 BGM 더 사기</button>' : ''}</div>`);
+  if ($('jbShop')) $('jbShop').onclick = () => openShop(() => {});
   for (const b of sheetExtra.querySelectorAll('[data-jb]')) b.onclick = () => { const k = b.dataset.jb; musicOn = true; saveMusicPref(); bgm.play(k); if (mine && state.me.bgm !== k) { state.me.bgm = k; save(); } syncMusicIcon(); openJukebox(r); };
   $('jbStop').onclick = () => { musicOn = false; saveMusicPref(); bgm.stop(); syncMusicIcon(); openJukebox(r); };
 }
@@ -832,6 +863,7 @@ for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('c
   if (!state.me) return joinFirst(view === 'surf' && visiting() ? visiting().id : null);
   if (g === 'photo') { if (view !== 'me') go('me'); pickPhoto(); }
   else if (g === 'notes') { if (view !== 'me') go('me'); openNotes(); }
+  else if (g === 'feed') openShorts();
   else go(g);
 });
 
@@ -858,7 +890,13 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   g.position.x = THREE.MathUtils.clamp(hit.x + dragOff.x, -lim + rr * 0.6, lim - rr * 0.6);
   g.position.z = THREE.MathUtils.clamp(hit.z + dragOff.z, -lim + rr * 0.6, lim - rr * 0.6);
 });
-const endDrag = () => { if (!dragging) return; dragging = false; controls.enabled = true; if (selected >= 0) { const d = state.me.items[selected], g = itemMeshes[selected]; d.x = +g.position.x.toFixed(2); d.z = +g.position.z.toFixed(2); save(); } };
+function nudge(g) {
+  if (g.userData.wall || g.userData.flat) return; const lim = N / 2 - 0.2, rr = Math.min(g.userData.r || 1, 2.2);
+  for (let k = 0; k < 6; k++) { let moved = false;
+    for (const o of itemMeshes) { if (o === g || o.userData.hidden || o.userData.wall || o.userData.flat) continue; const dx = g.position.x - o.position.x, dz = g.position.z - o.position.z, d = Math.hypot(dx, dz), need = (rr + Math.min(o.userData.r || 1, 2.2)) * 0.75; if (d < need) { const ux = d > 0.01 ? dx / d : 1, uz = d > 0.01 ? dz / d : 0, push = need - d; g.position.x += ux * push; g.position.z += uz * push; moved = true; } }
+    g.position.x = THREE.MathUtils.clamp(g.position.x, -lim + rr * 0.6, lim - rr * 0.6); g.position.z = THREE.MathUtils.clamp(g.position.z, -lim + rr * 0.6, lim - rr * 0.6); if (!moved) break; }
+}
+const endDrag = () => { if (!dragging) return; dragging = false; controls.enabled = true; if (selected >= 0) { const d = state.me.items[selected], g = itemMeshes[selected]; nudge(g); d.x = +g.position.x.toFixed(2); d.z = +g.position.z.toFixed(2); save(); } };
 window.addEventListener('keydown', (e) => {
   if (view !== 'decorate' || selected < 0 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
   const d = state.me.items[selected], g = itemMeshes[selected]; if (!d || !g || g.userData.hidden) return;
@@ -871,7 +909,7 @@ renderer.domElement.addEventListener('pointerup', endDrag); renderer.domElement.
 
 
 // =============== day / night ===============
-let night = false;
+let night = (() => { const h = +new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hourCycle: 'h23' }); return h >= 19 || h < 6; })();
 function setNight(v) {
   night = v;
   document.body.classList.toggle('night', v);
@@ -909,7 +947,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 let lastT = 0, lastSky = -1, emotes = [];
 const ghosts = new Map();
 function tick() {
-  if (document.hidden) { requestAnimationFrame(tick); return; }
+  if (document.hidden || document.body.classList.contains('feedOpen')) { requestAnimationFrame(tick); return; }
   const t = clock.getElapsedTime(); const dt = Math.min(0.05, t - lastT); lastT = t;
   if (walk && walk.m) { const m = walk.m, dx = walk.x - m.position.x, dz = walk.z - m.position.z, d = Math.hypot(dx, dz);
     if (d < 0.05) { m.userData.heading = m.rotation.y; walk = null; } else { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } }
@@ -954,5 +992,10 @@ function afterLoad(mine) {
   else if (target) { view = 'surf'; enterRoomById(target); }
   else { view = 'onboard'; obStep = 0; rebuild(); }
 }
+initFeed({ store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.classList.remove('open'), sheetExtra, $, hex,
+  goRoom: (id) => { if (state.me && id === state.me.id) go('me'); else enterRoomById(id); },
+  onFeed: (open) => { if (open) { if (bgm.playing() !== 'off') { feedMuted = true; bgm.stop(); } } else if (feedMuted) { feedMuted = false; syncMusic(); } },
+  pauseBgm: () => { feedMuted = feedMuted || bgm.playing() !== 'off'; bgm.stop(); }, preview: (k) => { bgm.play(k); setTimeout(() => { if (bgm.playing() === k) syncMusic(); }, 8000); } });
+let feedMuted = false;
 boot();
-window.__doory = { setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };

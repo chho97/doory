@@ -189,3 +189,56 @@ export async function searchRooms(q) {
   const t = String(q || '').trim().slice(0, 10).replace(/[%_\\,()]/g, ''); if (!t) return [];
   return must(await withTimeout(sbc().from('rooms').select('*').ilike('name', `%${t}%`).neq('user_id', uid).limit(20))).map(toRoom);
 }
+
+// ───────── Day 11: 숏폼 피드 · 좋아요 · 댓글 · 스토리 · 그룹 · 차단 · 열쇠코인 상점 ─────────
+export const mediaUrl = (path) => (path ? sbc().storage.from('media').getPublicUrl(path).data.publicUrl : null);
+export async function uploadMedia(file, kind) {
+  const ext = kind === 'video' ? ((file.type.split('/')[1] || 'mp4').replace('quicktime', 'mov')) : 'jpg';
+  const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  must(await sbc().storage.from('media').upload(path, file, { contentType: file.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg'), upsert: false }));
+  return path;
+}
+async function namesOf(ids) {
+  const u = [...new Set(ids)].filter(Boolean); if (!u.length) return {};
+  const rows = must(await sbc().from('rooms').select('user_id,name,shirt').in('user_id', u));
+  return Object.fromEntries(rows.map((r) => [r.user_id, { name: r.name, shirt: r.shirt }]));
+}
+export async function listFeed({ owner, group, kind, limit = 20 } = {}) {
+  let q = sbc().from('posts').select('id,owner,kind,path,caption,group_id,created_at,post_likes(count),post_comments(count)').order('created_at', { ascending: false }).limit(limit);
+  if (owner) q = q.eq('owner', owner); if (kind) q = q.eq('kind', kind);
+  q = group ? q.eq('group_id', group) : owner ? q : q.is('group_id', null);
+  const rows = must(await q); const ids = rows.map((r) => r.id);
+  const mine = ids.length && uid ? must(await sbc().from('post_likes').select('post_id').eq('liker', uid).in('post_id', ids)).map((r) => r.post_id) : [];
+  const names = await namesOf(rows.map((r) => r.owner));
+  return rows.map((r) => ({ id: r.id, owner: r.owner, kind: r.kind, url: mediaUrl(r.path), path: r.path, caption: r.caption, group: r.group_id, at: Date.parse(r.created_at), likes: (r.post_likes[0] || {}).count || 0, comments: (r.post_comments[0] || {}).count || 0, liked: mine.includes(r.id), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt }));
+}
+export async function createPost({ kind, path, caption, group }) { return must(await sbc().from('posts').insert({ owner: uid, kind, path, caption: (caption || '').slice(0, 150), group_id: group || null }).select('id').single()).id; }
+export async function deletePost(id, path) { must(await sbc().from('posts').delete().eq('id', id).eq('owner', uid)); if (path) await sbc().storage.from('media').remove([path]); }
+export async function like(postId, on) { if (on) { const r = await sbc().from('post_likes').insert({ post_id: postId, liker: uid }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('post_likes').delete().eq('post_id', postId).eq('liker', uid)); }
+export async function listComments(postId) { return must(await sbc().from('post_comments').select('id,author,who,body,created_at').eq('post_id', postId).order('created_at', { ascending: true }).limit(100)).map((c) => ({ id: c.id, author: c.author, who: c.who, body: c.body, at: Date.parse(c.created_at) })); }
+export async function addComment(postId, who, body) { must(await sbc().from('post_comments').insert({ post_id: postId, author: uid, who: who.slice(0, 10), body: body.slice(0, 100) })); }
+export async function deleteComment(id) { must(await sbc().from('post_comments').delete().eq('id', id)); }
+export async function listStories() {
+  const rows = must(await sbc().from('stories').select('id,owner,kind,path,caption,created_at').order('created_at', { ascending: true }).limit(200));
+  const names = await namesOf(rows.map((r) => r.owner));
+  return rows.map((r) => ({ id: r.id, owner: r.owner, kind: r.kind, url: mediaUrl(r.path), path: r.path, caption: r.caption, at: Date.parse(r.created_at), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt }));
+}
+export async function addStory({ kind, path, caption }) { must(await sbc().from('stories').insert({ owner: uid, kind, path, caption: (caption || '').slice(0, 60) })); }
+export async function deleteStory(id, path) { must(await sbc().from('stories').delete().eq('id', id).eq('owner', uid)); if (path) await sbc().storage.from('media').remove([path]); }
+export async function listGroups() {
+  const rows = must(await sbc().from('groups').select('id,owner,name,intro,emoji,created_at,group_members(count)').order('created_at', { ascending: false }).limit(60));
+  const mine = uid ? must(await sbc().from('group_members').select('group_id').eq('member', uid)).map((r) => r.group_id) : [];
+  return rows.map((g) => ({ id: g.id, owner: g.owner, name: g.name, intro: g.intro, emoji: g.emoji, members: (g.group_members[0] || {}).count || 0, joined: mine.includes(g.id) }));
+}
+export async function createGroup({ name, intro, emoji }, who) { const g = must(await sbc().from('groups').insert({ owner: uid, name: name.slice(0, 20), intro: (intro || '').slice(0, 80), emoji: emoji || '🏠' }).select('id').single()); await joinGroup(g.id, who); return g.id; }
+export async function joinGroup(id, who) { const r = await sbc().from('group_members').insert({ group_id: id, member: uid, who: (who || '이웃').slice(0, 10) }); if (r.error && r.error.code !== '23505') throw r.error; }
+export async function leaveGroup(id) { must(await sbc().from('group_members').delete().eq('group_id', id).eq('member', uid)); }
+export async function groupMembers(id) { return must(await sbc().from('group_members').select('member,who,joined_at').eq('group_id', id).order('joined_at').limit(200)).map((m) => ({ id: m.member, who: m.who })); }
+export async function myBlocks() { if (!uid) return []; return must(await sbc().from('blocks').select('blocked').eq('blocker', uid)).map((r) => r.blocked); }
+export async function block(id) { const r = await sbc().from('blocks').insert({ blocker: uid, blocked: id }); if (r.error && r.error.code !== '23505') throw r.error; }
+export async function unblock(id) { must(await sbc().from('blocks').delete().eq('blocker', uid).eq('blocked', id)); }
+export async function coins() { return must(await sbc().rpc('doory_coins', { uid })); }
+export async function listShop() { return must(await sbc().from('shop_items').select('id,kind,name,price').order('price')); }
+export async function myPurchases() { if (!uid) return []; return must(await sbc().from('purchases').select('item').eq('buyer', uid)).map((r) => r.item); }
+export async function buy(item) { must(await sbc().from('purchases').insert({ buyer: uid, item })); }
+supports.feed = true; supports.groups = true; supports.block = true; supports.shop = true;

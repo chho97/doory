@@ -137,3 +137,9 @@ export function joinLive() { return null; }
 export async function listVisitors() { return []; }
 export async function deleteMyRoom() {}
 export async function searchRooms() { return []; }
+// Day 11: 서버 기능(피드·스토리·그룹·차단·상점)은 수파베이스 버전에서만
+const none = async () => []; const nope = async () => { throw new Error('이 버전에서는 쓸 수 없어요'); };
+export const mediaUrl = () => null;
+export const uploadMedia = nope, listFeed = none, createPost = nope, deletePost = nope, like = nope, listComments = none, addComment = nope, deleteComment = nope;
+export const listStories = none, addStory = nope, deleteStory = nope, listGroups = none, createGroup = nope, joinGroup = nope, leaveGroup = nope, groupMembers = none;
+export const myBlocks = none, block = nope, unblock = nope, coins = async () => 0, listShop = none, myPurchases = none, buy = nope;
