@@ -1283,11 +1283,23 @@ async function openTagRooms(tag) {
   sheetExtra.innerHTML = l.length ? l.map((x) => `<button class="ilRow wrRow" data-go="${esc(x.id)}"><div><b>${esc(x.name)}님 방${x.id === myId ? ' (내 방)' : ''}</b>${x.bio ? `<p>${esc(x.bio)}</p>` : ''}<p class="muted small">${(x.tags || []).slice(0, 5).map((t) => '#' + esc(t)).join(' ')}</p></div></button>`).join('') : '<p class="muted">아직 이 태그를 적은 방이 없어요.</p>';
   for (const b of sheetExtra.querySelectorAll('[data-go]')) b.onclick = () => { sheet.classList.remove('open'); if (b.dataset.go === myId) go('me'); else enterRoomById(b.dataset.go); };
 }
+function badgeShelf(r, L) {
+  if (r.sample) return ''; const w = wearRaw(r), out = [];
+  out.push(['⭐', `Lv.${L.lv} ${L.title}`, '방 레벨(다녀간 사람 수)']);
+  const d = roomAge(r), a = AGES.find(([n]) => d >= n); if (a) out.push([a[1], `${a[2]} 된 방`, `방을 만든 지 ${d}일째`]);
+  if (Array.isArray(w.picks) && w.picks.length) out.push(['🏅', `추천 ${w.picks.length}회`, '오늘의 추천 방에 뽑힌 횟수']);
+  if (w.bday && !String(w.bday).includes('?')) out.push(['🎂', '생일 등록', `생일 ${w.bday.replace('-', '월 ')}일`]);
+  const fr = view === 'me' ? (state.ilchon.friends || []).length : 0; if (fr >= 1) out.push(['🔑', `열쇠친구 ${fr}명`, '서로 열쇠를 나눈 친구']);
+  if ((r.items || []).filter((x) => x.type && x.type[0] !== '_').length >= 15) out.push(['🛋️', '꾸미기 장인', '가구 15개 이상']);
+  if ((r.items || []).some((x) => x.type === 'cake100')) out.push(['🎉', '100일 함께', '도어리 100일 케이크를 놓았어요']);
+  return `<section class="hubSec"><header><b>🏆 배지 모음 ${out.length}</b></header><div class="badgeShelf">${out.map(([i, t, ds]) => `<span class="bdg" title="${esc(ds)}"><i aria-hidden="true">${i}</i>${esc(t)}</span>`).join('')}</div></section>`;
+}
 async function openHub(r) {
   const mine = view === 'me', ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = (mine ? state.myNotes : state.notes) || [];
   const L = levelOf(state.counts.total), song = (bgm.BGMS[r.bgm || 'lofi'] || bgm.BGMS.lofi).name;
   const sec = (k, title, body) => `<section class="hubSec"><header><b>${title}</b><button class="linkBtn" data-hub="${k}">더 보기</button></header>${body}</section>`;
   const html = `<div class="hubProfile"><span class="hubAva" style="background:${hex(r.shirt || 0xff8fab)}">${esc((r.name || '?').slice(0, 1))}</span><div><b>${esc(r.name)}의 미니홈피${(() => { const ps = wearRaw(r).picks; return Array.isArray(ps) && ps.length ? ` <span class="pickBadge" title="오늘의 추천 방에 ${ps.length}번 뽑혔어요 (마지막 ${esc(String(ps[ps.length - 1]))})">🏅 추천 ${ps.length}회</span>` : ''; })()}</b><small>Lv.${L.lv} ${esc(L.title)} · 오늘 ${state.counts.today || 0} · 전체 ${state.counts.total}</small>${r.mood ? `<small>오늘의 기분 ${esc(r.mood)}</small>` : ''}</div></div>${r.bio ? `<p class="hubBio">${esc(r.bio)}</p>` : ''}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
+  ${badgeShelf(r, L)}
   ${store.supports.gallery ? sec('gal', '📷 사진첩', '<div class="hubPics" id="hubPics"><p class="muted">불러오는 중…</p></div>') : ''}
   ${store.supports.diary ? sec('dia', '📔 다이어리', ex.diaries.length ? `<p class="hubLine">${esc(fmtDay(ex.diaries[0].at))} · ${esc(ex.diaries[0].body.slice(0, 60))}${ex.diaries[0].body.length > 60 ? '…' : ''}</p>` : '<p class="muted">아직 다이어리가 없어요.</p>') : ''}
   ${sec('gb', `✍️ 방명록 ${notes.length}`, notes.length ? notes.slice(0, 3).map((n) => `<p class="hubLine"><b>${esc(n.who)}</b> ${esc(n.text)}</p>`).join('') : '<p class="muted">아직 방명록이 없어요.</p>')}
