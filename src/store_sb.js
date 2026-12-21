@@ -95,7 +95,7 @@ export async function getRoom(id) {
   const row = must(await withTimeout(sbc().from('rooms').select('*').eq('user_id', id).maybeSingle()));
   return toRoom(row);
 }
-const toIlchon = (r) => ({ requester: r.requester, target: r.target, status: r.status, requesterName: r.requester_name, targetName: r.target_name, at: Date.parse(r.created_at) });
+const toIlchon = (r) => ({ requester: r.requester, target: r.target, status: r.status, requesterName: r.requester_name, targetName: r.target_name, at: Date.parse(r.created_at), since: r.accepted_at ? Date.parse(r.accepted_at) : null });
 // 내 일촌·받은 신청·보낸 신청
 export async function myIlchons() {
   const rows = must(await withTimeout(sbc().from('ilchons').select('*').or(`requester.eq.${uid},target.eq.${uid}`)));

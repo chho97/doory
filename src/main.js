@@ -507,10 +507,11 @@ function renderUI() {
     if ($('aFoot')) $('aFoot').onclick = openFootprints;
     if ($('aShare')) $('aShare').onclick = shareMyRoom;
   } else if (view === 'surf') {
-    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">열쇠친구</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}</h1><p>${esc(r.bio || '')}</p>${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
+    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">열쇠친구</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${state.me ? `<button class="exBtn" id="sTour" aria-pressed="${!!tourT}" aria-label="${tourT ? '방 투어 멈추기' : '방 투어: 8초마다 다음 방으로'}">${tourT ? '⏸ 투어' : '▶ 투어'}</button>` : ''}${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}</h1><p>${esc(r.bio || '')}</p>${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
       ${hubRow(r)}<div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
     $('sKnock').onclick = async () => { if (!state.me) return joinFirst(r.id); try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
     if ($('npBtn')) $('npBtn').onclick = toggleMusic; bindHub(card, r);
+    if ($('sTour')) $('sTour').onclick = () => (tourT ? stopTour('방 투어를 멈췄어요') : startTour());
     $('sNote').onclick = openNotes; $('sNext').onclick = () => (state.me ? enterRoom(state.visitIndex + 1) : joinFirst(r.id));
     if ($('sIl')) $('sIl').onclick = () => ilchonAction(r);
     if ($('sPy')) $('sPy').onclick = () => openPyeongs(r);
@@ -695,6 +696,7 @@ async function buildFeed() {
   if (!state.me) return;
   const items = [];
   for (const n of state.myNotes) items.push({ at: n.at || 0, icon: '📝', text: `${n.who}님이 문에 쪽지를 붙였어요: "${n.text}"`, go: n.by });
+  for (const x of state.ilchon.friends) { if (!x.since) continue; const d = daysSince(x.since); if (MILES.includes(d)) items.push({ at: Date.parse(store.today() + 'T00:00:00+09:00'), label: '오늘', icon: '🎉', text: `${x.otherName}님과 열쇠친구가 된 지 ${d}일이에요!`, go: x.other }); }
   for (const x of state.ilchon.incoming) items.push({ at: x.at || 0, icon: '💌', text: `${x.otherName}님이 열쇠친구를 신청했어요`, act: 'ilchon' });
   if (state.extras.id === state.me.id) for (const p of state.extras.pyeongs) items.push({ at: p.at || 0, icon: '💬', text: `${p.who}님이 친구 한마디를 남겼어요: "${p.body}"`, go: p.author });
   if (store.supports.feed) { try { if (postWatch) postWatch.refresh(); const act = await store.myPostActivity(); for (const a of act) if (!state.blocked.has(a.by)) items.push({ at: a.at, icon: a.kind === 'like' ? '❤️' : '💬', text: a.kind === 'like' ? `${a.who}님이 내 영상·사진을 좋아해요` : `${a.who}님이 댓글을 남겼어요: "${a.body}"`, act: 'post', post: a.post }); } catch (e) {} }
@@ -824,6 +826,8 @@ function nowPlaying(r) { if (bgm.playing() === 'off') return ''; const s = (bgm.
 function toggleMusic() { musicOn = bgm.playing() === 'off'; saveMusicPref(); syncMusic(); if (musicOn) { const r = room(); toast(`♪ ${(bgm.BGMS[r && r.bgm] || bgm.BGMS.lofi).name}`); } }
 $('musicBtn').addEventListener('click', toggleMusic);
 // ───── 열쇠친구 ─────
+const daysSince = (t) => Math.floor((Date.now() - t) / 864e5) + 1;
+const MILES = [7, 30, 50, 100, 200, 365, 500, 1000];
 const isFriend = (id) => state.ilchon.friends.some((x) => x.other === id);
 async function refreshIlchons() {
   if (!store.supports.ilchon || !state.me) return;
@@ -858,7 +862,7 @@ function acceptSheet(inc) {
 }
 function openIlchons() {
   const { friends, incoming, outgoing } = state.ilchon;
-  const row = (x, kind) => `<div class="ilRow"><div><b>${esc(x.otherName)}</b><span>${kind === 'f' ? `내가 부르는 이름 ${esc(x.myCall || '-')}` : kind === 'in' ? `나를 '${esc(x.theirCall || '열쇠친구')}'(이)라고 부르고 싶대요` : '수락을 기다리는 중'}</span></div><div class="row">${kind === 'f' ? `<button class="btn" data-visit="${esc(x.other)}">놀러 가기</button>` : kind === 'in' ? `<button class="btn primary" data-accept="${esc(x.other)}">보기</button>` : ''}</div></div>`;
+  const row = (x, kind) => `<div class="ilRow"><div><b>${esc(x.otherName)}</b><span>${kind === 'f' ? `내가 부르는 이름 ${esc(x.myCall || '-')}${x.since ? ` · 함께한 지 ${daysSince(x.since)}일` : ''}` : kind === 'in' ? `나를 '${esc(x.theirCall || '열쇠친구')}'(이)라고 부르고 싶대요` : '수락을 기다리는 중'}</span></div><div class="row">${kind === 'f' ? `<button class="btn" data-visit="${esc(x.other)}">놀러 가기</button>` : kind === 'in' ? `<button class="btn primary" data-accept="${esc(x.other)}">보기</button>` : ''}</div></div>`;
   openSheet('내 열쇠친구', friends.length ? `열쇠친구 ${friends.length}명` : '아직 열쇠친구가 없어요. 파도타기에서 마음에 드는 방에 열쇠친구를 신청해 보세요.',
     `${incoming.length ? `<h3 class="subh">받은 신청</h3>${incoming.map((x) => row(x, 'in')).join('')}` : ''}${friends.length ? `<h3 class="subh">열쇠친구</h3>${friends.map((x) => row(x, 'f')).join('')}` : ''}${outgoing.length ? `<h3 class="subh">보낸 신청</h3>${outgoing.map((x) => row(x, 'out')).join('')}` : ''}`);
   for (const b of sheetExtra.querySelectorAll('[data-visit]')) b.onclick = () => { sheet.classList.remove('open'); enterRoomById(b.dataset.visit); };
@@ -879,6 +883,10 @@ function doorFx() {
   let el = $('doorFx'); if (!el) { el = document.createElement('div'); el.id = 'doorFx'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><i></i>'; document.body.appendChild(el); }
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
+let tourT = null;
+function startTour() { stopTour(); toast('8초마다 다음 방으로 넘어가요. 화면을 누르면 멈춰요'); tourT = setInterval(() => { if (view !== 'surf' || sheet.classList.contains('open') || document.hidden) return; enterRoom(state.visitIndex + 1); }, 8000); renderUI(); }
+function stopTour(msg) { if (!tourT) return; clearInterval(tourT); tourT = null; if (msg) toast(msg); if (view === 'surf') renderUI(); }
+renderer.domElement.addEventListener('pointerdown', () => stopTour('방 투어를 멈췄어요'));
 async function enterRoom(i) {
   if (!state.others.length) await loadOthers();
   state.visitIndex = ((i % state.others.length) + state.others.length) % state.others.length;
@@ -891,6 +899,7 @@ async function enterRoom(i) {
   loadExtras(r); syncMusic(); joinLiveFor(r);
 }
 function go(v) {
+  if (v !== 'surf') stopTour();
   if (v === 'decorate' && state.me) { undoStack = []; lastSnap = snap(); }
   const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0';
   if (view === 'onboard' || view === 'loading') return;
