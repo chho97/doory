@@ -51,19 +51,34 @@ async function render(startId) {
   if (fd.mode === 'owner') sub.innerHTML = `<b>${C.esc(fd.ownerName)}님의 영상·사진</b><button class="fdChip" id="foRoom">방 가기</button>`, C.$('foRoom').onclick = () => { closeFeed(); C.goRoom(fd.owner); };
   try { fd.items = vis(await C.store.listFeed({ owner: fd.owner, group: fd.group, limit: fd.mode === 'all' ? 40 : 30 })); if (fd.mode === 'all') fd.items.sort((a, b) => score(b) - score(a)); } catch (e) { list.innerHTML = '<p class="fdEmpty">피드를 불러오지 못했어요.</p>'; return; }
   if (!fd.items.length) { list.innerHTML = `<p class="fdEmpty">${fd.mode === 'group' ? '아직 이 그룹에 올라온 게 없어요.' : fd.mode === 'owner' ? '아직 올린 영상·사진이 없어요.' : '아직 올라온 영상이 없어요.<br>첫 영상을 올려 보세요!'}</p><div class="fdCenter"><button class="btn primary" id="fdFirst">영상·사진 올리기</button></div>`; C.$('fdFirst').onclick = () => openUpload(); return; }
-  list.innerHTML = fd.items.map(itemHTML).join('');
+  list.innerHTML = fd.items.map(itemHTML).join('') + '<div class="fdMore" id="fdMore" aria-hidden="true"></div>';
   for (const v of list.querySelectorAll('video')) observer.observe(v);
   for (const a of list.querySelectorAll('.fdItem')) artObs.observe(a);
-  bindItems(list);
+  bindItems(list); fd.done = fd.items.length < (fd.mode === 'all' ? 40 : 30); fd.oldest = Math.min(...fd.items.map((x) => x.at));
+  if (moreObs) moreObs.disconnect(); moreObs = new IntersectionObserver((e) => { if (e[0].isIntersecting) loadMore(); }, { root: list, rootMargin: '0px 0px 600px 0px' }); moreObs.observe(C.$('fdMore'));
   if (startId) { const t = list.querySelector(`[data-pid="${CSS.escape(startId)}"]`); if (t) t.scrollIntoView(); }
+}
+let moreObs = null, loadingMore = false;
+async function loadMore() {
+  if (fd.done || loadingMore || !fd.open) return; loadingMore = true;
+  try {
+    const more = vis(await C.store.listFeed({ owner: fd.owner, group: fd.group, limit: 20, before: fd.oldest })).filter((x) => !fd.items.some((y) => y.id === x.id));
+    if (more.length < 20) fd.done = true; if (!more.length) return;
+    fd.oldest = Math.min(fd.oldest, ...more.map((x) => x.at)); fd.items.push(...more);
+    const list = C.$('fdList'), tmp = document.createElement('div'); tmp.innerHTML = more.map(itemHTML).join('');
+    const anchor = C.$('fdMore'); for (const el of [...tmp.children]) list.insertBefore(el, anchor);
+    for (const el of list.querySelectorAll('.fdItem:not([data-bound])')) { el.dataset.bound = '1'; const v = el.querySelector('video'); if (v) observer.observe(v); artObs.observe(el); }
+    bindItems(list, true);
+  } catch (e) {} finally { loadingMore = false; }
 }
 function itemHTML(p) {
   const me = C.store.info().uid === p.owner;
   const media = p.kind === 'video' ? `<video src="${C.esc(p.url)}#t=0.1" playsinline muted loop preload="metadata" aria-label="${C.esc(p.name)}님의 영상"></video><button class="fdSound" data-snd aria-label="소리 켜기">🔇</button>` : `<img src="${C.esc(p.url)}" alt="${C.esc(p.caption || p.name + '님의 사진')}" loading="lazy">`;
   return `<article class="fdItem" data-pid="${C.esc(p.id)}">${media}<div class="fdRail"><button class="fdRoom" data-room="${C.esc(p.owner)}" aria-label="${C.esc(p.name)}님 방 가기">${ava(p.name, p.shirt)}</button><button class="fdBtn ${p.liked ? 'on' : ''}" data-like aria-pressed="${p.liked}" aria-label="좋아요"><span>${p.liked ? '❤️' : '🤍'}</span><b>${p.likes}</b></button><button class="fdBtn" data-cm aria-label="댓글"><span>💬</span><b>${p.comments}</b></button><button class="fdBtn" data-more aria-label="${me ? '내 글 메뉴' : '더 보기'}"><span>⋯</span></button></div><div class="fdCap"><b>${C.esc(p.name)}</b> <small>${C.esc(C.ago(p.at))}</small><p>${C.esc(p.caption)}</p>${p.bgm && C.bgmName(p.bgm) ? `<span class="fdSong">🎵 ${C.esc(C.bgmName(p.bgm))}</span>` : ''}</div></article>`;
 }
-function bindItems(list) {
+function bindItems(list, onlyNew) {
   for (const art of list.querySelectorAll('.fdItem')) {
+    if (onlyNew && art.dataset.wired) continue; art.dataset.wired = '1';
     const p = fd.items.find((x) => x.id === art.dataset.pid); if (!p) continue;
     const v = art.querySelector('video'), snd = art.querySelector('[data-snd]');
     if (v) { v.onclick = () => (v.paused ? v.play() : v.pause()); snd.onclick = () => { v.muted = !v.muted; if (!v.muted) setBgm(''); else if (p.bgm) setBgm(p.bgm); snd.textContent = v.muted ? '🔇' : '🔊'; snd.setAttribute('aria-label', v.muted ? '소리 켜기' : '소리 끄기'); if (!v.muted) C.pauseBgm(); }; }

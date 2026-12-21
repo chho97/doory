@@ -210,9 +210,9 @@ async function namesOf(ids) {
   const rows = must(await sbc().from('rooms').select('user_id,name,shirt,tags').in('user_id', u));
   return Object.fromEntries(rows.map((r) => [r.user_id, { name: r.name, shirt: r.shirt, tags: r.tags || [] }]));
 }
-export async function listFeed({ owner, group, kind, limit = 20 } = {}) {
+export async function listFeed({ owner, group, kind, limit = 20, before } = {}) {
   let q = sbc().from('posts').select('id,owner,kind,path,caption,group_id,bgm,created_at,post_likes(count),post_comments(count)').order('created_at', { ascending: false }).limit(limit);
-  if (owner) q = q.eq('owner', owner); if (kind) q = q.eq('kind', kind);
+  if (owner) q = q.eq('owner', owner); if (kind) q = q.eq('kind', kind); if (before) q = q.lt('created_at', new Date(before).toISOString());
   q = group ? q.eq('group_id', group) : owner ? q : q.is('group_id', null);
   const rows = must(await q); const ids = rows.map((r) => r.id);
   const mine = ids.length && uid ? must(await sbc().from('post_likes').select('post_id').eq('liker', uid).in('post_id', ids)).map((r) => r.post_id) : [];
@@ -275,4 +275,11 @@ export async function weekHot() {
   const since = new Date(Date.now() - 6 * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
   const rows = must(await withTimeout(sbc().from('visits').select('room').gte('day', since).limit(5000)));
   const c = {}; for (const r of rows) c[r.room] = (c[r.room] || 0) + 1; return c;
+}
+export async function visitStats(roomId, days = 14) {
+  const since = new Date(Date.now() - (days - 1) * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+  const rows = must(await withTimeout(sbc().from('visits').select('day').eq('room', roomId).gte('day', since).limit(5000)));
+  const c = {}; for (const r of rows) c[r.day] = (c[r.day] || 0) + 1;
+  const out = []; for (let i = days - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }); out.push({ day: d, n: c[d] || 0 }); }
+  return out;
 }

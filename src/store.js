@@ -145,3 +145,4 @@ export const listStories = none, addStory = nope, deleteStory = nope, listGroups
 export const myBlocks = none, block = nope, unblock = nope, coins = async () => 0, listShop = none, myPurchases = none, buy = nope;
 export const report = nope, myPostActivity = none, watchMyPosts = () => ({ refresh() {}, stop() {} });
 export const weekHot = async () => ({});
+export const visitStats = async () => [];
