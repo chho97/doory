@@ -1283,16 +1283,27 @@ async function openTagRooms(tag) {
   sheetExtra.innerHTML = l.length ? l.map((x) => `<button class="ilRow wrRow" data-go="${esc(x.id)}"><div><b>${esc(x.name)}님 방${x.id === myId ? ' (내 방)' : ''}</b>${x.bio ? `<p>${esc(x.bio)}</p>` : ''}<p class="muted small">${(x.tags || []).slice(0, 5).map((t) => '#' + esc(t)).join(' ')}</p></div></button>`).join('') : '<p class="muted">아직 이 태그를 적은 방이 없어요.</p>';
   for (const b of sheetExtra.querySelectorAll('[data-go]')) b.onclick = () => { sheet.classList.remove('open'); if (b.dataset.go === myId) go('me'); else enterRoomById(b.dataset.go); };
 }
+function badgeList(r, L) {
+  if (r.sample) return []; const w = wearRaw(r), out = [];
+  out.push(['lv' + L.lv, '⭐', `Lv.${L.lv} ${L.title}`, '방 레벨(다녀간 사람 수)']);
+  const d = roomAge(r), a = AGES.find(([n]) => d >= n); if (a) out.push(['age' + a[0], a[1], `${a[2]} 된 방`, `방을 만든 지 ${d}일째`]);
+  if (Array.isArray(w.picks) && w.picks.length) out.push(['pick', '🏅', `추천 ${w.picks.length}회`, '오늘의 추천 방에 뽑힌 횟수']);
+  if (w.bday && !String(w.bday).includes('?')) out.push(['bday', '🎂', '생일 등록', `생일 ${w.bday.replace('-', '월 ')}일`]);
+  const fr = view === 'me' || (state.me && r.id === state.me.id) ? (state.ilchon.friends || []).length : 0; if (fr >= 1) out.push(['friend', '🔑', `열쇠친구 ${fr}명`, '서로 열쇠를 나눈 친구']);
+  if ((r.items || []).filter((x) => x.type && x.type[0] !== '_').length >= 15) out.push(['deco15', '🛋️', '꾸미기 장인', '가구 15개 이상']);
+  if ((r.items || []).some((x) => x.type === 'cake100')) out.push(['cake100', '🎉', '100일 함께', '도어리 100일 케이크를 놓았어요']);
+  return out;
+}
 function badgeShelf(r, L) {
-  if (r.sample) return ''; const w = wearRaw(r), out = [];
-  out.push(['⭐', `Lv.${L.lv} ${L.title}`, '방 레벨(다녀간 사람 수)']);
-  const d = roomAge(r), a = AGES.find(([n]) => d >= n); if (a) out.push([a[1], `${a[2]} 된 방`, `방을 만든 지 ${d}일째`]);
-  if (Array.isArray(w.picks) && w.picks.length) out.push(['🏅', `추천 ${w.picks.length}회`, '오늘의 추천 방에 뽑힌 횟수']);
-  if (w.bday && !String(w.bday).includes('?')) out.push(['🎂', '생일 등록', `생일 ${w.bday.replace('-', '월 ')}일`]);
-  const fr = view === 'me' ? (state.ilchon.friends || []).length : 0; if (fr >= 1) out.push(['🔑', `열쇠친구 ${fr}명`, '서로 열쇠를 나눈 친구']);
-  if ((r.items || []).filter((x) => x.type && x.type[0] !== '_').length >= 15) out.push(['🛋️', '꾸미기 장인', '가구 15개 이상']);
-  if ((r.items || []).some((x) => x.type === 'cake100')) out.push(['🎉', '100일 함께', '도어리 100일 케이크를 놓았어요']);
-  return `<section class="hubSec"><header><b>🏆 배지 모음 ${out.length}</b></header><div class="badgeShelf">${out.map(([i, t, ds]) => `<span class="bdg" title="${esc(ds)}"><i aria-hidden="true">${i}</i>${esc(t)}</span>`).join('')}</div></section>`;
+  const out = badgeList(r, L); if (!out.length) return '';
+  return `<section class="hubSec"><header><b>🏆 배지 모음 ${out.length}</b></header><div class="badgeShelf">${out.map(([, i, t, ds]) => `<span class="bdg" title="${esc(ds)}"><i aria-hidden="true">${i}</i>${esc(t)}</span>`).join('')}</div></section>`;
+}
+function checkNewBadges() {
+  if (!state.me) return; const L = levelOf(state.counts.total || 0); const now = badgeList({ ...state.me, id: store.info().uid }, L);
+  let seen = null; try { seen = JSON.parse(pref('badges') || 'null'); } catch (e) {}
+  const keys = now.map((b) => b[0]); setPref('badges', JSON.stringify([...new Set([...(seen || []), ...keys])]));
+  if (!seen) return; const fresh = now.filter((b) => !seen.includes(b[0]) && !/^lv/.test(b[0])); if (!fresh.length) return;
+  const b = fresh[0]; confetti(); ntoast(`🏆 새 배지! ${b[1]} ${b[2]}${fresh.length > 1 ? ` 외 ${fresh.length - 1}개` : ''} — 미니홈피 배지 모음에서 볼 수 있어요`);
 }
 async function openHub(r) {
   const mine = view === 'me', ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = (mine ? state.myNotes : state.notes) || [];
@@ -1581,7 +1592,8 @@ async function boot() {
 }
 async function bootLoad() { try { afterLoad(await store.loadMyRoom()); } catch (e) { toast('아직 연결이 안 돼요'); } }
 function afterLoad(mine) {
-  if (mine) setTimeout(() => { checkPickedMe(); }, 6000);
+  if (mine) setTimeout(() => { checkPickedMe().finally(checkNewBadges); }, 6000);
+  setInterval(() => { if (state.me && document.visibilityState === 'visible') checkNewBadges(); }, 60000);
   if (mine && Date.now() < Date.parse('2027-01-05T00:00:00+09:00') && pref('day100') !== '1') setTimeout(() => { setPref('day100', '1'); confetti(); toast('🎂 도어리 개발 100일! 꾸미기에서 100일 케이크를 방에 놓아 보세요'); }, 2500);
   if (window.__doory_moved && mine) setTimeout(() => toast(`${mine.name}의 방으로 옮겨 왔어요`), 1500);
   if (window.__doory_moveFailed) setTimeout(() => toast('옮기기 링크가 이미 쓰였거나 만료됐어요'), 1500);
