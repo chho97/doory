@@ -88,7 +88,7 @@ const hotTags = (items) => { const c = {}; for (const p of items) for (const m o
 const tagify = (t) => C.esc(t).replace(/#([0-9A-Za-z가-힣_]{1,20})/g, (m, w) => `<button class="fdTag" data-tag="${w}">#${w}</button>`).replace(/@([0-9A-Za-z가-힣_]{1,12})/g, (m, w) => `<button class="fdTag at" data-at="${w}" aria-label="${w}님 방 가기">@${w}</button>`);
 function itemHTML(p) {
   const me = C.store.info().uid === p.owner;
-  const media = p.kind === 'video' ? `<video src="${C.esc(p.url)}#t=0.1" playsinline muted loop preload="metadata" aria-label="${C.esc(p.name)}님의 영상"></video><button class="fdSound" data-snd aria-label="소리 켜기">🔇</button>` : `<img src="${C.esc(p.url)}" alt="${C.esc(p.caption || p.name + '님의 사진')}" loading="lazy">`;
+  const media = p.kind === 'video' ? `<video src="${C.esc(p.url)}#t=0.1"${p.thumbUrl ? ` poster="${C.esc(p.thumbUrl)}"` : ''} playsinline muted loop preload="metadata" aria-label="${C.esc(p.name)}님의 영상"></video><button class="fdSound" data-snd aria-label="소리 켜기">🔇</button>` : `<img src="${C.esc(p.url)}" alt="${C.esc(p.caption || p.name + '님의 사진')}" loading="lazy">`;
   return `<article class="fdItem" data-pid="${C.esc(p.id)}">${media}<div class="fdRail"><button class="fdRoom" data-room="${C.esc(p.owner)}" aria-label="${C.esc(p.name)}님 방 가기">${ava(p.name, p.shirt)}</button><button class="fdBtn ${p.liked ? 'on' : ''}" data-like aria-pressed="${p.liked}" aria-label="좋아요"><span>${p.liked ? '❤️' : '🤍'}</span><b>${p.likes}</b></button><button class="fdBtn" data-cm aria-label="댓글"><span>💬</span><b>${p.comments}</b></button><button class="fdBtn" data-more aria-label="${me ? '내 글 메뉴' : '더 보기'}"><span>⋯</span></button></div><div class="fdCap"><b>${C.esc(p.name)}</b> <small>${C.esc(C.ago(p.at))}${p.friendsOnly ? ' · 🔒 열쇠친구만' : ''}${fd.hiddenMine && fd.hiddenMine.has(String(p.id)) ? ' · <span class="fdHid">🚫 신고가 쌓여 다른 사람에게 안 보여요</span>' : ''}</small><p>${tagify(p.caption)}</p>${p.bgm && C.bgmName(p.bgm) ? `<span class="fdSong">🎵 ${C.esc(C.bgmName(p.bgm))}</span>` : ''}</div></article>`;
 }
 function bindItems(list, onlyNew) {
@@ -166,7 +166,7 @@ function moreMenu(p, art) {
     mentionPicker(C.$('edCap'));
     C.$('edFr').onchange = async (e) => { const fr = e.target.checked; try { await C.store.setAudience(p.id, fr ? 'friends' : 'all'); p.friendsOnly = fr; const sm = art && art.querySelector('.fdCap small'); if (sm) sm.textContent = C.ago(p.at) + (fr ? ' · 🔒 열쇠친구만' : ''); C.toast(fr ? '이제 열쇠친구만 볼 수 있어요' : '이제 모두 볼 수 있어요'); } catch (err) { e.target.checked = !fr; C.toast('바꾸지 못했어요'); } };
     C.$('mEd').onclick = async () => { const v = C.$('edCap').value.trim().slice(0, 150); try { await C.store.editCaption(p.id, v); const old = p.caption || ''; p.caption = v; const cap = art && art.querySelector('.fdCap'); if (cap) { cap.innerHTML = tagify(v); for (const t of cap.querySelectorAll('[data-tag]')) t.onclick = () => { fd.tag = t.dataset.tag; fd.mode = 'tag'; fd.owner = null; fd.group = null; render(); }; for (const t of cap.querySelectorAll('[data-at]')) t.onclick = () => goAt(t.dataset.at); } const newAt = (v.match(/@\S+/g) || []).filter((x) => !old.includes(x)).join(' '); if (newAt) mentionNotify(newAt); C.closeSheet(); C.toast('설명을 고쳤어요'); } catch (e) { C.toast('고치지 못했어요'); } };
-    C.$('mDel').onclick = () => { C.openSheet('정말 지울까요?', '지운 영상·사진은 되돌릴 수 없어요.', '<div class="actions"><button class="btn primary" id="mDelYes">지우기</button></div>'); C.$('mDelYes').onclick = async () => { try { await C.store.deletePost(p.id, p.path); C.closeSheet(); fd.items = fd.items.filter((x) => x.id !== p.id); art.remove(); C.toast('지웠어요'); } catch (e) { C.toast('지우지 못했어요'); } }; };
+    C.$('mDel').onclick = () => { C.openSheet('정말 지울까요?', '지운 영상·사진은 되돌릴 수 없어요.', '<div class="actions"><button class="btn primary" id="mDelYes">지우기</button></div>'); C.$('mDelYes').onclick = async () => { try { await C.store.deletePost(p.id, p.path, p.thumb); C.closeSheet(); fd.items = fd.items.filter((x) => x.id !== p.id); art.remove(); C.toast('지웠어요'); } catch (e) { C.toast('지우지 못했어요'); } }; };
   } else {
     C.openSheet(`${p.name}님`, '', `<div class="actions">${bmButtons()}</div><div class="actions"><button class="btn" id="mRoom">방 가기</button><button class="btn" id="mBlock">차단하기</button><button class="btn" id="mRep">신고하기</button></div>`); bindBm(p);
     C.$('mRep').onclick = () => askReport('post', p.id, `${p.name}님의 글`);
@@ -210,6 +210,7 @@ async function onPick() {
     if (!(dur > 0)) return C.toast('이 영상은 열 수 없어요. mp4로 올려 주세요');
     if (dur > MAX_SEC + 0.5) return C.toast(`이 영상은 ${Math.round(dur)}초예요. ${MAX_SEC}초까지 올릴 수 있어서, 휴대폰 사진 앱에서 잘라 주세요 ✂️`);
     pending = { kind: 'video', blob: f, preview: URL.createObjectURL(f), info: { dur, mb: f.size / 1048576, vw, vh } };
+    pending.thumbBlob = await videoThumb(pending.preview).catch(() => null);
   } else if (f.type.startsWith('image/')) {
     const blob = await shrink(f); if (!blob) return C.toast('이 파일은 사진으로 열 수 없어요');
     pending = { kind: 'photo', blob, preview: URL.createObjectURL(blob) };
@@ -218,6 +219,13 @@ async function onPick() {
   C.$('upForm').innerHTML = `<div class="upPrev">${pending.kind === 'video' ? `<video src="${pending.preview}" muted playsinline autoplay loop></video>` : `<img src="${pending.preview}" alt="올릴 사진 미리보기">`}</div><form id="upF" class="noteForm"><label for="upCap">한 줄 설명 (150자)</label><input id="upCap" maxlength="150" autocomplete="off" placeholder="#도어리 오늘 내 방"><label class="dySecret"><input type="checkbox" id="upFriends"> 🔒 열쇠친구만 보기</label><label for="upBgm">배경음</label><select id="upBgm"><option value="">${pending.kind === 'video' ? '없음(영상 소리 그대로)' : '없음'}</option>${C.bgmChoices().map(([k, n]) => `<option value="${k}">${C.esc(n)}</option>`).join('')}</select><div class="upWhere" role="radiogroup" aria-label="어디에 올릴까요">${inGroup ? '<label><input type="radio" name="upW" value="post" checked> 그룹 피드</label>' : '<label><input type="radio" name="upW" value="post" checked> 피드</label><label><input type="radio" name="upW" value="story"> 스토리(24시간)</label>'}</div><div class="actions"><button class="btn primary" type="submit">올리기</button></div></form>`;
   if (pending.info) { const { dur, mb, vw, vh } = pending.info, tall = vh > vw, sq = vw && Math.abs(vw - vh) < 20; const box = document.createElement('p'); box.className = 'upInfo'; box.innerHTML = `🎬 ${Math.round(dur)}초 / ${MAX_SEC}초 · ${mb.toFixed(1)}MB / ${MAX_MB}MB${vw ? ` · ${vw}×${vh}` : ''}<br>${tall ? '✅ 세로 영상이라 꽉 차게 보여요' : sq ? '◻️ 정사각형 영상이에요' : '↔️ 가로 영상이라 위아래가 비어 보일 수 있어요'}`; C.$('upF').before(box); }
   C.$('upF').addEventListener('submit', doUpload); if (C.$('upCap')) mentionPicker(C.$('upCap'));
+}
+function videoThumb(src) {
+  return new Promise((res) => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = src; let done = false; const fin = (b) => { if (!done) { done = true; res(b); } };
+    setTimeout(() => fin(null), 5000);
+    v.onloadeddata = () => { try { v.currentTime = Math.min(0.3, (v.duration || 1) / 2); } catch (e) { fin(null); } };
+    v.onseeked = () => { try { const w = 360, h = Math.round((v.videoHeight / v.videoWidth) * w) || 640; const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(v, 0, 0, w, h); c.toBlob((b) => fin(b), 'image/jpeg', 0.72); } catch (e) { fin(null); } };
+    v.onerror = () => fin(null); });
 }
 async function shrink(file) {
   const url = URL.createObjectURL(file); const img = new Image();
@@ -234,8 +242,9 @@ async function doUpload(e) {
     const mb = (pending.blob.size / 1048576).toFixed(1), t0 = Date.now();
     const path = await C.store.uploadMedia(pending.blob, pending.kind, (f) => { const pct = Math.round(f * 100); btn.textContent = `올리는 중… ${pct}%`; bar.querySelector('i').style.width = pct + '%'; bar.setAttribute('aria-valuenow', pct); const el = (Date.now() - t0) / 1000, left = f > 0.05 ? Math.max(0, Math.round(el / f - el)) : null; bar.querySelector('span').textContent = `${mb}MB · ${pct}%${left != null && pct < 100 ? ` · 약 ${left}초 남음` : ''}`; });
     bar.querySelector('span').textContent = '거의 다 됐어요…';
+    let thumb = ''; if (where !== 'story' && pending.kind === 'video' && pending.thumbBlob) { try { thumb = await C.store.uploadMedia(pending.thumbBlob, 'photo'); } catch (e) {} }
     if (where === 'story') { await C.store.addStory({ kind: pending.kind, path, caption, audience: C.$('upFriends') && C.$('upFriends').checked ? 'friends' : 'all' }); C.toast('스토리를 올렸어요. 24시간 동안 보여요'); }
-    else { await C.store.createPost({ kind: pending.kind, path, caption, group: fd.uploadTo && fd.uploadTo.group, bgm: (C.$('upBgm') || {}).value || '', audience: C.$('upFriends') && C.$('upFriends').checked ? 'friends' : 'all' }); const n = await mentionNotify(caption); C.toast(n ? `올렸어요! 불린 친구 ${n}명에게 알렸어요` : '올렸어요!'); }
+    else { await C.store.createPost({ kind: pending.kind, path, caption, thumb, group: fd.uploadTo && fd.uploadTo.group, bgm: (C.$('upBgm') || {}).value || '', audience: C.$('upFriends') && C.$('upFriends').checked ? 'friends' : 'all' }); const n = await mentionNotify(caption); C.toast(n ? `올렸어요! 불린 친구 ${n}명에게 알렸어요` : '올렸어요!'); }
     pending = null; C.closeSheet(); if (C.onPosted) C.onPosted(); if (fd.open) render(); else openFeed();
   } catch (err) { const ub = e.target.querySelector('.upBar'); if (ub) ub.remove(); btn.disabled = false; btn.textContent = '올리기'; C.toast(/size|exceed|large/i.test(String(err && err.message)) ? `${MAX_MB}MB보다 큰 파일은 올릴 수 없어요` : '올리지 못했어요. 잠시 뒤 다시 해 보세요'); }
 }
