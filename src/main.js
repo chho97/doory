@@ -937,6 +937,7 @@ function joinLiveFor(r) {
     move: (p) => { const gm = ghosts.get(p.id); if (gm) { if (gm.mesh.userData.sit) standUp(gm.mesh); gm.tx = p.x; gm.tz = p.z; gm.pose = p.pose || null; } },
     emote: (p) => { const gm = ghosts.get(p.id); if (gm && EMO[p.e]) showEmote(gm.mesh, p.e); },
     say: (p) => { const gm = ghosts.get(p.id); if (gm && !state.blocked.has(p.id) && typeof p.text === 'string') showSay(gm.mesh, p.text); },
+    poke: (p) => { if (state.blocked.has(p.id) || !liveState[p.id]) return; const now = Date.now(); if (pokeIn[p.id] && now - pokeIn[p.id] < 8000) return; pokeIn[p.id] = now; const gm = ghosts.get(p.id); if (gm) { showEmote(gm.mesh, 'hi'); } const nm = ((liveState[p.id] || [])[0] || {}).name || p.name || '이웃'; ntoast(`${nm}님이 나에게 손을 흔들어요 👋`); const a = myActor(); if (a) setTimeout(() => showEmote(a, 'hi'), 300); },
   });
 }
 function clearGhosts() { for (const [k, gm] of ghosts) { if (!gm.isOwner) roomGroup.remove(gm.mesh); } ghosts.clear(); }
@@ -952,7 +953,15 @@ function applyLive() {
   }
   renderLiveCount();
 }
-function renderLiveCount() { const el = $('liveCount'); if (!el) return; const n = Object.keys(liveState).length; el.hidden = n < 2; el.textContent = `👥 ${n}명`; el.setAttribute('aria-label', `지금 ${n}명이 이 방에 같이 있어요`); el.title = `지금 ${n}명 같이 있어요`; }
+const pokeIn = {}, pokeOut = {};
+function openLivePeople() {
+  const myId = store.info().uid, r = room(); const keys = Object.keys(liveState).filter((k) => k !== myId && !state.blocked.has(k));
+  const rows = keys.map((k) => { const m = (liveState[k] || [])[0] || {}; return `<div class="liveRow"><i class="liveDot" aria-hidden="true"></i><b>${esc(m.name || '이웃')}${r && k === r.id ? ' (방 주인)' : ''}</b><button class="btn" data-poke="${esc(k)}">👋 손 흔들기</button>${r && k !== r.id ? `<button class="btn" data-go="${esc(k)}">방 가기</button>` : ''}</div>`; }).join('');
+  openSheet(`지금 같이 있는 사람 ${keys.length + 1}명`, '나를 포함해 지금 이 방에 있는 사람이에요. 손을 흔들면 상대에게 알림이 가요.', rows || '<p class="muted">지금은 나 혼자예요.</p>');
+  for (const b of sheetExtra.querySelectorAll('[data-poke]')) b.onclick = () => { const k = b.dataset.poke, now = Date.now(); if (pokeOut[k] && now - pokeOut[k] < 10000) return toast('조금 있다가 다시 흔들어 주세요'); pokeOut[k] = now; if (live && live.poke) live.poke(k); doEmote('hi'); const m = (liveState[k] || [])[0] || {}; toast(`${m.name || '이웃'}님에게 손을 흔들었어요`); b.disabled = true; setTimeout(() => { b.disabled = false; }, 10000); };
+  for (const b of sheetExtra.querySelectorAll('[data-go]')) b.onclick = () => { sheet.classList.remove('open'); enterRoomById(b.dataset.go); };
+}
+function renderLiveCount() { const el = $('liveCount'); if (!el) return; if (!el.onclick) el.onclick = openLivePeople; const n = Object.keys(liveState).length; el.hidden = n < 2; el.textContent = `👥 ${n}명`; el.setAttribute('aria-label', `지금 ${n}명이 이 방에 같이 있어요`); el.title = `지금 ${n}명 같이 있어요`; }
 function showEmote(m, kind) {
   const el = document.createElement('div'); el.className = 'emoteFx'; el.textContent = EMO[kind]; labelLayer.appendChild(el);
   emotes.push({ m, el, t0: clock.getElapsedTime(), jump: kind === 'jump', wave: kind === 'hi' || kind === 'five' });
