@@ -164,7 +164,9 @@ add(rbox(0.22, 0.16, wx1 - wx0 + 0.3, FW, 0.05), -N / 2 + 0.05, wy0, 0); add(rbo
 add(rbox(0.22, wy1 - wy0, 0.16, FW, 0.05), -N / 2 + 0.05, (wy0 + wy1) / 2, wx0); add(rbox(0.22, wy1 - wy0, 0.16, FW, 0.05), -N / 2 + 0.05, (wy0 + wy1) / 2, wx1);
 add(rbox(0.12, wy1 - wy0, 0.08, FW, 0.03), -N / 2 + 0.02, (wy0 + wy1) / 2, 0); add(rbox(0.12, 0.08, wx1 - wx0, FW, 0.03), -N / 2 + 0.02, (wy0 + wy1) / 2, 0);
 add(rbox(0.6, 0.12, wx1 - wx0 + 0.6, FW, 0.05), -N / 2 + 0.3, wy0 - 0.1, 0);
-for (const z of [wx0 - 0.5, wx1 + 0.5]) add(rbox(0.12, 3.3, 0.7, 0xffc2d4, 0.06), -N / 2 + 0.25, 3.75, z);
+const curtains = [wx0 - 0.5, wx1 + 0.5].map((z, i) => { const c = add(rbox(0.12, 3.3, 0.7, 0xffc2d4, 0.06), -N / 2 + 0.25, 3.75, z); c.userData.open = z; c.userData.shut = i ? (wx0 + wx1) / 2 + (wx1 - wx0) / 4 : (wx0 + wx1) / 2 - (wx1 - wx0) / 4; c.userData.wOpen = 1; c.userData.wShut = ((wx1 - wx0) / 2 + 0.1) / 0.7; return c; });
+let curtainShut = false, curtainK = 0;
+function toggleCurtain() { curtainShut = !curtainShut; bgm.jingle('click'); toast(curtainShut ? '커튼을 쳤어요' : '커튼을 걷었어요'); }
 add(cyl(0.04, 0.04, wx1 - wx0 + 2.2, 0xd9b48f), -N / 2 + 0.3, 5.45, 0).rotation.x = Math.PI / 2;
 // door
 const glowTex = canvasTex(128, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff8d6'); gr.addColorStop(1, '#ffc96b'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
@@ -879,7 +881,11 @@ function showEmote(m, kind) {
       setTimeout(() => { const mid = new THREE.Group(); mid.position.set((m.position.x + best.position.x) / 2, 0, (m.position.z + best.position.z) / 2); roomGroup.add(mid); const el3 = document.createElement('div'); el3.className = 'emoteFx big'; el3.textContent = '짝! ✨'; labelLayer.appendChild(el3); emotes.push({ m: mid, el: el3, t0: clock.getElapsedTime() }); setTimeout(() => roomGroup.remove(mid), 2500); }, 350); } }
 }
 const BAD = /(씨발|시발|ㅅㅂ|개새|병신|ㅂㅅ|좆|존나|fuck|shit)/gi;
+let careFx = [];
+function careSpray(g, color, fall, y0) { const grp = new THREE.Group(); for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color, transparent: true })); p.position.set((Math.random() - 0.5) * 0.7, y0, (Math.random() - 0.5) * 0.7); grp.add(p); } grp.position.copy(g.position); roomGroup.add(grp); careFx.push({ g: grp, t0: clock.getElapsedTime(), fall, y0 }); }
 function interact(g, d) {
+  if (d.type === 'plant' || d.type === 'hangplant') { careSpray(g, 0x6bb8ff, true, d.type === 'hangplant' ? 4.2 : 2.6); const s0 = g.scale.y; g.scale.y = s0 * 1.08; setTimeout(() => { g.scale.y = s0; }, 700); showItemTip(g, '💧 물을 줬어요. 쑥쑥 자라라!'); return true; }
+  if (d.type === 'fishbowl' || d.type === 'aquarium') { careSpray(g, 0xffb347, true, d.type === 'aquarium' ? 3.4 : 2.4); showItemTip(g, '🐟 먹이를 줬어요. 냠냠!'); return true; }
   if (d.type === 'lamp' && g.userData.lamp) { const L = g.userData.lamp; L.off = !L.off; bgm.jingle('click'); setNight(night); showItemTip(g, L.off ? '💡 스탠드를 껐어요' : '💡 스탠드를 켰어요'); return true; }
   if (d.type === 'tv' && g.userData.screen) { const sc = g.userData.screen; sc.userData.off = !sc.userData.off; sc.material.color.set(sc.userData.off ? 0x111111 : 0xffffff); bgm.jingle('click'); showItemTip(g, sc.userData.off ? '📺 TV를 껐어요' : '📺 TV를 켰어요'); return true; }
   if (d.type === 'piano' || d.type === 'guitar') { bgm.jingle(d.type); showItemTip(g, d.type === 'piano' ? '🎹 띵-동-댕' : '🎸 지잉~'); return true; }
@@ -1299,6 +1305,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
   if (doorNotes.children.length && ray.intersectObject(doorNotes, true).length) { openNotes(); return; }
   { const ph = ray.intersectObjects(pets.map((x) => x.p), true); if (ph.length) { let o = ph[0].object; const pt = pets.find((x) => { let q = o; while (q) { if (q === x.p) return true; q = q.parent; } return false; }); if (pt) { patPet(pt); return; } } }
+  if (ray.intersectObjects([sky, ...curtains], false).length && !ray.intersectObjects(itemMeshes, true).length) { toggleCurtain(); return; }
   const hits = ray.intersectObjects(itemMeshes, true);
   if (hits.length) { let o = hits[0].object; while (o && o.userData.index === undefined) o = o.parent; const d = o && room().items[o.userData.index]; const seat = d && SEATS[d.type];
     if (!seat) { if (d && interact(o, d)) return; const cat = d && CATALOG.find((c) => c.type === d.type); if (cat) { const say = d.type === 'pframe' ? '사진 액자 · 사진첩의 한 장' : `${cat.name}${cat.tag ? ' · ' + cat.tag : ''}`; showItemTip(o, say); } return; } standUp(m); const rr = d.r || 0, lm = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(d.x + Math.sin(rr) * seat.f, -lm, lm), z: THREE.MathUtils.clamp(d.z + Math.cos(rr) * seat.f, -lm, lm), sit: { y: seat.y, ry: rr, sleep: !!seat.sleep, x: d.x + Math.sin(rr) * seat.o, z: d.z + Math.cos(rr) * seat.o } }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), walk.sit); return; }
@@ -1321,6 +1328,9 @@ function tick() {
     limbs(m, d >= 0.05, t);
     if (d < 0.05) { m.userData.heading = m.rotation.y; if (walk.sit) sitDown(m, walk.sit); walk = null; } else { const st = Math.min(d, (walk.run ? 6.4 : 3.2) * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; if (!m.userData.seated) { stepAcc += st; if (stepAcc > 0.45) { stepAcc = 0; dropStep(m); } } m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * (walk.run ? 15 : 9))) * (walk.run ? 0.18 : 0.12); } }
   if (steps.children.length) fadeSteps();
+  { const target = curtainShut ? 1 : 0; if (Math.abs(curtainK - target) > 0.001) { curtainK += (target - curtainK) * Math.min(1, dt * 6); for (const c of curtains) { c.position.z = THREE.MathUtils.lerp(c.userData.open, c.userData.shut, curtainK); c.scale.z = THREE.MathUtils.lerp(1, c.userData.wShut, curtainK); } } }
+  for (const fx of careFx) { const a = (t - fx.t0) / 1.6; if (a >= 1) { roomGroup.remove(fx.g); fx.dead = true; continue; } fx.g.children.forEach((p, i) => { p.position.y = fx.y0 - a * (fx.fall ? 1.2 : -0.6) + Math.sin(i) * 0.05; p.material.opacity = 1 - a; }); }
+  if (careFx.some((f) => f.dead)) careFx = careFx.filter((f) => !f.dead);
   if (!reduce.matches) {
     if (view === 'surf' && owner && !owner.userData.sit && !(walk && walk.m === owner)) { const nw = owner.userData.npc || (owner.userData.npc = { next: t + 4 + Math.random() * 4, to: null });
       if (!nw.to && t > nw.next) { const lim = N / 2 - 1.2; nw.to = { x: THREE.MathUtils.clamp(owner.position.x + (Math.random() - 0.5) * 3.2, -lim, lim), z: THREE.MathUtils.clamp(owner.position.z + (Math.random() - 0.5) * 3.2, -lim, lim) }; }
