@@ -22,10 +22,19 @@ for b in blocks:
     css.append(f"@font-face{{font-family:'Jua';font-weight:400;font-display:swap;src:url(data:font/woff2;base64,{data}) format('woff2');unicode-range:{rng}}}")
 fr=base64.b64encode(open(f'{fd}/fredoka/files/fredoka-latin-700-normal.woff2','rb').read()).decode()
 css.append(f"@font-face{{font-family:'Fredoka';font-weight:700;src:url(data:font/woff2;base64,{fr}) format('woff2')}}")
-import json,sys
+import json,sys,shutil
+dest=sys.argv[2] if len(sys.argv)>2 else 'index.html'
+ext = dest != 'index.html'
+if ext:
+    fdir=os.path.join(os.path.dirname(dest),'fonts'); os.makedirs(fdir,exist_ok=True); css=[]
+    for b in blocks:
+        rng=re.search(r'unicode-range: ([^;]+);',b).group(1); f=re.search(r'url\(\./files/([^)]+\.woff2)\)',b).group(1)
+        shutil.copy(f'{fd}/jua/files/{f}', os.path.join(fdir,f))
+        css.append(f"@font-face{{font-family:'Jua';font-weight:400;font-display:swap;src:url(fonts/{f}) format('woff2');unicode-range:{rng}}}")
+    shutil.copy(f'{fd}/fredoka/files/fredoka-latin-700-normal.woff2', os.path.join(fdir,'fredoka-latin-700-normal.woff2'))
+    css.append("@font-face{font-family:'Fredoka';font-weight:700;font-display:swap;src:url(fonts/fredoka-latin-700-normal.woff2) format('woff2')}")
 cfgf=sys.argv[1] if len(sys.argv)>1 else None
 cfg=('window.DOORY_CONFIG='+json.dumps(json.load(open(cfgf)))+';') if cfgf else ''
 out=src.replace('/*CONFIG*/',cfg).replace('/*FONTS*/','\n'.join(css)).replace('/*BUNDLE*/',open('bundle.js',encoding='utf-8').read().replace('</script','<\\/script'))
-dest=sys.argv[2] if len(sys.argv)>2 else 'index.html'
 open(dest,'w',encoding='utf-8').write(out)
-print(len(css),'font faces', os.path.getsize('index.html')//1024,'KB')
+print(len(css),'font faces', os.path.getsize(dest)//1024,'KB')

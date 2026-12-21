@@ -123,16 +123,21 @@ const skirtR = add(rbox(N, 0.35, 0.08, 0xf3d9b8, 0.03), 0, 0.18, -N / 2 + 0.04);
 // window
 // 창밖: 낮엔 하늘과 구름, 밤엔 별, 겨울(12~2월)엔 눈이 내림
 const SNOW_SEASON = [11, 0, 1].includes(new Date().getMonth());
+const WEATHERS = { auto: '계절 따라', clear: '맑음', rain: '비', sakura: '벚꽃', leaves: '낙엽', snow: '눈' };
+let weatherNow = SNOW_SEASON ? 'snow' : 'clear';
+const weatherOf = (r) => { const w = r && Array.isArray(r.items) ? r.items.find((d) => d.type === '_wear') : null; const k = w && WEATHERS[w.weather] ? w.weather : 'auto'; return k === 'auto' ? (SNOW_SEASON ? 'snow' : 'clear') : k; };
 const skyCanvas = document.createElement('canvas'); skyCanvas.width = skyCanvas.height = 256; const skyG = skyCanvas.getContext('2d');
 const flakes = Array.from({ length: 70 }, () => ({ x: Math.random() * 256, y: Math.random() * 256, r: 1 + Math.random() * 2.5, v: 12 + Math.random() * 24, d: Math.random() * 6 }));
 const skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace;
 function drawSky(t, dark) {
   const g = skyG, w = 256, h = 256, gr = g.createLinearGradient(0, 0, 0, h);
-  if (dark) { gr.addColorStop(0, '#1d2350'); gr.addColorStop(1, '#3a3f7a'); } else { gr.addColorStop(0, SNOW_SEASON ? '#9cc7ea' : '#6fc3ff'); gr.addColorStop(1, '#e4f3ff'); }
+  if (dark) { gr.addColorStop(0, '#1d2350'); gr.addColorStop(1, '#3a3f7a'); } else { gr.addColorStop(0, weatherNow === 'rain' ? '#8a9bb3' : weatherNow === 'snow' ? '#9cc7ea' : weatherNow === 'sakura' ? '#ffd9e6' : weatherNow === 'leaves' ? '#ffd8a8' : '#6fc3ff'); gr.addColorStop(1, '#e4f3ff'); }
   g.fillStyle = gr; g.fillRect(0, 0, w, h);
   if (dark) { g.fillStyle = '#fff7c2'; g.beginPath(); g.arc(190, 60, 22, 0, 7); g.fill(); g.fillStyle = '#1d2350'; g.beginPath(); g.arc(200, 54, 20, 0, 7); g.fill(); g.fillStyle = '#fff'; for (let i = 0; i < 18; i++) { const tw = 0.5 + 0.5 * Math.sin(t * 2 + i); g.globalAlpha = tw; g.fillRect((i * 67) % 250, (i * 41) % 150, 2, 2); } g.globalAlpha = 1; }
   else { g.fillStyle = '#fff'; [[70, 90, 34], [110, 80, 26], [180, 150, 22], [205, 145, 16]].forEach(([x, y, r]) => { g.beginPath(); g.arc((x + t * 4) % 300 - 20, y, r, 0, 7); g.fill(); }); }
-  if (SNOW_SEASON) { g.fillStyle = 'rgba(255,255,255,.92)'; for (const f of flakes) { const y = (f.y + t * f.v) % 270 - 10, x = f.x + Math.sin(t + f.d) * 6; g.beginPath(); g.arc(x, y, f.r, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.fillRect(0, h - 14, w, 14); }
+  if (weatherNow === 'rain') { g.strokeStyle = 'rgba(220,235,255,.8)'; g.lineWidth = 1.5; for (const f of flakes) { const y = (f.y + t * f.v * 9) % 280 - 20, x = (f.x + y * 0.25) % 256; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 3, y + 12); g.stroke(); } }
+  if (weatherNow === 'sakura' || weatherNow === 'leaves') { const cols = weatherNow === 'sakura' ? ['#ffb7cf', '#ffd1e0', '#ff9fbf'] : ['#e9873a', '#c9602a', '#f0b33a']; flakes.forEach((f, i) => { if (i % 2) return; const y = (f.y + t * f.v * 0.8) % 270 - 10, x = f.x + Math.sin(t * 1.3 + f.d) * 14; g.save(); g.translate(x, y); g.rotate(t * 2 + f.d); g.fillStyle = cols[i % 3]; g.beginPath(); g.ellipse(0, 0, f.r + 2, (f.r + 2) * 0.55, 0, 0, 7); g.fill(); g.restore(); }); }
+  if (weatherNow === 'snow') { g.fillStyle = 'rgba(255,255,255,.92)'; for (const f of flakes) { const y = (f.y + t * f.v) % 270 - 10, x = f.x + Math.sin(t + f.d) * 6; g.beginPath(); g.arc(x, y, f.r, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.fillRect(0, h - 14, w, 14); }
   skyTex.needsUpdate = true;
 }
 drawSky(0, false);
@@ -280,13 +285,15 @@ function minimi(shirt, hair, wear, mood) {
   const sh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ color: 0x3a2a20, transparent: true, opacity: 0.22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.045; g.add(sh);
   const body = new THREE.Group(); g.add(body); g.userData.body = body;
   const top = (wear && wear.top) || 'tee', shoes = (wear && wear.shoes) || 'sneaker';
-  for (const sx of [-1, 1]) add(new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.35, 6, 12), mat(top === 'dress' ? 0xffe0c7 : 0x5b6ee1)), 0.17 * sx, 0.3, 0, body);
+  const legs = []; for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(0.17 * sx, 0.55, 0); body.add(piv); add(new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.35, 6, 12), mat(top === 'dress' ? 0xffe0c7 : 0x5b6ee1)), 0, -0.25, 0, piv); legs.push(piv); }
+  const arms = []; for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(0.44 * sx, 1.2, 0); body.add(piv); add(new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.32, 6, 10), mat(shirt)), 0, -0.22, 0, piv); add(sph(0.09, 0xffe0c7), 0, -0.47, 0, piv); piv.rotation.z = 0.12 * sx; arms.push(piv); }
+  g.userData.legs = legs; g.userData.arms = arms;
   if (top === 'dress') { add(rbox(0.7, 0.5, 0.46, shirt, 0.2), 0, 1.08, 0, body); add(cyl(0.34, 0.56, 0.6, shirt, 28), 0, 0.62, 0, body); }
   else add(rbox(0.75, 0.7, 0.5, shirt, 0.22), 0, 0.95, 0, body);
   const lighter = new THREE.Color(shirt).lerp(new THREE.Color(0xffffff), 0.35).getHex();
   if (top === 'hood') { const hd = add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.11, 10, 24), mat(shirt)), 0, 1.33, -0.12, body); hd.rotation.x = Math.PI / 2 - 0.4; add(rbox(0.42, 0.18, 0.05, lighter, 0.05), 0, 0.78, 0.26, body); for (const sx of [-1, 1]) add(cyl(0.015, 0.015, 0.22, 0xffffff), 0.08 * sx, 1.15, 0.27, body); }
   if (top === 'shirt') { for (const sx of [-1, 1]) { const c = add(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 3), mat(0xffffff)), 0.1 * sx, 1.24, 0.24, body); c.rotation.x = Math.PI / 2; c.rotation.z = Math.PI + 0.5 * sx; } for (const y of [1.08, 0.92, 0.76]) add(sph(0.03, 0xffffff), 0, y, 0.26, body); }
-  if (shoes !== 'none') { const sc = shoes === 'boots' ? 0x7a4a2a : shoes === 'slipper' ? 0xffb3c6 : 0xffffff; for (const sx of [-1, 1]) { add(rbox(0.26, shoes === 'boots' ? 0.32 : 0.14, 0.36, sc, 0.06), 0.17 * sx, shoes === 'boots' ? 0.16 : 0.07, 0.05, body); if (shoes === 'sneaker') add(rbox(0.27, 0.04, 0.37, 0xff6b6b, 0.02), 0.17 * sx, 0.02, 0.05, body); } }
+  if (shoes !== 'none') { const sc = shoes === 'boots' ? 0x7a4a2a : shoes === 'slipper' ? 0xffb3c6 : 0xffffff; legs.forEach((lg) => { add(rbox(0.26, shoes === 'boots' ? 0.32 : 0.14, 0.36, sc, 0.06), 0, (shoes === 'boots' ? 0.16 : 0.07) - 0.55, 0.05, lg); if (shoes === 'sneaker') add(rbox(0.27, 0.04, 0.37, 0xff6b6b, 0.02), 0, 0.02 - 0.55, 0.05, lg); }); }
   const head = new THREE.Group(); head.position.set(0, 1.85, 0); body.add(head);
   add(sph(0.62, 0xffe0c7, { roughness: 0.55 }), 0, 0, 0, head);
   const hm = add(new THREE.Mesh(new THREE.SphereGeometry(0.66, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(hair, { roughness: 0.5 })), 0, 0.04, -0.03, head); hm.rotation.x = -0.25;
@@ -356,6 +363,7 @@ function rebuild() {
   visitor = null;
   if (view === 'surf' && state.me) { visitor = minimi(state.me.shirt, state.me.hair, wearOf(state.me), state.me.mood); visitor.position.set(2.3, 0, -2.6); visitor.rotation.y = 0.5; roomGroup.add(visitor); }
   tvVideoFor(r);
+  weatherNow = weatherOf(r); drawSky(clock ? clock.getElapsedTime() : 0, night);
   applySurfaces(r); drawSign(r.name || '내 방'); setPhoto(store.photoUrl(r)); setNight(night);
   for (const gm of ghosts.values()) if (!gm.isOwner && gm.mesh.parent) gm.mesh.parent.remove(gm.mesh);
   ghosts.clear(); if (liveRoom && liveRoom === r.id) applyLive();
@@ -524,7 +532,7 @@ function renderUI() {
     else if (decoTab === 'wall') drawer = Object.entries(WALLS).map(([k, w]) => `<button class="item ${state.me.wall === k ? 'sel' : ''}" data-wall="${k}"><span class="sw" style="background:${w.l}"></span>${w.name}</button>`).join('');
     else if (decoTab === 'theme') drawer = Object.entries(PRESETS).map(([k, p]) => `<button class="item" data-preset="${k}"><span class="sw" style="background:${WALLS[p.wall].l}"></span>${p.name}<small>방 통째로</small></button>`).join('');
     else if (decoTab === 'floor') drawer = Object.entries(FLOORS).map(([k, f]) => `<button class="item ${state.me.floor === k ? 'sel' : ''}" data-floor="${k}"><span class="sw" style="background:${f.a}"></span>${f.name}</button>`).join('');
-    else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"><span class="lab">옷 모양</span><div class="chipPick">${Object.entries(TOPS).map(([k, v]) => `<button class="${wearOf(state.me).top === k ? 'on' : ''}" data-top="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">신발</span><div class="chipPick">${Object.entries(SHOES).map(([k, v]) => `<button class="${wearOf(state.me).shoes === k ? 'on' : ''}" data-shoes="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">소개 카드 색</span><div class="chipPick">${Object.entries(CARDS).map(([k, v]) => `<button class="${cardOf(state.me) === k ? 'on' : ''} cardSw cs-${k}" data-cardt="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">관심사 (3개까지)</span><div class="chipPick">${TAG_PICKS.map((t) => `<button class="${(state.me.tags || []).includes(t) ? 'on' : ''}" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div><span class="lab">모자</span><div class="chipPick">${Object.entries(HATS).map(([k, v]) => `<button class="${wearOf(state.me).hat === k ? 'on' : ''}" data-hat="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">안경</span><div class="chipPick">${Object.entries(GLASSES).map(([k, v]) => `<button class="${wearOf(state.me).glasses === k ? 'on' : ''}" data-glasses="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">오늘의 기분</span><div class="chipPick">${['', ...MOODS].map((m) => `<button class="${(state.me.mood || '') === m ? 'on' : ''}" data-mood="${esc(m)}">${m ? esc(m) : '없음'}</button>`).join('')}</div><span class="lab">내 방 BGM</span><div class="chipPick">${Object.entries(bgm.BGMS).filter(([k, v]) => !v.shop || state.owned.has(v.shop) || state.me.bgm === k).map(([k, v]) => `<button class="${(state.me.bgm || 'lofi') === k ? 'on' : ''}" data-bgm="${k}">${esc(v.name)}</button>`).join('')}</div></div>`;
+    else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"><span class="lab">옷 모양</span><div class="chipPick">${Object.entries(TOPS).map(([k, v]) => `<button class="${wearOf(state.me).top === k ? 'on' : ''}" data-top="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">신발</span><div class="chipPick">${Object.entries(SHOES).map(([k, v]) => `<button class="${wearOf(state.me).shoes === k ? 'on' : ''}" data-shoes="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">창밖 날씨</span><div class="chipPick">${Object.entries(WEATHERS).map(([k, v]) => `<button class="${((state.me.items.find((d) => d.type === '_wear') || {}).weather || 'auto') === k ? 'on' : ''}" data-weather="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">소개 카드 색</span><div class="chipPick">${Object.entries(CARDS).map(([k, v]) => `<button class="${cardOf(state.me) === k ? 'on' : ''} cardSw cs-${k}" data-cardt="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">관심사 (3개까지)</span><div class="chipPick">${TAG_PICKS.map((t) => `<button class="${(state.me.tags || []).includes(t) ? 'on' : ''}" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div><span class="lab">모자</span><div class="chipPick">${Object.entries(HATS).map(([k, v]) => `<button class="${wearOf(state.me).hat === k ? 'on' : ''}" data-hat="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">안경</span><div class="chipPick">${Object.entries(GLASSES).map(([k, v]) => `<button class="${wearOf(state.me).glasses === k ? 'on' : ''}" data-glasses="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">오늘의 기분</span><div class="chipPick">${['', ...MOODS].map((m) => `<button class="${(state.me.mood || '') === m ? 'on' : ''}" data-mood="${esc(m)}">${m ? esc(m) : '없음'}</button>`).join('')}</div><span class="lab">내 방 BGM</span><div class="chipPick">${Object.entries(bgm.BGMS).filter(([k, v]) => !v.shop || state.owned.has(v.shop) || state.me.bgm === k).map(([k, v]) => `<button class="${(state.me.bgm || 'lofi') === k ? 'on' : ''}" data-bgm="${k}">${esc(v.name)}</button>`).join('')}</div></div>`;
     card.innerHTML = `<div class="deco"><div class="decoHead"><b>${d ? esc(cat ? cat.name : d.type) + ' 선택됨' : '가구를 눌러 끌어서 옮겨 보세요'}</b><div class="row">${d ? `${WALL_TYPES.includes(d.type) ? '' : '<button class="btn" id="dRot">돌리기</button>'}<button class="btn" id="dDel">빼기</button>` : ''}${undoStack.length ? '<button class="btn" id="dUndo" aria-label="되돌리기">↶</button>' : ''}<button class="btn primary" id="dDone">완료</button></div></div>
       ${d && COLORABLE.includes(d.type) ? `<div class="colorRow"><span class="lab">색</span>${ITEM_COLORS.map((c) => `<button class="dot sm ${d.color === c ? 'sel' : ''}" data-icolor="${c}" style="background:${hex(c)}" aria-label="가구 색 고르기"></button>`).join('')}</div>` : ''}<div class="seg">${tabs.map(([k, n]) => `<button data-t="${k}" class="${decoTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="drawer">${drawer}</div></div>`;
     $('dDone').onclick = () => { save(true); go('me'); toast('방을 저장했어요'); };
@@ -548,6 +556,7 @@ function renderUI() {
     const setWear = (k, v) => { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w[k] = v; save(); rebuild(); };
     for (const b of card.querySelectorAll('[data-hat]')) b.onclick = () => setWear('hat', b.dataset.hat);
     for (const b of card.querySelectorAll('[data-top]')) b.onclick = () => setWear('top', b.dataset.top);
+    for (const b of card.querySelectorAll('[data-weather]')) b.onclick = () => { setWear('weather', b.dataset.weather); renderUI(); };
     for (const b of card.querySelectorAll('[data-cardt]')) b.onclick = () => { setWear('card', b.dataset.cardt); renderUI(); };
     for (const b of card.querySelectorAll('[data-shoes]')) b.onclick = () => setWear('shoes', b.dataset.shoes);
     for (const b of card.querySelectorAll('[data-tag]')) b.onclick = () => { const t = b.dataset.tag, cur = (state.me.tags || []).filter((x) => x !== t); if (cur.length === (state.me.tags || []).length) { if (cur.length >= 3) { toast('관심사는 3개까지 고를 수 있어요'); return; } cur.push(t); } state.me.tags = cur; save(); renderUI(); };
@@ -999,10 +1008,12 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 let lastT = 0, lastSky = -1, emotes = [];
 const ghosts = new Map();
+function limbs(m, moving, t) { const L = m.userData.legs, A = m.userData.arms; if (!L) return; const s = moving ? Math.sin(t * 13) * 0.55 : 0; L[0].rotation.x = s; L[1].rotation.x = -s; if (A) { A[0].rotation.x = -s * 0.8; A[1].rotation.x = s * 0.8; } }
 function tick() {
   if (document.hidden || document.body.classList.contains('feedOpen')) { requestAnimationFrame(tick); return; }
   const t = clock.getElapsedTime(); const dt = Math.min(0.05, t - lastT); lastT = t;
   if (walk && walk.m) { const m = walk.m, dx = walk.x - m.position.x, dz = walk.z - m.position.z, d = Math.hypot(dx, dz);
+    limbs(m, d >= 0.05, t);
     if (d < 0.05) { m.userData.heading = m.rotation.y; walk = null; } else { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } }
   if (!reduce.matches) {
     if (owner && !(walk && walk.m === owner)) { owner.userData.body.position.y = Math.abs(Math.sin(t * 2)) * 0.06; owner.rotation.y = (owner.userData.heading ?? 0.35) + Math.sin(t * 0.7) * 0.15; }
@@ -1010,8 +1021,8 @@ function tick() {
     for (const s of spinners) s.rotation.y = t * 1.5;
     blinkers.forEach((b, i) => { b.material.emissiveIntensity = 0.3 + 0.9 * (0.5 + 0.5 * Math.sin(t * 3 + i * 1.7)); });
     swimmers.forEach((f, i) => { f.rotation.y = t * (0.9 + (i % 3) * 0.15) + i; f.position.y = (f.userData.baseY || 1.35) + Math.sin(t * 2 + i) * 0.06; });
-    if (SNOW_SEASON && Math.floor(t * 20) !== lastSky) { lastSky = Math.floor(t * 20); drawSky(t, night); }
-    for (const gm of ghosts.values()) { const m = gm.mesh, dx = gm.tx - m.position.x, dz = gm.tz - m.position.z, d = Math.hypot(dx, dz); if (d > 0.05) { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } else m.userData.body.position.y = Math.abs(Math.sin(t * 2 + 2)) * 0.06; }
+    if (weatherNow !== 'clear' && Math.floor(t * 20) !== lastSky) { lastSky = Math.floor(t * 20); drawSky(t, night); }
+    for (const gm of ghosts.values()) { const m = gm.mesh, dx = gm.tx - m.position.x, dz = gm.tz - m.position.z, d = Math.hypot(dx, dz); limbs(m, d > 0.05, t); if (d > 0.05) { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } else m.userData.body.position.y = Math.abs(Math.sin(t * 2 + 2)) * 0.06; }
     for (const em of emotes) { const k = (t - em.t0) / 1.6; if (em.jump && k < 0.4) em.m.userData.body.position.y = Math.sin(k / 0.4 * Math.PI) * 0.9; if (em.wave && k < 1) em.m.rotation.z = Math.sin(k * 25) * 0.15 * (1 - k); }
     emotes = emotes.filter((em) => { if (t - em.t0 > 1.6) { em.m.rotation.z = 0; em.el && em.el.remove(); return false; } return true; });
   }
