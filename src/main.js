@@ -595,7 +595,7 @@ function renderUI() {
   card.dataset.theme = (view === 'me' || view === 'surf') && r ? cardOf(r) : 'basic';
   if (view === 'me') {
     const L = levelOf(state.counts.total);
-    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방 <span class="lv" title="다녀간 사람 ${L.next ? L.next + '명이면 다음 레벨' : '최고 레벨'}">Lv.${L.lv} ${esc(L.title)}</span>${streak >= 2 ? `<span class="streak">📷 ${streak}일 연속</span>` : ''}${store.supports.shop && state.coins != null ? `<button class="coinChip" id="aCoin" aria-label="열쇠코인 ${state.coins}개, 상점 열기">🔑 ${state.coins}</button>` : ''}</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p>${store.supports.explore ? `<button class="awayNote me" id="aAway">${awayOf(r) ? `🚪 자리 비움 · ${esc(awayOf(r))}` : '🚪 자리 비움 메모 남기기'}</button>` : ''}${nowPlaying(r)}<div class="stats">${store.supports.explore ? `<button class="statBtn" id="aFoot"><b>${state.counts.total}</b> 발자국</button>` : `<span><b>${state.counts.total}</b> 다녀감</span>`}<span><b>${state.counts.knock}</b> 똑똑</span>${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 열쇠친구${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
+    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방 <span class="lv" title="다녀간 사람 ${L.next ? L.next + '명이면 다음 레벨' : '최고 레벨'}">Lv.${L.lv} ${esc(L.title)}</span>${streak >= 2 ? `<span class="streak">📷 ${streak}일 연속</span>` : ''}${ageBadge(r)}${store.supports.shop && state.coins != null ? `<button class="coinChip" id="aCoin" aria-label="열쇠코인 ${state.coins}개, 상점 열기">🔑 ${state.coins}</button>` : ''}</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p>${store.supports.explore ? `<button class="awayNote me" id="aAway">${awayOf(r) ? `🚪 자리 비움 · ${esc(awayOf(r))}` : '🚪 자리 비움 메모 남기기'}</button>` : ''}${nowPlaying(r)}<div class="stats">${store.supports.explore ? `<button class="statBtn" id="aFoot"><b>${state.counts.total}</b> 발자국</button>` : `<span><b>${state.counts.total}</b> 다녀감</span>`}<span><b>${state.counts.knock}</b> 똑똑</span>${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 열쇠친구${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
       ${hubRow(r)}<div class="actions"><button class="btn primary" id="aPhoto">${r.photoDay === store.today() ? '한 장 바꾸기' : '오늘의 한 장'}</button><button class="btn" id="aDeco">방 꾸미기</button>${store.supports.share ? '<button class="btn" id="aShare">내 방 링크</button>' : ''}</div>`;
     if ($('npBtn')) $('npBtn').onclick = toggleMusic; bindHub(card, r);
     if ($('aCoin')) $('aCoin').onclick = () => openShop(() => { refreshCoins(); renderUI(); });
@@ -606,7 +606,7 @@ function renderUI() {
     if ($('aShare')) $('aShare').onclick = shareMyRoom;
     if ($('aAway')) $('aAway').onclick = openAway;
   } else if (view === 'surf') {
-    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">열쇠친구</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${state.me ? `<button class="exBtn" id="sTour" aria-pressed="${!!tourT}" aria-label="${tourT ? '방 투어 멈추기' : '방 투어: 8초마다 다음 방으로'}">${tourT ? '⏸ 투어' : '▶ 투어'}</button>` : ''}${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}</h1><p>${esc(r.bio || '')}</p>${awayOf(r) ? `<p class="awayNote">🚪 자리 비움 · ${esc(awayOf(r))}</p>` : ''}${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
+    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">열쇠친구</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${state.me ? `<button class="exBtn" id="sTour" aria-pressed="${!!tourT}" aria-label="${tourT ? '방 투어 멈추기' : '방 투어: 8초마다 다음 방으로'}">${tourT ? '⏸ 투어' : '▶ 투어'}</button>` : ''}${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}${ageBadge(r)}</h1><p>${esc(r.bio || '')}</p>${awayOf(r) ? `<p class="awayNote">🚪 자리 비움 · ${esc(awayOf(r))}</p>` : ''}${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
       ${hubRow(r)}<div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
     $('sKnock').onclick = async () => { if (!state.me) return joinFirst(r.id); try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
     if ($('npBtn')) $('npBtn').onclick = toggleMusic; bindHub(card, r);
@@ -816,7 +816,7 @@ function startMine() {
   if (store.supports.block) store.myBlocks().then((b) => { state.blocked = new Set(b); }).catch(() => {});
   if (store.supports.shop) { store.myPurchases().then((b) => { state.owned = new Set(b); }).catch(() => {}); refreshCoins(); }
   if (store.checkIn) setTimeout(doCheckIn, 2500);
-  setTimeout(bdayNotice, 6500);
+  setTimeout(bdayNotice, 6500); setTimeout(checkAge, 9000);
   if (store.supports.feed && !replyWatch) replyWatch = store.watchMyReplies((ev) => { toast(`내 쪽지에 답글이 달렸어요: ${ev.reply}`); buildFeed(); });
   if (store.watchNoteHearts && !state.heartWatch) state.heartWatch = store.watchNoteHearts((ev) => (buildFeed(), toast(ev.kind === 'mine' ? '내가 남긴 쪽지에 누군가 하트를 눌렀어요 💗' : '내 방명록 쪽지에 누군가 하트를 눌렀어요 💗')));
   if (store.supports.feed && !postWatch) postWatch = store.watchMyPosts((ev) => { toast(ev.kind === 'like' ? '누군가 내 영상에 좋아요를 눌렀어요 ❤️' : `${ev.who}님이 댓글을 남겼어요: ${ev.body}`); buildFeed(); refreshCoins(); });
@@ -906,6 +906,10 @@ function confetti() {
   for (let i = 0; i < 70; i++) { const p = document.createElement('i'); p.style.left = Math.random() * 100 + '%'; p.style.background = cols[i % cols.length]; p.style.animationDelay = (Math.random() * 0.6).toFixed(2) + 's'; p.style.animationDuration = (2 + Math.random() * 1.5).toFixed(2) + 's'; p.style.transform = `rotate(${Math.random() * 360}deg)`; box.appendChild(p); }
   document.body.appendChild(box); setTimeout(() => box.remove(), 4200);
 }
+const roomAge = (r) => (r && r.createdAt ? Math.floor((Date.now() - r.createdAt) / 864e5) + 1 : 0);
+const AGES = [[365, '👑', '1년'], [100, '🏆', '100일'], [50, '🎖️', '50일'], [30, '🌙', '30일'], [7, '🌱', '7일']];
+function ageBadge(r) { const d = roomAge(r), a = AGES.find(([n]) => d >= n); return a && !r.sample ? `<span class="ageBadge" title="방을 만든 지 ${d}일째">${a[1]} ${a[2]}</span>` : ''; }
+function checkAge() { if (!state.me) return; const d = roomAge(state.me), a = AGES.find(([n]) => d === n); if (!a) return; const k = 'doory.age.' + state.me.id + '.' + a[0]; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) { return; } confetti(); toast(`${a[1]} 방을 만든 지 ${a[2]}이 됐어요! 배지를 받았어요`); }
 function levelOf(total) { let i = 0; LEVELS.forEach(([n], k) => { if (total >= n) i = k; }); return { lv: i + 1, title: LEVELS[i][1], next: LEVELS[i + 1] ? LEVELS[i + 1][0] : null }; }
 let streak = 0;
 async function loadStreak() {
@@ -976,11 +980,19 @@ async function loadExtras(r) {
   try { const [diaries, pyeongs] = await Promise.all([store.listDiaries(id), store.listPyeongs(id)]); if (room() && room().id === id) { state.extras = { id, diaries, pyeongs }; buildHotspots(); renderUI(); } } catch (e) {}
 }
 const fmtDay = (t) => new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', timeZone: 'Asia/Seoul' });
-function openDiary(r) {
-  const mine = view === 'me', list = state.extras.id === r.id ? state.extras.diaries : [];
+function diaryCal(list, pick) {
+  const days = new Set(list.map((d) => new Date(d.at + 9 * 3600e3).toISOString().slice(0, 10))), now = KST(), y = now.getUTCFullYear(), mo = now.getUTCMonth(), first = new Date(Date.UTC(y, mo, 1)).getUTCDay(), last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  let cells = '일월화수목금토'.split('').map((w) => `<b class="calW">${w}</b>`).join('') + '<i></i>'.repeat(first);
+  for (let i = 1; i <= last; i++) { const k = `${y}-${String(mo + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`; const has = days.has(k); cells += has ? `<button class="calD on${pick === k ? ' today' : ''}" data-dday="${k}" aria-label="${i}일 다이어리 보기">${i}</button>` : `<span class="calD">${i}</span>`; }
+  return `<details class="dyCal" ${pick ? 'open' : ''}><summary>📅 ${mo + 1}월 달력으로 보기 (${[...days].filter((k) => k.startsWith(`${y}-${String(mo + 1).padStart(2, '0')}`)).length}일 씀)</summary><div class="cal">${cells}</div>${pick ? '<button class="linkBtn" id="dyAll">전체 보기</button>' : ''}</details>`;
+}
+function openDiary(r, pick) {
+  const mine = view === 'me', all = state.extras.id === r.id ? state.extras.diaries : [], list = pick ? all.filter((d) => new Date(d.at + 9 * 3600e3).toISOString().slice(0, 10) === pick) : all;
   const items = list.length ? list.map((d) => `<article class="diary${d.secret ? ' secret' : ''}"><header>${d.secret ? '🔒 ' : ''}${esc(fmtDay(d.at))}${d.mood ? ` · ${esc(d.mood)}` : ''}${mine ? `<button class="peel" data-del="${esc(d.id)}">지우기</button>` : ''}</header>${d.photo ? `<img class="dyPhoto" src="${esc(d.photo)}" alt="다이어리 사진" loading="lazy">` : ''}<p>${esc(d.body)}</p></article>`).join('') : `<p class="muted">${mine ? '아직 쓴 다이어리가 없어요. 오늘 하루를 한 줄로 남겨 보세요.' : '아직 다이어리가 없어요.'}</p>`;
   const form = mine ? `<form id="dyForm" class="noteForm"><label for="dyIn">오늘의 다이어리 (300자)</label><textarea id="dyIn" maxlength="300" rows="3" placeholder="오늘 있었던 일, 지금 기분"></textarea>${store.supports.feed ? `<div class="dyOpts"><label class="btn dyPhotoBtn">📷 사진<input type="file" id="dyPh" accept="image/*" hidden></label><label class="dySecret"><input type="checkbox" id="dySec"> 🔒 비밀글 (나만 보기)</label></div><div id="dyPrev"></div>` : ''}<div class="row" style="margin-top:8px"><button class="btn primary" type="submit">남기기</button></div></form>` : '';
-  openSheet(mine ? '내 다이어리' : `${r.name}의 다이어리`, mine ? '책장에 꽂히는 일기장이에요. 놀러 온 사람도 읽을 수 있고, 🔒 비밀글은 나만 봐요.' : '책장에 꽂힌 일기장이에요.', `${form}<div class="diaries">${items}</div>`);
+  openSheet(mine ? '내 다이어리' : `${r.name}의 다이어리`, mine ? '책장에 꽂히는 일기장이에요. 놀러 온 사람도 읽을 수 있고, 🔒 비밀글은 나만 봐요.' : '책장에 꽂힌 일기장이에요.', `${form}${all.length ? diaryCal(all, pick) : ''}<div class="diaries">${items}</div>`);
+  for (const b of sheetExtra.querySelectorAll('[data-dday]')) b.onclick = () => openDiary(r, b.dataset.dday);
+  if ($('dyAll')) $('dyAll').onclick = () => openDiary(r);
   let dyBlob = null;
   const syncSec = () => { const sec = $('dySec') && $('dySec').checked; if (sec && dyBlob) { dyBlob = null; $('dyPrev').innerHTML = ''; toast('비밀글에는 사진을 붙일 수 없어요'); } if ($('dyPh')) $('dyPh').disabled = sec; };
   if ($('dySec')) $('dySec').onchange = syncSec;
