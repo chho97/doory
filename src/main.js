@@ -660,7 +660,7 @@ function renderUI() {
     if ($('aShare')) $('aShare').onclick = shareMyRoom;
     if ($('aAway')) $('aAway').onclick = openAway;
   } else if (view === 'surf') {
-    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">열쇠친구</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${state.me ? `<button class="exBtn" id="sTour" aria-pressed="${!!tourT}" aria-label="${tourT ? '방 투어 멈추기' : '방 투어: 8초마다 다음 방으로'}">${tourT ? '⏸ 투어' : '▶ 투어'}</button>` : ''}${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}${ageBadge(r)}${waterChip(r)}</h1><p>${esc(r.bio || '')}</p>${awayOf(r) ? `<p class="awayNote">🚪 자리 비움 · ${esc(awayOf(r))}</p>` : ''}${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
+    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">열쇠친구</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${state.me ? `<button class="exBtn" id="sTour" aria-pressed="${!!tourT}" aria-label="${tourT ? '방 투어 멈추기' : '방 투어: 8초마다 다음 방으로'}">${tourT ? '⏸ 투어' : '▶ 투어'}</button>` : ''}${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}${ageBadge(r)}${waterChip(r)}</h1><p>${esc(r.bio || '')}</p>${awayOf(r) ? `<p class="awayNote">🚪 자리 비움 · ${esc(awayOf(r))}</p>` : ''}${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => r.sample || !store.roomsByTag ? `<span>#${esc(t)}</span>` : `<button class="tagChip" data-rtag="${esc(t)}" aria-label="#${esc(t)} 방 더 찾기">#${esc(t)}</button>`).join('')}</div>` : ''}</div>
       ${hubRow(r)}<div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${state.me && !r.sample ? '<button class="btn" id="sDuo" aria-label="같이 찍기">📸</button>' : ''}${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
     $('sKnock').onclick = async () => { if (!state.me) return joinFirst(r.id); try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
     if ($('npBtn')) $('npBtn').onclick = toggleMusic; bindHub(card, r);
@@ -670,6 +670,7 @@ function renderUI() {
     if ($('sPy')) $('sPy').onclick = () => openPyeongs(r);
     if ($('sEx')) $('sEx').onclick = openExplore;
     if ($('sDuo')) $('sDuo').onclick = () => ootdCard('v', true);
+    for (const b of card.querySelectorAll('[data-rtag]')) b.onclick = () => openTagRooms(b.dataset.rtag);
   } else if (view === 'decorate') {
     const d = selected >= 0 ? state.me.items[selected] : null, cat = d && CATALOG.find((c) => c.type === d.type);
     const tabs = [['items', '가구'], ['theme', '테마'], ['wall', '벽지'], ['floor', '바닥'], ['me', '나']];
@@ -717,7 +718,7 @@ function renderUI() {
     for (const b of card.querySelectorAll('[data-oload]')) b.onclick = () => { const w = ww(), o = (w.outfits || [])[+b.dataset.oload]; if (!o) return; for (const k of LOOK_KEYS) if (o[k] != null) w[k] = o[k]; if (SHIRTS.includes(o.shirt)) state.me.shirt = o.shirt; if (HAIRS.includes(o.hair)) state.me.hair = o.hair; save(); rebuild(); renderUI(); toast(`코디 ${+b.dataset.oload + 1}을 입었어요`); };
     for (const b of card.querySelectorAll('[data-shirt]')) b.onclick = () => { state.me.shirt = +b.dataset.shirt; save(); rebuild(); };
     for (const b of card.querySelectorAll('[data-hair]')) b.onclick = () => { state.me.hair = +b.dataset.hair; save(); rebuild(); };
-    const bio = $('bioIn'); if (bio) bio.addEventListener('change', () => { state.me.bio = bio.value.trim().slice(0, 40); save(); });
+    const bio = $('bioIn'); if (bio) bio.addEventListener('change', () => { const v = bio.value.trim().slice(0, 40); if (hasBad(v)) { bio.value = state.me.bio || ''; return toast('고운 말로 적어 주세요'); } state.me.bio = v; save(); });
     const setWear = (k, v) => { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w[k] = v; save(); rebuild(); };
     for (const b of card.querySelectorAll('[data-hat]')) b.onclick = () => setWear('hat', b.dataset.hat);
     for (const b of card.querySelectorAll('[data-top]')) b.onclick = () => setWear('top', b.dataset.top);
@@ -757,7 +758,7 @@ function renderOnboard(card) {
   } else if (obStep === 1) {
     card.innerHTML = `<div class="ob">${dots}<h1>방 문패에 뭐라고 적을까요?</h1><label class="lab" for="obName">이름 (10자까지)</label><input id="obName" maxlength="10" value="${esc(d.name)}" placeholder="예: 춘호" autocomplete="nickname"><label class="lab" for="obBio">한 줄 소개 (40자까지)</label><input id="obBio" maxlength="40" value="${esc(d.bio)}" placeholder="예: 오늘 기분 맑음. 편하게 놀다 가요."><p class="err" id="obErr" role="alert"></p><div class="actions"><button class="btn" id="obBack">이전</button><button class="btn primary" id="obNext">다음</button></div></div>`;
     const nm = $('obName'); nm.addEventListener('input', () => { d.name = nm.value.trim().slice(0, 10); drawSign(d.name || '내 방'); });
-    $('obBio').addEventListener('input', (e) => { d.bio = e.target.value.trim().slice(0, 40); });
+    $('obBio').addEventListener('input', (e) => { const v = e.target.value.trim().slice(0, 40); d.bio = hasBad(v) ? '' : v; });
     setTimeout(() => nm.focus(), 50);
   } else if (obStep === 2) {
     card.innerHTML = `<div class="ob">${dots}<h1>내 미니미를 골라요</h1><div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, d.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, d.hair, 'hair')}</div></div><div class="actions"><button class="btn" id="obBack">이전</button><button class="btn primary" id="obNext">다음</button></div></div>`;
@@ -1237,6 +1238,13 @@ function openLegal() {
   };
 }
 function hubGo(k, r) { if (k === 'hl') return openStory(r.id, { hl: true }); if (k === 'set') return openSettings(); if (k === 'att') return openAttend(); if (k === 'q') return openQuestion(r); if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); else if (k === 'voice') playVoice(r); else if (k === 'vid') openShorts({ owner: r.id, name: r.name }); else if (k === 'shop') openShop(() => { refreshCoins(); renderUI(); }); else if (k === 'blk') openBlockList(); else if (k === 'legal') openLegal(); else if (k === 'more') { openSheet(`${r.name}님`, '', '<div class="actions"><button class="btn" id="rmCopy">이 방 배치 따라 하기</button><button class="btn" id="rmBlock">차단하기</button><button class="btn" id="rmReport">신고하기</button></div>'); $('rmReport').onclick = () => askReport('room', r.id, `${r.name}님의 방`); $('rmCopy').onclick = () => copyLayout(r); $('rmBlock').onclick = () => askBlock(r.id, r.name, () => { loadOthers().then(() => enterRoom(state.visitIndex)); }); } }
+async function openTagRooms(tag) {
+  openSheet(`#${tag} 방`, '같은 관심사를 적어 둔 방이에요. 눌러서 놀러 가요.', '<p class="muted">찾는 중…</p>'); let l = [];
+  try { l = (await store.roomsByTag(tag)).filter((x) => !state.blocked.has(x.id) && !(wearRaw(x).hidden)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">찾지 못했어요. 잠시 뒤 다시 해 주세요.</p>'; return; }
+  const myId = store.info().uid;
+  sheetExtra.innerHTML = l.length ? l.map((x) => `<button class="ilRow wrRow" data-go="${esc(x.id)}"><div><b>${esc(x.name)}님 방${x.id === myId ? ' (내 방)' : ''}</b>${x.bio ? `<p>${esc(x.bio)}</p>` : ''}<p class="muted small">${(x.tags || []).slice(0, 5).map((t) => '#' + esc(t)).join(' ')}</p></div></button>`).join('') : '<p class="muted">아직 이 태그를 적은 방이 없어요.</p>';
+  for (const b of sheetExtra.querySelectorAll('[data-go]')) b.onclick = () => { sheet.classList.remove('open'); if (b.dataset.go === myId) go('me'); else enterRoomById(b.dataset.go); };
+}
 async function openHub(r) {
   const mine = view === 'me', ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = (mine ? state.myNotes : state.notes) || [];
   const L = levelOf(state.counts.total), song = (bgm.BGMS[r.bgm || 'lofi'] || bgm.BGMS.lofi).name;

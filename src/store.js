@@ -183,3 +183,4 @@ export async function pinNote() {}
 export async function myWrittenNotes() { return []; }
 export function watchRoomNotes() { return () => {}; }
 export async function myHiddenPosts() { return []; }
+export async function roomsByTag() { return []; }
