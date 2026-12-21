@@ -676,7 +676,15 @@ function showGuide(i = 0) {
 function streakOf(days) { const set = new Set(days); let n = 0; const d = KST(); for (;;) { const k = d.toISOString().slice(0, 10); if (!set.has(k)) break; n++; d.setUTCDate(d.getUTCDate() - 1); } return n; }
 async function doCheckIn() {
   try { const ok = await store.checkIn(); if (!ok) return; const days = await store.myCheckins(); const n = streakOf(days); refreshCoins();
-    toast(n > 1 ? `출석 도장 쾅! ${n}일 연속이에요 🔑 +1` : '오늘 출석 도장 쾅! 열쇠코인 +1 🔑'); } catch (e) {}
+    toast(n % 7 === 0 ? `${n}일 연속 출석! 보너스까지 열쇠코인 +6 🎉` : n > 1 ? `출석 도장 쾅! ${n}일 연속이에요 🔑 +1` : '오늘 출석 도장 쾅! 열쇠코인 +1 🔑'); } catch (e) {}
+}
+async function openAttend() {
+  let days = []; try { days = await store.myCheckins(); } catch (e) {}
+  const set = new Set(days), n = streakOf(days), d = KST(), y = d.getUTCFullYear(), mo = d.getUTCMonth(), first = new Date(Date.UTC(y, mo, 1)).getUTCDay(), last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(), today = d.getUTCDate();
+  let cells = '일월화수목금토'.split('').map((w) => `<b class="calW">${w}</b>`).join('') + '<i></i>'.repeat(first);
+  for (let i = 1; i <= last; i++) { const k = `${y}-${String(mo + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`; cells += `<span class="calD${set.has(k) ? ' on' : ''}${i === today ? ' today' : ''}" aria-label="${i}일${set.has(k) ? ' 출석' : ''}">${set.has(k) ? '🔑' : i}</span>`; }
+  const left = 7 - (n % 7 || (n ? 7 : 0)) || 7;
+  openSheet(`${mo + 1}월 출석 달력`, `지금 ${n}일 연속이에요. ${n && n % 7 === 0 ? '오늘 7일 연속 보너스 열쇠코인 5개를 받았어요!' : `${left}일 더 이어 오면 보너스 열쇠코인 5개!`}`, `<div class="cal">${cells}</div><p class="muted" style="font-size:12px;margin-top:8px">하루에 한 번 들어오면 도장이 찍히고 열쇠코인 1개가 생겨요. 7일 연속마다 5개를 더 줘요.</p>`);
 }
 const SLOT_KEY = 'doory.slots';
 const readSlots = () => { try { const v = JSON.parse(localStorage.getItem(SLOT_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
@@ -915,7 +923,7 @@ const reduceSound = () => false;
 function hubRow(r) {
   if (r.sample) return '';
   const ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = view === 'me' ? state.myNotes.length : state.notes.length;
-  const it = [['home', '🏠', '홈', ''], store.supports.gallery && ['gal', '📷', '사진첩', ''], store.supports.diary && ['dia', '📔', '다이어리', ex.diaries.length], ['gb', '✍️', '방명록', notes], store.supports.pyeong && ['py', '💬', '친구 한마디', ex.pyeongs.length], voiceOf(r) && ['voice', '🔊', '인사말', ''], ['jb', '🎵', '쥬크박스', ''], store.supports.feed && ['vid', '🎬', '영상·사진', ''], view === 'me' && store.supports.shop && ['shop', '🔑', '상점', ''], view === 'me' && store.supports.block && ['blk', '🚫', '차단 목록', ''], view === 'me' && ['legal', '📄', '약관·탈퇴', ''], view !== 'me' && store.supports.block && state.me && ['more', '⋯', '더 보기', '']].filter(Boolean);
+  const it = [['home', '🏠', '홈', ''], store.supports.gallery && ['gal', '📷', '사진첩', ''], store.supports.diary && ['dia', '📔', '다이어리', ex.diaries.length], ['gb', '✍️', '방명록', notes], store.supports.pyeong && ['py', '💬', '친구 한마디', ex.pyeongs.length], voiceOf(r) && ['voice', '🔊', '인사말', ''], ['jb', '🎵', '쥬크박스', ''], store.supports.feed && ['vid', '🎬', '영상·사진', ''], view === 'me' && store.checkIn && store.supports.shop && ['att', '📅', '출석', ''], view === 'me' && store.supports.shop && ['shop', '🔑', '상점', ''], view === 'me' && store.supports.block && ['blk', '🚫', '차단 목록', ''], view === 'me' && ['legal', '📄', '약관·탈퇴', ''], view !== 'me' && store.supports.block && state.me && ['more', '⋯', '더 보기', '']].filter(Boolean);
   return `<nav class="hubRow" aria-label="미니홈피 메뉴">${it.map(([k, ic, n, c]) => `<button data-hub="${k}"><span aria-hidden="true">${ic}</span>${n}${c !== '' ? `<b>${c}</b>` : ''}</button>`).join('')}</nav>`;
 }
 function bindHub(card, r) { for (const b of card.querySelectorAll('[data-hub]')) b.onclick = () => hubGo(b.dataset.hub, r); }
@@ -943,7 +951,7 @@ function openLegal() {
       try { await store.deleteAccount(); sheet.classList.remove('open'); $('card').innerHTML = '<div class="who"><h1>탈퇴했어요</h1><p>그동안 도어리에 와 줘서 고마워요. 새로 시작하려면 새로고침해 주세요.</p></div>'; } catch (err) { b.disabled = false; b.textContent = '탈퇴'; toast('탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요'); } });
   };
 }
-function hubGo(k, r) { if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); else if (k === 'voice') playVoice(r); else if (k === 'vid') openShorts({ owner: r.id, name: r.name }); else if (k === 'shop') openShop(() => { refreshCoins(); renderUI(); }); else if (k === 'blk') openBlockList(); else if (k === 'legal') openLegal(); else if (k === 'more') { openSheet(`${r.name}님`, '', '<div class="actions"><button class="btn" id="rmCopy">이 방 배치 따라 하기</button><button class="btn" id="rmBlock">차단하기</button><button class="btn" id="rmReport">신고하기</button></div>'); $('rmReport').onclick = () => askReport('room', r.id, `${r.name}님의 방`); $('rmCopy').onclick = () => copyLayout(r); $('rmBlock').onclick = () => askBlock(r.id, r.name, () => { loadOthers().then(() => enterRoom(state.visitIndex)); }); } }
+function hubGo(k, r) { if (k === 'att') return openAttend(); if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); else if (k === 'voice') playVoice(r); else if (k === 'vid') openShorts({ owner: r.id, name: r.name }); else if (k === 'shop') openShop(() => { refreshCoins(); renderUI(); }); else if (k === 'blk') openBlockList(); else if (k === 'legal') openLegal(); else if (k === 'more') { openSheet(`${r.name}님`, '', '<div class="actions"><button class="btn" id="rmCopy">이 방 배치 따라 하기</button><button class="btn" id="rmBlock">차단하기</button><button class="btn" id="rmReport">신고하기</button></div>'); $('rmReport').onclick = () => askReport('room', r.id, `${r.name}님의 방`); $('rmCopy').onclick = () => copyLayout(r); $('rmBlock').onclick = () => askBlock(r.id, r.name, () => { loadOthers().then(() => enterRoom(state.visitIndex)); }); } }
 async function openHub(r) {
   const mine = view === 'me', ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = (mine ? state.myNotes : state.notes) || [];
   const L = levelOf(state.counts.total), song = (bgm.BGMS[r.bgm || 'lofi'] || bgm.BGMS.lofi).name;
@@ -1135,6 +1143,9 @@ const v3 = new THREE.Vector3(); const clock = new THREE.Clock();
 controls.addEventListener('start', () => { const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0'; });
 // 바닥을 톡 누르면 미니미가 걸어감
 let walk = null, downAt = null;
+const steps = new THREE.Group(); scene.add(steps); const stepGeo = new THREE.CircleGeometry(0.15, 14); let stepAcc = 0, stepSide = 1;
+function dropStep(m) { const mat = new THREE.MeshBasicMaterial({ color: 0x4a3426, transparent: true, opacity: 0.6, depthWrite: false }); const f = new THREE.Mesh(stepGeo, mat); f.scale.set(0.7, 1.15, 1); f.rotation.x = -Math.PI / 2; f.rotation.z = -m.rotation.y; const a = m.rotation.y + Math.PI / 2; f.position.set(m.position.x + Math.sin(a) * 0.16 * stepSide, 0.075, m.position.z + Math.cos(a) * 0.16 * stepSide); if (m.parent) { m.parent.updateMatrixWorld(); f.applyMatrix4(m.parent.matrixWorld); } f.userData.born = performance.now(); stepSide = -stepSide; steps.add(f); if (steps.children.length > 16) { const o = steps.children[0]; o.material.dispose(); steps.remove(o); } }
+function fadeSteps() { const now = performance.now(); for (const f of [...steps.children]) { const age = (now - f.userData.born) / 2600; if (age >= 1) { f.material.dispose(); steps.remove(f); } else f.material.opacity = 0.6 * (1 - age); } }
 const SEATS = { sofa: { y: 0.95, f: 1.3, o: 0.15 }, chair: { y: 1.3, f: 1.0, o: 0.05 }, beanbag: { y: 0.75, f: 1.2, o: 0.1 }, bed: { y: 1.75, f: 2.7, o: 1.35, sleep: true }, cushion: { y: 0.5, f: 0.9, o: 0 } };
 function standUp(m) { if (!m || !m.userData.sit) return; m.userData.sit = null; m.userData.body.position.y = 0; m.userData.body.rotation.x = 0; m.position.y = 0; if (m.userData.zzz) { m.userData.zzz.el.remove(); hotspots = hotspots.filter((h) => h !== m.userData.zzz); m.userData.zzz = null; } }
 function sitDown(m, s) { standUp(m); m.position.x = s.x; m.position.z = s.z; m.rotation.y = s.ry; m.userData.sit = s;
@@ -1168,7 +1179,8 @@ function tick() {
   const t = clock.getElapsedTime(); const dt = Math.min(0.05, t - lastT); lastT = t;
   if (walk && walk.m) { const m = walk.m, dx = walk.x - m.position.x, dz = walk.z - m.position.z, d = Math.hypot(dx, dz);
     limbs(m, d >= 0.05, t);
-    if (d < 0.05) { m.userData.heading = m.rotation.y; if (walk.sit) sitDown(m, walk.sit); walk = null; } else { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } }
+    if (d < 0.05) { m.userData.heading = m.rotation.y; if (walk.sit) sitDown(m, walk.sit); walk = null; } else { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; if (!m.userData.seated) { stepAcc += st; if (stepAcc > 0.45) { stepAcc = 0; dropStep(m); } } m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } }
+  if (steps.children.length) fadeSteps();
   if (!reduce.matches) {
     if (owner && !(walk && walk.m === owner)) { owner.userData.body.position.y = Math.abs(Math.sin(t * 2)) * 0.06; owner.rotation.y = (owner.userData.heading ?? 0.35) + Math.sin(t * 0.7) * 0.15; }
     if (visitor && !(walk && walk.m === visitor)) visitor.userData.body.position.y = Math.abs(Math.sin(t * 2 + 1)) * 0.06;
@@ -1238,4 +1250,4 @@ window.addEventListener('online', () => { if (offBar) offBar.hidden = true; toas
 if (!navigator.onLine && offBar) offBar.hidden = false;
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) { sheet.classList.remove('open'); if (lastFocus && lastFocus.focus) lastFocus.focus(); } });
 boot();
-window.__doory = { owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { steps, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
