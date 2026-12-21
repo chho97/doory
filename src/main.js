@@ -1202,6 +1202,17 @@ function openPyeongs(r) {
   for (const b of sheetExtra.querySelectorAll('[data-pdel]')) b.onclick = async () => { try { await store.deletePyeong(r.id, b.dataset.pdel); await loadExtras(r); openPyeongs(r); } catch (err) { toast('지우지 못했어요'); } };
 }
 let exTab = 'friends', exQuery = '', exFound = [];
+function todayPick(rooms) {
+  const day = store.today(), hsh = (t) => { let h = 2166136261; for (const ch of t) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const cand = rooms.filter((r) => !r.sample && !wearRaw(r).hidden && (r.items || []).filter((d) => d.type && d.type[0] !== '_').length >= 4);
+  return cand.length ? [...cand].sort((a, b) => hsh(day + a.id) - hsh(day + b.id))[0] : null;
+}
+async function checkPickedMe() {
+  if (!state.me || !store.supports.explore) return; const day = store.today(); if (pref('picked') === day) return;
+  let others = []; try { others = await store.listRooms(); } catch (e) { return; }
+  const p = todayPick([...others, { ...state.me, id: store.info().uid }]); if (!p || p.id !== store.info().uid) return;
+  setPref('picked', day); confetti(); ntoast('✨ 오늘 내 방이 둘러보기 \'오늘의 추천 방\'에 올랐어요!');
+}
 async function openExplore() {
   openSheet('둘러보기', '놀러 갈 방을 골라 보세요.', '<p class="muted">방을 불러오는 중…</p>');
   await loadOthers(); let hot = {}, week = {}; try { [hot, week] = await Promise.all([store.todayHot(), store.weekHot()]); } catch (e) {}
@@ -1210,9 +1221,7 @@ async function openExplore() {
   const draw = () => {
     const L = lists[exTab]; const tabs = [['friends', `열쇠친구 ${lists.friends.length}`], ['hot', '오늘 인기'], ['week', '🏆 이번 주'], ['qa', `❓ 오늘의 답 ${lists.qa.length}`], ...(state.me && state.me.mood ? [['mood', `${esc(state.me.mood.split(' ')[0])} 같은 기분 ${lists.mood.length}`]] : []), ['fresh', '새로 온 방']];
     const q = exQuery.trim(); const LL = q ? exFound : L;
-    const day = store.today(), hsh = (t) => { let h = 2166136261; for (const ch of t) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-    const cand = real.filter((r) => !state.blocked.has(r.id) && !wearRaw(r).hidden && (r.items || []).filter((d) => d.type && d.type[0] !== '_').length >= 4);
-    const pick = cand.length ? [...cand].sort((a, b) => hsh(day + a.id) - hsh(day + b.id))[0] : null;
+    const pick = todayPick(real.filter((r) => !state.blocked.has(r.id)));
     const pickH = pick && !q ? `<div class="pickCard"><b>✨ 오늘의 추천 방</b><div class="pickRow"><span class="hubAva" style="background:${hex(pick.shirt || 0xff8fab)}">${esc((pick.name || '?').slice(0, 1))}</span><div><b>${esc(pick.name)}의 방</b>${pick.bio ? `<small>${esc(pick.bio)}</small>` : ''}<small>가구 ${(pick.items || []).filter((d) => d.type && d.type[0] !== '_').length}개${(pick.tags || []).length ? ' · ' + pick.tags.slice(0, 3).map((t) => '#' + esc(t)).join(' ') : ''}</small></div><button class="btn primary" data-pickgo="${esc(pick.id)}">놀러 가기</button></div><small class="muted">날마다 바뀌어요</small></div>` : '';
     const tc = {}; for (const r of real) for (const t of (r.tags || [])) if (!state.blocked.has(r.id)) tc[t] = (tc[t] || 0) + 1; const topT = Object.entries(tc).sort((a, b) => b[1] - a[1]).slice(0, 8);
     sheetExtra.innerHTML = pickH + (topT.length && store.roomsByTag ? `<div class="chips exTags" aria-label="인기 관심사"><b class="small">🔥 인기 관심사</b>${topT.map(([t, n]) => `<button class="tagChip" data-rtag="${esc(t)}">#${esc(t)} <small>${n}</small></button>`).join('')}</div>` : '') + `<form class="searchRow" id="exSearch"><label class="sr" for="exQ">방 주인 이름으로 찾기</label><input id="exQ" maxlength="10" placeholder="이름으로 방 찾기" value="${esc(exQuery)}" autocomplete="off"><button class="btn" type="submit">찾기</button></form>` + (q ? `<p class="muted">'${esc(q)}' 찾은 방 ${exFound.length}개 · <button class="linkBtn" id="exClear">지우기</button></p>` : `<div class="seg">${tabs.map(([k, n]) => `<button data-ex="${k}" class="${exTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`) + (LL.length ? `<div class="exGrid">${LL.slice(0, 30).map((r, i) => `<button class="exCard" data-go="${esc(r.id)}"><span class="exSw" style="background:${(WALLS[r.wall] || WALLS.sky).l}"><i style="background:${hex(r.shirt || 0xff8fab)}"></i></span><b>${isBday(r) ? '🎂 ' : ''}${esc(r.name)}의 방</b><small>${esc(exTab === 'qa' && !q ? '💭 ' + qaOf(r) : r.mood || r.bio || '')}</small>${exTab === 'week' && !q ? `<em>${['🥇', '🥈', '🥉'][i] || (i + 1) + '위'} · 이번 주 ${week[r.id]}명</em>` : hot[r.id] ? `<em>오늘 ${hot[r.id]}명</em>` : ''}</button>`).join('')}</div>` : `<p class="muted">${q ? '그 이름의 방이 없어요.' : exTab === 'friends' ? '아직 열쇠친구가 없어요.' : exTab === 'hot' ? '오늘은 아직 놀러 간 사람이 없어요.' : exTab === 'week' ? '이번 주엔 아직 인기 방이 없어요.' : exTab === 'mood' ? '오늘 나랑 같은 기분인 방이 아직 없어요.' : exTab === 'qa' ? `오늘 질문 "${esc(todayQ())}"에 답한 방이 아직 없어요.` : '아직 다른 방이 없어요.'}</p>`);
@@ -1560,6 +1569,7 @@ async function boot() {
 }
 async function bootLoad() { try { afterLoad(await store.loadMyRoom()); } catch (e) { toast('아직 연결이 안 돼요'); } }
 function afterLoad(mine) {
+  if (mine) setTimeout(() => { checkPickedMe(); }, 6000);
   if (mine && Date.now() < Date.parse('2027-01-05T00:00:00+09:00') && pref('day100') !== '1') setTimeout(() => { setPref('day100', '1'); confetti(); toast('🎂 도어리 개발 100일! 꾸미기에서 100일 케이크를 방에 놓아 보세요'); }, 2500);
   if (window.__doory_moved && mine) setTimeout(() => toast(`${mine.name}의 방으로 옮겨 왔어요`), 1500);
   if (window.__doory_moveFailed) setTimeout(() => toast('옮기기 링크가 이미 쓰였거나 만료됐어요'), 1500);
