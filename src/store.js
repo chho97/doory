@@ -177,3 +177,5 @@ export async function renameFolder() {}
 export async function setAudience() {}
 export async function viewStory() {}
 export async function storyViewers() { return []; }
+export async function listHighlights() { return []; }
+export async function setHighlight() {}
