@@ -247,6 +247,8 @@ export async function groupMembers(id) { return must(await sbc().from('group_mem
 export async function myBlocks() { if (!uid) return []; return must(await sbc().from('blocks').select('blocked').eq('blocker', uid)).map((r) => r.blocked); }
 export async function block(id) { const r = await sbc().from('blocks').insert({ blocker: uid, blocked: id }); if (r.error && r.error.code !== '23505') throw r.error; }
 export async function unblock(id) { must(await sbc().from('blocks').delete().eq('blocker', uid).eq('blocked', id)); }
+export async function checkIn() { const r = await sbc().from('checkins').insert({ user_id: uid }); if (r.error) { if (r.error.code === '23505') return false; throw r.error; } return true; }
+export async function myCheckins() { return must(await sbc().from('checkins').select('day').eq('user_id', uid).order('day', { ascending: false }).limit(60)).map((x) => x.day); }
 export async function coins() { return must(await sbc().rpc('doory_coins', { uid })); }
 export async function listShop() { return must(await sbc().from('shop_items').select('id,kind,name,price').order('price')); }
 export async function myPurchases() { if (!uid) return []; return must(await sbc().from('purchases').select('item').eq('buyer', uid)).map((r) => r.item); }

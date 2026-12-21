@@ -152,3 +152,8 @@ export const myReplies = none, watchMyReplies = () => () => {};
 export const removeMedia = async () => {};
 export const deleteAccount = nope;
 export const moveLink = nope;
+
+const _ck = new Set();
+const _today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+export async function checkIn() { const d = _today(); if (_ck.has(d)) return false; _ck.add(d); return true; }
+export async function myCheckins() { return [..._ck].sort().reverse(); }
