@@ -19,6 +19,7 @@ const SHIRTS = [0xff8fab, 0x7ec8e3, 0xffd166, 0x7dd3a8, 0xc7a0ff, 0xff9a52];
 const HAIRS = [0x3b2a24, 0x6b4a2f, 0x2e2420, 0xc98b5a, 0x8a8f9c];
 const CATALOG = [
   { type: 'xtree', name: '크리스마스 트리', tag: '겨울 한정' }, { type: 'snowman', name: '눈사람', tag: '겨울 한정' }, { type: 'gift', name: '선물 상자', tag: '겨울 한정' },
+  { type: 'discoball', name: '미러볼', lv: 2 }, { type: 'trophy', name: '황금 트로피', lv: 3 }, { type: 'rainbow', name: '무지개 아치', lv: 4 },
   { type: 'neon', name: '네온사인', shop: 'furn:neon', price: 35 }, { type: 'arcade', name: '오락기', shop: 'furn:arcade', price: 45 }, { type: 'piano', name: '업라이트 피아노', shop: 'furn:piano', price: 60 }, { type: 'aquarium', name: '대형 수족관', shop: 'furn:aquarium', price: 80 },
   { type: 'poster', name: '포스터', tag: '벽에 걸기' }, { type: 'wallshelf', name: '벽 선반', tag: '벽에 걸기' }, { type: 'garland', name: '가랜드', tag: '벽에 걸기' },
   { type: 'fridge', name: '미니 냉장고', tag: '새로' }, { type: 'cushion', name: '고양이 쿠션', tag: '새로' }, { type: 'hangplant', name: '행잉 화분', tag: '새로' }, { type: 'starrug', name: '별 러그', tag: '새로' }, { type: 'cake', name: '케이크', tag: '새로' },
@@ -231,6 +232,9 @@ function build(type, color) {
       const bl = A(rbox(0.08, 2.2, 0.08, 0xb5784a, 0.02), 0, 1.05, -0.45); bl.rotation.x = 0.3;
       A(rbox(1.3, 1.0, 0.06, 0xffffff, 0.02), 0, 1.6, 0.06); const art = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85), mat(0xffffff, { map: easelTex })); art.position.set(0, 1.6, 0.1); g.add(art);
       A(rbox(1.2, 0.06, 0.2, 0xb5784a, 0.02), 0, 1.08, 0.08); g.userData.r = 0.7; break; }
+    case 'discoball': { A(cyl(0.35, 0.45, 0.1, 0x2b2340), 0, 0.05, 0); A(cyl(0.04, 0.04, 2.6, 0xc9ced8, 12, { metalness: 0.8, roughness: 0.2 }), 0, 1.35, 0); const ball = A(new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), mat(0xe8eef8, { metalness: 0.9, roughness: 0.15, flatShading: true })), 0, 3.0, 0); const l = new THREE.PointLight(0xff7ad9, 3, 6, 1.6); l.position.set(0, 3.0, 0.8); g.add(l); g.userData.spin = ball; g.userData.r = 0.6; break; }
+    case 'trophy': { A(rbox(1.0, 1.1, 1.0, 0x2b2340, 0.06), 0, 0.55, 0); const gold = { metalness: 0.85, roughness: 0.25 }; A(cyl(0.3, 0.38, 0.15, 0xffc83a, 24, gold), 0, 1.18, 0); A(cyl(0.07, 0.1, 0.45, 0xffc83a, 16, gold), 0, 1.45, 0); const cup = A(cyl(0.48, 0.2, 0.7, 0xffc83a, 28, gold), 0, 2.0, 0); for (const sx of [-1, 1]) { const h = A(new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 8, 20), mat(0xffc83a, gold)), 0.52 * sx, 2.05, 0); } A(sph(0.09, 0xff6b9a), 0, 2.0, 0.45); g.userData.r = 0.7; break; }
+    case 'rainbow': { const cols = [0xff6b6b, 0xffa94d, 0xffd43b, 0x69db7c, 0x4dabf7, 0x9775fa]; cols.forEach((c, i) => { const r = 1.9 - i * 0.16; const a = A(new THREE.Mesh(new THREE.TorusGeometry(r, 0.08, 10, 40, Math.PI), mat(c, { roughness: 0.6 })), 0, 0.05, 0); }); for (const sx of [-1, 1]) { const cl = A(sph(0.38, 0xffffff, { roughness: 0.9 }), 1.55 * sx, 0.3, 0); cl.scale.set(1.3, 0.8, 0.9); } g.userData.r = 1.6; break; }
     case 'neon': { const tex = canvasTex(512, 200, (gg, w, h) => { gg.clearRect(0, 0, w, h); gg.font = '700 120px Fredoka, sans-serif'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.shadowColor = '#ff4fa3'; gg.shadowBlur = 28; gg.strokeStyle = '#ffd1ec'; gg.lineWidth = 6; gg.strokeText('doory', w / 2, h / 2); gg.fillStyle = '#ff6fb8'; gg.fillText('doory', w / 2, h / 2); }); A(rbox(2.7, 1.1, 0.06, 0x2b2340, 0.04), 0, 4.3, 0.05); const pl = A(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.0), new THREE.MeshBasicMaterial({ map: tex, transparent: true })), 0, 4.3, 0.1); pl.castShadow = false; const l = new THREE.PointLight(0xff5fb0, 6, 5, 1.8); l.position.set(0, 4.3, 0.8); g.add(l); g.userData.r = 1.4; g.userData.wall = true; break; }
     case 'arcade': { A(rbox(1.3, 2.6, 1.1, 0x3d2a6b, 0.08), 0, 1.3, 0); const scr = A(new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.75), mat(0x7cf0ff, { emissive: 0x2fd0ff, emissiveIntensity: 0.9 })), 0, 1.95, 0.56); scr.rotation.x = -0.15; A(rbox(1.2, 0.12, 0.5, 0x2b2340, 0.04), 0, 1.38, 0.62); A(cyl(0.03, 0.03, 0.22, 0x222222), -0.25, 1.52, 0.66); A(sph(0.07, 0xff3b5c), -0.25, 1.66, 0.66); for (const [x, c] of [[0.15, 0xffd166], [0.35, 0x7cc576]]) A(cyl(0.06, 0.06, 0.05, c), x, 1.46, 0.64); A(rbox(1.3, 0.3, 0.1, 0xff6b9a, 0.04), 0, 2.45, 0.52); g.userData.blink = [scr]; g.userData.r = 0.8; break; }
     case 'piano': { A(rbox(2.4, 2.2, 0.8, 0x2b1d16, 0.06), 0, 1.1, -0.1); A(rbox(2.4, 0.16, 0.6, 0x2b1d16, 0.04), 0, 1.2, 0.5); A(rbox(2.2, 0.06, 0.45, 0xffffff, 0.02), 0, 1.31, 0.55); for (let i = 0; i < 15; i++) if (i % 7 !== 2 && i % 7 !== 6) A(rbox(0.06, 0.06, 0.25, 0x111111, 0.01), -1.02 + i * 0.146 + 0.073, 1.36, 0.47); A(rbox(1.0, 0.5, 0.5, 0x5a3a2a, 0.05), 0, 0.55, 1.3); g.userData.r = 1.3; g.userData.spot = new THREE.Vector3(0, 2.6, 0); break; }
@@ -528,7 +532,7 @@ function renderUI() {
     const d = selected >= 0 ? state.me.items[selected] : null, cat = d && CATALOG.find((c) => c.type === d.type);
     const tabs = [['items', '가구'], ['theme', '테마'], ['wall', '벽지'], ['floor', '바닥'], ['me', '나']];
     let drawer = '';
-    if (decoTab === 'items') drawer = CATALOG.map((c) => c.shop && !state.owned.has(c.shop) ? `<button class="item locked" data-lock="${c.shop}"><span class="sw sw-${c.type}"></span>${c.name}<small>🔑 ${c.price}</small></button>` : `<button class="item" data-add="${c.type}"><span class="sw sw-${c.type}"></span>${c.name}${c.tag ? `<small>${c.tag}</small>` : c.shop ? '<small>내 것</small>' : ''}</button>`).join('');
+    if (decoTab === 'items') drawer = CATALOG.map((c) => c.lv && levelOf(state.counts.total).lv < c.lv ? `<button class="item locked" data-lvlock="${c.lv}"><span class="sw sw-${c.type}"></span>${c.name}<small>🔒 Lv.${c.lv}</small></button>` : c.shop && !state.owned.has(c.shop) ? `<button class="item locked" data-lock="${c.shop}"><span class="sw sw-${c.type}"></span>${c.name}<small>🔑 ${c.price}</small></button>` : `<button class="item" data-add="${c.type}"><span class="sw sw-${c.type}"></span>${c.name}${c.tag ? `<small>${c.tag}</small>` : c.shop ? '<small>내 것</small>' : ''}</button>`).join('');
     else if (decoTab === 'wall') drawer = Object.entries(WALLS).map(([k, w]) => `<button class="item ${state.me.wall === k ? 'sel' : ''}" data-wall="${k}"><span class="sw" style="background:${w.l}"></span>${w.name}</button>`).join('');
     else if (decoTab === 'theme') drawer = Object.entries(PRESETS).map(([k, p]) => `<button class="item" data-preset="${k}"><span class="sw" style="background:${WALLS[p.wall].l}"></span>${p.name}<small>방 통째로</small></button>`).join('');
     else if (decoTab === 'floor') drawer = Object.entries(FLOORS).map(([k, f]) => `<button class="item ${state.me.floor === k ? 'sel' : ''}" data-floor="${k}"><span class="sw" style="background:${f.a}"></span>${f.name}</button>`).join('');
@@ -545,6 +549,7 @@ function renderUI() {
     if ($('dUndo')) $('dUndo').onclick = undo;
     if (d) { if ($('dRot')) $('dRot').onclick = () => { d.r = +(((d.r || 0) + Math.PI / 2) % (Math.PI * 2)).toFixed(4); itemMeshes[selected].rotation.y = d.r; save(); }; $('dDel').onclick = () => { state.me.items.splice(selected, 1); selected = -1; save(); rebuild(); toast('가구를 뺐어요'); }; }
     for (const b of card.querySelectorAll('.seg button')) b.onclick = () => { decoTab = b.dataset.t; renderUI(); };
+    for (const b of card.querySelectorAll('[data-lvlock]')) b.onclick = () => { const need = LEVELS[+b.dataset.lvlock - 1]; toast(`방문자 ${need[0]}명(Lv.${b.dataset.lvlock} ${need[1]})이 되면 열려요. 지금 ${state.counts.total}명`); };
     for (const b of card.querySelectorAll('[data-lock]')) b.onclick = () => openShop(() => { refreshCoins(); renderUI(); });
     const dr = card.querySelector('.drawer'); if (dr && keepTab === decoTab && keepScroll) dr.scrollLeft = keepScroll;
     for (const b of card.querySelectorAll('[data-add]')) b.onclick = () => { if (state.me.items.length >= 24) { toast('가구는 24개까지 놓을 수 있어요'); return; } state.me.items.push(it(b.dataset.add, +(0.5 + Math.random()).toFixed(2), +(0.5 + Math.random()).toFixed(2))); selected = state.me.items.length - 1; save(); rebuild(); toast('가운데에 놓았어요. 끌어서 옮겨 보세요'); };
@@ -651,7 +656,8 @@ async function enterRoomById(id) {
 }
 // ───── 실시간: 같은 방에 있는 사람 · 감정표현 ─────
 let live = null, liveRoom = null, liveState = {};
-const EMO = { hi: '👋', heart: '💗', jump: '⭐' };
+const EMO = { hi: '👋', heart: '💗', jump: '⭐', laugh: '😆', wow: '😮', cry: '😭', angry: '😤', love: '🥰' };
+const FACES = ['laugh', 'wow', 'cry', 'angry', 'love'];
 function myActor() { return view === 'surf' ? visitor : owner; }
 function joinLiveFor(r) {
   const id = r && !r.sample ? r.id : null;
@@ -700,6 +706,8 @@ function openSay() {
 function doEmote(kind) { const a = myActor(); if (!a) return; showEmote(a, kind); if (live) live.emote(kind); }
 for (const b of document.querySelectorAll('[data-emote]')) b.addEventListener('click', () => doEmote(b.dataset.emote));
 if ($('sayBtn')) $('sayBtn').addEventListener('click', openSay);
+if ($('faceBtn')) $('faceBtn').addEventListener('click', () => { const row = $('faceRow'); row.hidden = !row.hidden; });
+for (const b of document.querySelectorAll('[data-face]')) b.addEventListener('click', () => { doEmote(b.dataset.face); $('faceRow').hidden = true; });
 // ───── 방 레벨 · 한 장 연속 · 알림함 ─────
 const LEVELS = [[0, '새 방'], [5, '단골 생김'], [20, '동네 사랑방'], [50, '인기 미니룸'], [150, '전설의 방']];
 function levelOf(total) { let i = 0; LEVELS.forEach(([n], k) => { if (total >= n) i = k; }); return { lv: i + 1, title: LEVELS[i][1], next: LEVELS[i + 1] ? LEVELS[i + 1][0] : null }; }
