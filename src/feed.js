@@ -7,7 +7,7 @@ export function initFeed(ctx) {
   C = ctx;
   const el = document.createElement('div');
   el.id = 'feed'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '도어리 피드'); el.hidden = true;
-  el.innerHTML = `<header class="fdTop"><button class="fdIcon" id="fdClose" aria-label="피드 닫기">←</button><div class="fdTabs" role="tablist"><button role="tab" data-ft="all">피드</button><button role="tab" data-ft="groups">그룹</button><button role="tab" data-ft="saved">🔖 저장</button></div><button class="fdIcon fdAdd" id="fdAdd" aria-label="영상·사진 올리기">＋</button></header>
+  el.innerHTML = `<header class="fdTop"><button class="fdIcon" id="fdClose" aria-label="피드 닫기">←</button><div class="fdTabs" role="tablist"><button role="tab" data-ft="all">피드</button><button role="tab" data-ft="groups">그룹</button><button role="tab" data-ft="saved">🔖 저장</button></div><button class="fdIcon fdAdd" id="fdAdd" aria-label="영상·사진 올리기">＋</button><button class="fdIcon fdAuto" id="fdAuto" aria-pressed="true" aria-label="영상 자동 재생">▶</button></header>
   <div class="fdSub" id="fdSub" hidden></div><div class="stories" id="fdStories" aria-label="스토리"></div><div class="fdList" id="fdList"></div>`;
   document.body.appendChild(el);
   const sv = document.createElement('div'); sv.id = 'storyView'; sv.hidden = true; sv.setAttribute('role', 'dialog'); sv.setAttribute('aria-label', '스토리');
@@ -16,10 +16,12 @@ export function initFeed(ctx) {
   C.$('fdClose').onclick = closeFeed;
   for (const b of el.querySelectorAll('[data-ft]')) b.onclick = () => { fd.owner = null; fd.group = null; fd.tag = null; fd.mode = b.dataset.ft; render(); };
   C.$('fdAdd').onclick = () => openUpload();
+  const syncAuto = () => { const b = C.$('fdAuto'); if (!b) return; const on = autoPlay(); b.setAttribute('aria-pressed', on); b.textContent = on ? '▶' : '⏸'; b.title = on ? '영상 자동 재생 켜짐' : '영상 자동 재생 꺼짐 (눌러서 재생)'; };
+  if (C.$('fdAuto')) { syncAuto(); C.$('fdAuto').onclick = () => { try { localStorage.setItem('doory.autoplay', autoPlay() ? 'off' : 'on'); } catch (e) {} syncAuto(); C.toast(autoPlay() ? '영상이 저절로 재생돼요' : '영상 자동 재생을 껐어요. 영상을 누르면 재생돼요 (데이터 아끼기)'); if (!autoPlay()) for (const v of document.querySelectorAll('#fdList video')) v.pause(); }; }
   fi.addEventListener('change', onPick);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sv.hidden) closeStory(); });
   artObs = new IntersectionObserver((ents) => { for (const en of ents) { if (!en.isIntersecting || en.intersectionRatio < 0.6) continue; const p = fd.items.find((x) => x.id === en.target.dataset.pid); const v = en.target.querySelector('video'); setBgm(p && p.bgm && (!v || v.muted) ? p.bgm : ''); } }, { threshold: [0, 0.6, 1] });
-  observer = new IntersectionObserver((ents) => { for (const en of ents) { const v = en.target; if (en.isIntersecting && en.intersectionRatio > 0.6) { v.play().catch(() => {}); } else v.pause(); } }, { threshold: [0, 0.6, 1] });
+  observer = new IntersectionObserver((ents) => { for (const en of ents) { const v = en.target; if (en.isIntersecting && en.intersectionRatio > 0.6) { if (autoPlay()) v.play().catch(() => {}); else if (!v.dataset.tapHint) { v.dataset.tapHint = '1'; } } else v.pause(); } }, { threshold: [0, 0.6, 1] });
 }
 let observer = null, artObs = null, bgmOn = '';
 function score(p) {
@@ -43,7 +45,10 @@ async function render(startId) {
   const list = C.$('fdList'), sub = C.$('fdSub'), st = C.$('fdStories');
   for (const b of document.querySelectorAll('[data-ft]')) b.setAttribute('aria-selected', String(b.dataset.ft === fd.mode || (fd.mode === 'group' && b.dataset.ft === 'groups')));
   sub.hidden = !(fd.mode === 'owner' || fd.mode === 'group' || fd.mode === 'tag' || fd.mode === 'saved' || fd.mode === 'one');
-  if (fd.mode === 'saved') { const fs = [...new Set([...(fd.savedF || new Map()).values()])].sort(); sub.innerHTML = `<b>🔖 저장</b><div class="fdHot"><button class="fdTag chip ${fd.folder == null ? 'on' : ''}" data-fold="*">전체</button>${fs.map((f) => `<button class="fdTag chip ${fd.folder === f ? 'on' : ''}" data-fold="${C.esc(f)}">📁 ${C.esc(f || '기본')}</button>`).join('')}</div>`; for (const b of sub.querySelectorAll('[data-fold]')) b.onclick = () => { fd.folder = b.dataset.fold === '*' ? null : b.dataset.fold; render(); }; }
+  if (fd.mode === 'saved') { const fs = [...new Set([...(fd.savedF || new Map()).values()])].sort(); sub.innerHTML = `<b>🔖 저장</b><div class="fdHot"><button class="fdTag chip ${fd.folder == null ? 'on' : ''}" data-fold="*">전체</button>${fs.map((f) => `<button class="fdTag chip ${fd.folder === f ? 'on' : ''}" data-fold="${C.esc(f)}">📁 ${C.esc(f || '기본')}</button>`).join('')}</div>`; for (const b of sub.querySelectorAll('[data-fold]')) b.onclick = () => { fd.folder = b.dataset.fold === '*' ? null : b.dataset.fold; render(); };
+    if (fd.folder) { const ed = document.createElement('div'); ed.className = 'foldEd'; ed.innerHTML = '<button class="fdChip" id="foRen">✏️ 이름 바꾸기</button><button class="fdChip" id="foDel">🗑 폴더 지우기</button>'; sub.appendChild(ed);
+      C.$('foRen').onclick = () => { C.openSheet(`'${fd.folder}' 폴더 이름 바꾸기`, '', `<input id="foNew" class="txtIn" maxlength="12" value="${C.esc(fd.folder)}"><div class="actions"><button class="btn primary" id="foGo">바꾸기</button></div>`); C.$('foGo').onclick = async () => { const nv = C.$('foNew').value.trim().slice(0, 12); if (!nv || nv === fd.folder) return C.closeSheet(); try { await C.store.renameFolder(fd.folder, nv); for (const [k, v] of fd.savedF) if (v === fd.folder) fd.savedF.set(k, nv); fd.folder = nv; C.closeSheet(); C.toast('폴더 이름을 바꿨어요'); render(); } catch (e) { C.toast('바꾸지 못했어요'); } }; };
+      C.$('foDel').onclick = () => { C.openSheet(`'${fd.folder}' 폴더를 지울까요?`, '저장한 글은 지워지지 않고 폴더 없이 남아요.', '<div class="actions"><button class="btn primary" id="foDelYes">폴더 지우기</button></div>'); C.$('foDelYes').onclick = async () => { try { await C.store.renameFolder(fd.folder, ''); for (const [k, v] of fd.savedF) if (v === fd.folder) fd.savedF.set(k, ''); fd.folder = null; C.closeSheet(); C.toast('폴더를 지웠어요'); render(); } catch (e) { C.toast('지우지 못했어요'); } }; }; } }
   if (fd.mode === 'one') sub.innerHTML = '<b>공유받은 글</b><button class="fdChip" id="f1All">전체 피드</button>', C.$('f1All').onclick = () => { fd.mode = 'all'; render(); };
   if (fd.mode === 'tag') sub.innerHTML = `<b>#${C.esc(fd.tag)}</b><span>이 태그가 붙은 글</span><button class="fdChip" id="ftBack">전체 피드</button>`, C.$('ftBack').onclick = () => { fd.tag = null; fd.mode = 'all'; render(); };
   list.innerHTML = '<p class="fdEmpty">불러오는 중…</p>';
@@ -122,6 +127,7 @@ function mentionPicker(inp) {
     for (const b of box.querySelectorAll('[data-atn]')) b.onclick = () => { const cur = inp.selectionStart ?? inp.value.length, before = inp.value.slice(0, cur).replace(/@([0-9A-Za-z가-힣_]{0,12})$/, '@' + b.dataset.atn + ' '); inp.value = (before + inp.value.slice(cur)).slice(0, 150); box.hidden = true; inp.focus(); inp.setSelectionRange(before.length, before.length); }; };
   inp.addEventListener('input', upd); inp.addEventListener('keyup', upd);
 }
+function autoPlay() { try { return localStorage.getItem('doory.autoplay') !== 'off'; } catch (e) { return true; } }
 function burst(art) { const h = document.createElement('span'); h.className = 'fdBurst'; h.textContent = '❤️'; art.appendChild(h); setTimeout(() => h.remove(), 900); }
 
 let cmSort = 'old';
