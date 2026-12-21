@@ -18,6 +18,7 @@ const SHIRTS = [0xff8fab, 0x7ec8e3, 0xffd166, 0x7dd3a8, 0xc7a0ff, 0xff9a52];
 const HAIRS = [0x3b2a24, 0x6b4a2f, 0x2e2420, 0xc98b5a, 0x8a8f9c];
 const CATALOG = [
   { type: 'xtree', name: '크리스마스 트리', tag: '겨울 한정' }, { type: 'snowman', name: '눈사람', tag: '겨울 한정' }, { type: 'gift', name: '선물 상자', tag: '겨울 한정' },
+  { type: 'poster', name: '포스터', tag: '벽에 걸기' }, { type: 'wallshelf', name: '벽 선반', tag: '벽에 걸기' }, { type: 'garland', name: '가랜드', tag: '벽에 걸기' },
   { type: 'fridge', name: '미니 냉장고', tag: '새로' }, { type: 'cushion', name: '고양이 쿠션', tag: '새로' }, { type: 'hangplant', name: '행잉 화분', tag: '새로' }, { type: 'starrug', name: '별 러그', tag: '새로' }, { type: 'cake', name: '케이크', tag: '새로' },
   { type: 'guitar', name: '통기타' }, { type: 'fishbowl', name: '어항' }, { type: 'easel', name: '그림 이젤' },
   { type: 'sofa', name: '구름 소파' }, { type: 'plant', name: '몬스테라' }, { type: 'lamp', name: '스탠드' }, { type: 'tv', name: '레트로 TV' },
@@ -43,7 +44,8 @@ const PRESETS = {
   camp: { name: '캠핑', wall: 'mint', floor: 'walnut', items: [it('beanbag', 0.6, 1.2, 0.4, 0x7cc576), it('guitar', -1.2, 2.0, 0.8), it('plant', -4.3, -3.0), it('plant', -4.3, 3.6), it('plant', 4.3, -2.4), it('fishbowl', -1.6, -4.1), it('lamp', 4.3, 1.6), it('rug', 0.4, 0.8, 0, 0xe9a35b), it('bed', -3.3, 0.2, 0, 0x7cc576)] },
   winter: { name: '겨울밤', wall: 'sky', floor: 'wood', items: [it('xtree', 3.6, 2.8), it('snowman', 1.4, 3.6, 0.3), it('gift', 2.4, 1.4, 0.4), it('sofa', -3.6, 0.8, Math.PI / 2, 0x8ec5ff), it('rug', 0.4, 0.8, 0, 0xff6b6b), it('lamp', -4.2, 3.4), it('bed', -3.3, -2.4, 0), it('shelf', 4.1, -4.35)] },
 };
-const COLORABLE = ['bed', 'chair', 'rug', 'sofa', 'beanbag', 'cat', 'gift', 'fridge', 'cushion', 'starrug'];
+const WALL_TYPES = ['poster', 'wallshelf', 'garland'];
+const COLORABLE = ['poster', 'garland', 'bed', 'chair', 'rug', 'sofa', 'beanbag', 'cat', 'gift', 'fridge', 'cushion', 'starrug'];
 const ITEM_COLORS = [0xff8fab, 0xffb3c6, 0x8ec5ff, 0x7ec8e3, 0x7cc576, 0xffd166, 0xc7a0ff, 0xe9a35b, 0x5a4d6b, 0xffffff];
 const NOTE_COLORS = ['#fff7a8', '#ffd1dc', '#c9f2dd', '#e3d9ff'];
 
@@ -218,6 +220,9 @@ function build(type, color) {
       const bl = A(rbox(0.08, 2.2, 0.08, 0xb5784a, 0.02), 0, 1.05, -0.45); bl.rotation.x = 0.3;
       A(rbox(1.3, 1.0, 0.06, 0xffffff, 0.02), 0, 1.6, 0.06); const art = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85), mat(0xffffff, { map: easelTex })); art.position.set(0, 1.6, 0.1); g.add(art);
       A(rbox(1.2, 0.06, 0.2, 0xb5784a, 0.02), 0, 1.08, 0.08); g.userData.r = 0.7; break; }
+    case 'poster': { const c = color ?? 0xff8fab; A(rbox(1.8, 2.4, 0.08, 0xffffff, 0.03), 0, 3.6, 0.06); const tex = canvasTex(256, 340, (gg, w, h) => { const col = '#' + c.toString(16).padStart(6, '0'); gg.fillStyle = '#fff8ef'; gg.fillRect(0, 0, w, h); gg.fillStyle = col; gg.beginPath(); gg.arc(w / 2, h * 0.42, 74, 0, 7); gg.fill(); gg.fillStyle = 'rgba(255,255,255,.55)'; gg.fillRect(0, h * 0.42, w, 6); gg.fillStyle = '#3b3355'; gg.font = '700 34px Fredoka, sans-serif'; gg.textAlign = 'center'; gg.fillText('doory', w / 2, h * 0.86); }); const pl = A(new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 })), 0, 3.6, 0.105); pl.castShadow = false; g.userData.r = 0.9; g.userData.wall = true; break; }
+    case 'wallshelf': { A(rbox(2.4, 0.12, 0.6, 0xc98b5a, 0.03), 0, 3.2, 0.3); for (const sx of [-0.9, 0.9]) A(rbox(0.08, 0.35, 0.4, 0xb5784a, 0.02), sx, 3.0, 0.2); A(cyl(0.15, 0.12, 0.3, 0xe98a5b), -0.7, 3.42, 0.3); const lf = A(sph(0.22, 0x7cc576), -0.7, 3.7, 0.3); lf.scale.set(1, 1.2, 1); A(rbox(0.18, 0.5, 0.35, 0xff8fab, 0.03), 0.1, 3.51, 0.3); A(rbox(0.18, 0.44, 0.35, 0x7ec8e3, 0.03), 0.3, 3.48, 0.3); A(cyl(0.16, 0.16, 0.22, 0xffffff), 0.8, 3.37, 0.3); g.userData.r = 1.2; g.userData.wall = true; break; }
+    case 'garland': { const cols = [color ?? 0xff8fab, 0xffd166, 0x7ec8e3, 0x7cc576, 0xc7a0ff]; const pts = []; for (let i = 0; i <= 20; i++) { const t = i / 20; pts.push(new THREE.Vector3(-1.8 + 3.6 * t, 5.0 - Math.sin(t * Math.PI) * 0.5, 0.12)); } const curve = new THREE.CatmullRomCurve3(pts); A(new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 0.02, 6), mat(0xffffff)), 0, 0, 0); for (let i = 1; i < 10; i++) { const p0 = curve.getPoint(i / 10); const f = A(new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 3), mat(cols[i % cols.length], { side: THREE.DoubleSide })), p0.x, p0.y - 0.22, p0.z + 0.02); f.rotation.x = Math.PI; f.rotation.y = Math.PI / 6; } g.userData.r = 1.9; g.userData.wall = true; break; }
     case 'fridge': { const c = color ?? 0x9fe0c8; A(rbox(1.3, 2.4, 1.1, c, 0.18), 0, 1.2, 0); A(rbox(1.24, 0.03, 0.02, 0xffffff, 0.01), 0, 1.6, 0.56); for (const y of [1.0, 2.0]) A(rbox(0.07, 0.4, 0.08, 0xffffff, 0.03), 0.48, y, 0.6); A(sph(0.07, 0xff6b9a), -0.3, 2.1, 0.57); A(sph(0.06, 0xffd166), -0.12, 1.95, 0.57); g.userData.r = 0.75; break; }
     case 'cushion': { const c = color ?? 0xffd1dc; const b = A(sph(0.62, c, { roughness: 0.95 }), 0, 0.3, 0); b.scale.set(1, 0.45, 1); for (const sx of [-1, 1]) { const e = A(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 12), mat(c, { roughness: 0.95 })), 0.32 * sx, 0.56, -0.3); e.rotation.z = -0.3 * sx; } for (const sx of [-1, 1]) A(sph(0.045, 0x2b2340), 0.16 * sx, 0.5, 0.48); A(sph(0.035, 0xff8fab), 0, 0.45, 0.55); g.userData.r = 0.65; break; }
     case 'hangplant': { A(cyl(0.05, 0.05, 3.6, 0xd39a68), 0, 1.8, 0); A(cyl(0.4, 0.45, 0.06, 0xd39a68), 0, 0.03, 0); A(rbox(1.0, 0.06, 0.06, 0xd39a68, 0.02), 0.45, 3.55, 0); A(cyl(0.008, 0.008, 0.7, 0xffffff), 0.85, 3.2, 0); const pot = A(sph(0.32, 0xffffff), 0.85, 2.75, 0); pot.scale.set(1, 0.8, 1); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const v = A(new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.6 + (i % 3) * 0.25, 4, 8), mat(i % 2 ? 0x5fb35a : 0x8fd685)), 0.85 + Math.cos(a) * 0.26, 2.45 - (i % 3) * 0.12, Math.sin(a) * 0.26); v.rotation.z = Math.cos(a) * 0.3; } g.userData.r = 0.6; break; }
@@ -233,11 +238,14 @@ const tvTex = canvasTex(256, 192, (g, w, h) => { const gr = g.createLinearGradie
 
 // =============== minimi ===============
 const HATS = { none: '없음', beanie: '비니', cap: '야구모자', ribbon: '리본', crown: '왕관', santa: '산타 모자' };
+const TAG_PICKS = ['게임', '음악', '사진', '식물', '고양이', '강아지', '커피', '운동', '여행', '개발', '그림', '독서', '요리', '영화'];
+const TOPS = { tee: '반팔티', hood: '후드티', shirt: '셔츠', dress: '원피스' };
+const SHOES = { none: '맨발', sneaker: '운동화', boots: '부츠', slipper: '슬리퍼' };
 const GLASSES = { none: '없음', round: '동그란 안경', sun: '선글라스', star: '별 안경' };
 const capOf = (r) => { const c = r && Array.isArray(r.items) ? r.items.find((d) => d.type === '_cap') : null; return c && typeof c.text === 'string' ? c.text.slice(0, 30) : ''; };
 function setCaption(text) { const items = state.me.items.filter((d) => d.type !== '_cap'); const t = String(text || '').trim().slice(0, 30); if (t) items.push({ type: '_cap', x: 0, z: 0, r: 0, text: t }); state.me.items = items; selected = -1; }
 function askCaption() { openSheet('사진에 한 줄', '오늘의 한 장 아래에 붙일 말이에요. 놀러 온 사람에게 보여요.', `<form id="capForm" class="noteForm"><label for="capIn">한 줄 (30자)</label><div class="row"><input id="capIn" maxlength="30" value="${esc(capOf(state.me))}" placeholder="예: 오늘 노을 미쳤다" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`); $('capForm').addEventListener('submit', (e) => { e.preventDefault(); setCaption($('capIn').value); sheet.classList.remove('open'); save(); rebuild(); toast('사진에 한 줄을 붙였어요'); }); }
-const wearOf = (r) => { const w = (r && Array.isArray(r.items) ? r.items.find((d) => d.type === '_wear') : null) || {}; return { hat: HATS[w.hat] ? w.hat : 'none', glasses: GLASSES[w.glasses] ? w.glasses : 'none' }; };
+const wearOf = (r) => { const w = (r && Array.isArray(r.items) ? r.items.find((d) => d.type === '_wear') : null) || {}; return { hat: HATS[w.hat] ? w.hat : 'none', glasses: GLASSES[w.glasses] ? w.glasses : 'none', top: TOPS[w.top] ? w.top : 'tee', shoes: SHOES[w.shoes] ? w.shoes : 'sneaker' }; };
 function dressUp(head, wear) {
   const h = wear && wear.hat, gl = wear && wear.glasses;
   if (h === 'beanie') { const b = add(new THREE.Mesh(new THREE.SphereGeometry(0.69, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.48), mat(0xe0457a, { roughness: 0.9 })), 0, 0.1, -0.02, head); b.rotation.x = -0.2; add(sph(0.16, 0xffffff, { roughness: 0.9 }), 0, 0.78, -0.12, head); const rim = add(new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.08, 10, 30), mat(0xffffff)), 0, 0.22, -0.02, head); rim.rotation.x = Math.PI / 2 - 0.2; }
@@ -259,8 +267,14 @@ function minimi(shirt, hair, wear, mood) {
   const g = new THREE.Group();
   const sh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ color: 0x3a2a20, transparent: true, opacity: 0.22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.045; g.add(sh);
   const body = new THREE.Group(); g.add(body); g.userData.body = body;
-  for (const sx of [-1, 1]) add(new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.35, 6, 12), mat(0x5b6ee1)), 0.17 * sx, 0.3, 0, body);
-  add(rbox(0.75, 0.7, 0.5, shirt, 0.22), 0, 0.95, 0, body);
+  const top = (wear && wear.top) || 'tee', shoes = (wear && wear.shoes) || 'sneaker';
+  for (const sx of [-1, 1]) add(new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.35, 6, 12), mat(top === 'dress' ? 0xffe0c7 : 0x5b6ee1)), 0.17 * sx, 0.3, 0, body);
+  if (top === 'dress') { add(rbox(0.7, 0.5, 0.46, shirt, 0.2), 0, 1.08, 0, body); add(cyl(0.34, 0.56, 0.6, shirt, 28), 0, 0.62, 0, body); }
+  else add(rbox(0.75, 0.7, 0.5, shirt, 0.22), 0, 0.95, 0, body);
+  const lighter = new THREE.Color(shirt).lerp(new THREE.Color(0xffffff), 0.35).getHex();
+  if (top === 'hood') { const hd = add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.11, 10, 24), mat(shirt)), 0, 1.33, -0.12, body); hd.rotation.x = Math.PI / 2 - 0.4; add(rbox(0.42, 0.18, 0.05, lighter, 0.05), 0, 0.78, 0.26, body); for (const sx of [-1, 1]) add(cyl(0.015, 0.015, 0.22, 0xffffff), 0.08 * sx, 1.15, 0.27, body); }
+  if (top === 'shirt') { for (const sx of [-1, 1]) { const c = add(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 3), mat(0xffffff)), 0.1 * sx, 1.24, 0.24, body); c.rotation.x = Math.PI / 2; c.rotation.z = Math.PI + 0.5 * sx; } for (const y of [1.08, 0.92, 0.76]) add(sph(0.03, 0xffffff), 0, y, 0.26, body); }
+  if (shoes !== 'none') { const sc = shoes === 'boots' ? 0x7a4a2a : shoes === 'slipper' ? 0xffb3c6 : 0xffffff; for (const sx of [-1, 1]) { add(rbox(0.26, shoes === 'boots' ? 0.32 : 0.14, 0.36, sc, 0.06), 0.17 * sx, shoes === 'boots' ? 0.16 : 0.07, 0.05, body); if (shoes === 'sneaker') add(rbox(0.27, 0.04, 0.37, 0xff6b6b, 0.02), 0.17 * sx, 0.02, 0.05, body); } }
   const head = new THREE.Group(); head.position.set(0, 1.85, 0); body.add(head);
   add(sph(0.62, 0xffe0c7, { roughness: 0.55 }), 0, 0, 0, head);
   const hm = add(new THREE.Mesh(new THREE.SphereGeometry(0.66, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(hair, { roughness: 0.5 })), 0, 0.04, -0.03, head); hm.rotation.x = -0.25;
@@ -304,13 +318,14 @@ function applySurfaces(r) {
   skirtL.material.color.set(new THREE.Color(W.l).multiplyScalar(0.85)); skirtR.material.color.set(new THREE.Color(W.r).multiplyScalar(0.9));
   doorPanel.material.color.set(W.door);
 }
+function wallSnap(g, x, z) { const lim = N / 2; if (x + lim < z + lim) { g.position.set(-lim + T / 2 + 0.02, 0, THREE.MathUtils.clamp(z, -lim + 1.2, lim - 1.2)); g.rotation.y = Math.PI / 2; } else { g.position.set(THREE.MathUtils.clamp(x, -lim + 1.2, lim - 1.2), 0, -lim + T / 2 + 0.02); g.rotation.y = 0; } }
 function rebuild() {
   const r = room();
   for (const c of [...roomGroup.children]) { roomGroup.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   itemMeshes = []; lamps = []; spinners = []; blinkers = []; swimmers = [];
   r.items.forEach((d, i) => {
     if (d.type && d.type[0] === '_') { const ph = new THREE.Group(); ph.userData.index = i; ph.userData.hidden = true; itemMeshes.push(ph); return; }
-    const g = build(d.type, d.color); g.position.set(d.x, 0, d.z); g.rotation.y = d.r || 0; g.userData.index = i; roomGroup.add(g); itemMeshes.push(g);
+    const g = build(d.type, d.color); g.position.set(d.x, 0, d.z); g.rotation.y = d.r || 0; if (g.userData.wall) wallSnap(g, d.x, d.z); g.userData.index = i; roomGroup.add(g); itemMeshes.push(g);
     if (g.userData.lamp) lamps.push(g.userData.lamp); if (g.userData.spin) spinners.push(g.userData.spin); if (g.userData.blink) blinkers.push(...g.userData.blink); if (g.userData.swim) swimmers.push(g.userData.swim);
   });
   owner = minimi(r.shirt, r.hair, wearOf(r), r.mood); owner.position.set(0.3, 0, 1.0); owner.rotation.y = 0.35; roomGroup.add(owner); walk = null;
@@ -468,8 +483,8 @@ function renderUI() {
     else if (decoTab === 'wall') drawer = Object.entries(WALLS).map(([k, w]) => `<button class="item ${state.me.wall === k ? 'sel' : ''}" data-wall="${k}"><span class="sw" style="background:${w.l}"></span>${w.name}</button>`).join('');
     else if (decoTab === 'theme') drawer = Object.entries(PRESETS).map(([k, p]) => `<button class="item" data-preset="${k}"><span class="sw" style="background:${WALLS[p.wall].l}"></span>${p.name}<small>방 통째로</small></button>`).join('');
     else if (decoTab === 'floor') drawer = Object.entries(FLOORS).map(([k, f]) => `<button class="item ${state.me.floor === k ? 'sel' : ''}" data-floor="${k}"><span class="sw" style="background:${f.a}"></span>${f.name}</button>`).join('');
-    else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"><span class="lab">모자</span><div class="chipPick">${Object.entries(HATS).map(([k, v]) => `<button class="${wearOf(state.me).hat === k ? 'on' : ''}" data-hat="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">안경</span><div class="chipPick">${Object.entries(GLASSES).map(([k, v]) => `<button class="${wearOf(state.me).glasses === k ? 'on' : ''}" data-glasses="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">오늘의 기분</span><div class="chipPick">${['', ...MOODS].map((m) => `<button class="${(state.me.mood || '') === m ? 'on' : ''}" data-mood="${esc(m)}">${m ? esc(m) : '없음'}</button>`).join('')}</div><span class="lab">내 방 BGM</span><div class="chipPick">${Object.entries(bgm.BGMS).map(([k, v]) => `<button class="${(state.me.bgm || 'lofi') === k ? 'on' : ''}" data-bgm="${k}">${esc(v.name)}</button>`).join('')}</div></div>`;
-    card.innerHTML = `<div class="deco"><div class="decoHead"><b>${d ? esc(cat ? cat.name : d.type) + ' 선택됨' : '가구를 눌러 끌어서 옮겨 보세요'}</b><div class="row">${d ? '<button class="btn" id="dRot">돌리기</button><button class="btn" id="dDel">빼기</button>' : ''}<button class="btn primary" id="dDone">완료</button></div></div>
+    else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"><span class="lab">옷 모양</span><div class="chipPick">${Object.entries(TOPS).map(([k, v]) => `<button class="${wearOf(state.me).top === k ? 'on' : ''}" data-top="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">신발</span><div class="chipPick">${Object.entries(SHOES).map(([k, v]) => `<button class="${wearOf(state.me).shoes === k ? 'on' : ''}" data-shoes="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">관심사 (3개까지)</span><div class="chipPick">${TAG_PICKS.map((t) => `<button class="${(state.me.tags || []).includes(t) ? 'on' : ''}" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div><span class="lab">모자</span><div class="chipPick">${Object.entries(HATS).map(([k, v]) => `<button class="${wearOf(state.me).hat === k ? 'on' : ''}" data-hat="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">안경</span><div class="chipPick">${Object.entries(GLASSES).map(([k, v]) => `<button class="${wearOf(state.me).glasses === k ? 'on' : ''}" data-glasses="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">오늘의 기분</span><div class="chipPick">${['', ...MOODS].map((m) => `<button class="${(state.me.mood || '') === m ? 'on' : ''}" data-mood="${esc(m)}">${m ? esc(m) : '없음'}</button>`).join('')}</div><span class="lab">내 방 BGM</span><div class="chipPick">${Object.entries(bgm.BGMS).map(([k, v]) => `<button class="${(state.me.bgm || 'lofi') === k ? 'on' : ''}" data-bgm="${k}">${esc(v.name)}</button>`).join('')}</div></div>`;
+    card.innerHTML = `<div class="deco"><div class="decoHead"><b>${d ? esc(cat ? cat.name : d.type) + ' 선택됨' : '가구를 눌러 끌어서 옮겨 보세요'}</b><div class="row">${d ? `${WALL_TYPES.includes(d.type) ? '' : '<button class="btn" id="dRot">돌리기</button>'}<button class="btn" id="dDel">빼기</button>` : ''}<button class="btn primary" id="dDone">완료</button></div></div>
       ${d && COLORABLE.includes(d.type) ? `<div class="colorRow"><span class="lab">색</span>${ITEM_COLORS.map((c) => `<button class="dot sm ${d.color === c ? 'sel' : ''}" data-icolor="${c}" style="background:${hex(c)}" aria-label="가구 색 고르기"></button>`).join('')}</div>` : ''}<div class="seg">${tabs.map(([k, n]) => `<button data-t="${k}" class="${decoTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="drawer">${drawer}</div></div>`;
     $('dDone').onclick = () => { save(true); go('me'); toast('방을 저장했어요'); };
     for (const b of card.querySelectorAll('[data-icolor]')) b.onclick = () => { d.color = +b.dataset.icolor; const keep = selected; save(); rebuild(); selected = keep; renderUI(); };
@@ -478,7 +493,7 @@ function renderUI() {
       openSheet(`'${p.name}' 테마로 바꿀까요?`, '벽지·바닥과 가구 배치가 이 테마로 통째로 바뀌어요. 미니미 옷은 그대로예요.', '<div class="actions"><button class="btn primary" id="pYes">바꾸기</button></div>');
       $('pYes').onclick = () => { const wear = state.me.items.filter((x) => x.type && x.type[0] === '_'); state.me.wall = p.wall; state.me.floor = p.floor; state.me.items = [...p.items.map((x) => ({ ...x })), ...wear]; selected = -1; sheet.classList.remove('open'); save(); rebuild(); toast(`'${p.name}' 테마로 바꿨어요`); };
     };
-    if (d) { $('dRot').onclick = () => { d.r = +(((d.r || 0) + Math.PI / 2) % (Math.PI * 2)).toFixed(4); itemMeshes[selected].rotation.y = d.r; save(); }; $('dDel').onclick = () => { state.me.items.splice(selected, 1); selected = -1; save(); rebuild(); toast('가구를 뺐어요'); }; }
+    if (d) { if ($('dRot')) $('dRot').onclick = () => { d.r = +(((d.r || 0) + Math.PI / 2) % (Math.PI * 2)).toFixed(4); itemMeshes[selected].rotation.y = d.r; save(); }; $('dDel').onclick = () => { state.me.items.splice(selected, 1); selected = -1; save(); rebuild(); toast('가구를 뺐어요'); }; }
     for (const b of card.querySelectorAll('.seg button')) b.onclick = () => { decoTab = b.dataset.t; renderUI(); };
     const dr = card.querySelector('.drawer'); if (dr && keepTab === decoTab && keepScroll) dr.scrollLeft = keepScroll;
     for (const b of card.querySelectorAll('[data-add]')) b.onclick = () => { if (state.me.items.length >= 24) { toast('가구는 24개까지 놓을 수 있어요'); return; } state.me.items.push(it(b.dataset.add, +(0.5 + Math.random()).toFixed(2), +(0.5 + Math.random()).toFixed(2))); selected = state.me.items.length - 1; save(); rebuild(); toast('가운데에 놓았어요. 끌어서 옮겨 보세요'); };
@@ -489,6 +504,9 @@ function renderUI() {
     const bio = $('bioIn'); if (bio) bio.addEventListener('change', () => { state.me.bio = bio.value.trim().slice(0, 40); save(); });
     const setWear = (k, v) => { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w[k] = v; save(); rebuild(); };
     for (const b of card.querySelectorAll('[data-hat]')) b.onclick = () => setWear('hat', b.dataset.hat);
+    for (const b of card.querySelectorAll('[data-top]')) b.onclick = () => setWear('top', b.dataset.top);
+    for (const b of card.querySelectorAll('[data-shoes]')) b.onclick = () => setWear('shoes', b.dataset.shoes);
+    for (const b of card.querySelectorAll('[data-tag]')) b.onclick = () => { const t = b.dataset.tag, cur = (state.me.tags || []).filter((x) => x !== t); if (cur.length === (state.me.tags || []).length) { if (cur.length >= 3) { toast('관심사는 3개까지 고를 수 있어요'); return; } cur.push(t); } state.me.tags = cur; save(); renderUI(); };
     for (const b of card.querySelectorAll('[data-glasses]')) b.onclick = () => setWear('glasses', b.dataset.glasses);
     for (const b of card.querySelectorAll('[data-mood]')) b.onclick = () => { state.me.mood = b.dataset.mood; save(); rebuild(); renderUI(); };
     for (const b of card.querySelectorAll('[data-bgm]')) b.onclick = () => { state.me.bgm = b.dataset.bgm; save(); musicOn = b.dataset.bgm !== 'off'; saveMusicPref(); syncMusic(); renderUI(); };
@@ -806,10 +824,19 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   if (!dragging || selected < 0) return;
   pointerTo(e); if (!ray.ray.intersectPlane(floorPlane, hit)) return;
   const g = itemMeshes[selected], rr = Math.min(g.userData.r || 1, 2.2), lim = N / 2 - 0.2;
+  if (g.userData.wall) { wallSnap(g, hit.x + dragOff.x, hit.z + dragOff.z); return; }
   g.position.x = THREE.MathUtils.clamp(hit.x + dragOff.x, -lim + rr * 0.6, lim - rr * 0.6);
   g.position.z = THREE.MathUtils.clamp(hit.z + dragOff.z, -lim + rr * 0.6, lim - rr * 0.6);
 });
 const endDrag = () => { if (!dragging) return; dragging = false; controls.enabled = true; if (selected >= 0) { const d = state.me.items[selected], g = itemMeshes[selected]; d.x = +g.position.x.toFixed(2); d.z = +g.position.z.toFixed(2); save(); } };
+window.addEventListener('keydown', (e) => {
+  if (view !== 'decorate' || selected < 0 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
+  const d = state.me.items[selected], g = itemMeshes[selected]; if (!d || !g || g.userData.hidden) return;
+  const step = e.shiftKey ? 0.5 : 0.2, mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+  if (mv) { e.preventDefault(); const lim = N / 2 - 0.2, rr = Math.min(g.userData.r || 1, 2.2); if (g.userData.wall) wallSnap(g, (g.rotation.y ? -lim : g.position.x) + mv[0], (g.rotation.y ? g.position.z : -lim) + mv[1]); else { g.position.x = THREE.MathUtils.clamp(g.position.x + mv[0], -lim + rr * 0.6, lim - rr * 0.6); g.position.z = THREE.MathUtils.clamp(g.position.z + mv[1], -lim + rr * 0.6, lim - rr * 0.6); } d.x = +g.position.x.toFixed(2); d.z = +g.position.z.toFixed(2); save(); }
+  else if ((e.key === 'r' || e.key === 'R') && !g.userData.wall) { e.preventDefault(); d.r = +(((d.r || 0) + Math.PI / 2) % (Math.PI * 2)).toFixed(4); g.rotation.y = d.r; save(); }
+  else if (e.key === 'Escape') { select(-1); }
+});
 renderer.domElement.addEventListener('pointerup', endDrag); renderer.domElement.addEventListener('pointercancel', endDrag);
 
 
