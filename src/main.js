@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 import * as store from './store_index.js';
 import * as bgm from './bgm.js';
+import qrcode from 'qrcode-generator';
 import { initFeed, openFeed as openShorts, openStory, hasStory, askBlock, askReport, openBlockList, openShop } from './feed.js';
 
 // =============== data ===============
@@ -668,7 +669,7 @@ async function doorGuests() {
   setTimeout(() => { for (const m of guests) if (m.parent) m.parent.remove(m); guests = []; }, 7000);
 }
 function startMine() {
-  setTimeout(() => { let seen = '1'; try { seen = localStorage.getItem('doory.guide'); } catch (e) {} if (!seen && view === 'me') showGuide(0); }, 1200);
+  setTimeout(() => { let seen = '1'; try { seen = localStorage.getItem('doory.guide'); } catch (e) {} if (!seen && view === 'me') showGuide(0); else if (view === 'me' && !sheet.classList.contains('open') && (state.me.createdAt || 0) < Date.now() - 3 * 60000) maybeInstallHint(); }, 1200);
   view = 'me';
   if (!unwatch) unwatch = store.watchMyNotes((list, added) => {
     state.myNotes = list;
@@ -884,11 +885,12 @@ function copyLayout(r) {
     toast(took.length < all.length ? `따라 했어요. 아직 없는 가구 ${all.length - took.length}개는 빠졌어요` : `${r.name}님 방 배치를 따라 했어요`);
   };
 }
+function qrSvg(text) { const q = qrcode(0, 'L'); q.addData(text); q.make(); const n = q.getModuleCount(), c = 6, m = 4 * c, sz = n * c + m * 2; let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${m + x * c} ${m + y * c}h${c}v${c}h-${c}z`; return `<svg class="qrBox" viewBox="0 0 ${sz} ${sz}" role="img" aria-label="옮기기 QR 코드"><rect width="${sz}" height="${sz}" fill="#fff"/><path d="${d}" fill="#2b2340"/></svg>`; }
 function openLegal() {
   openSheet('약관·개인정보·탈퇴', '도어리는 이메일·전화번호 없이 익명 계정으로 써요.', `<div class="juke"><a class="btn" href="terms.html" target="_blank" rel="noopener">📄 이용약관</a><a class="btn" href="privacy.html" target="_blank" rel="noopener">🔒 개인정보처리방침</a>${store.supports.feed ? '<button class="btn" id="lgMove">📱 다른 기기로 옮기기</button>' : ''}</div><label class="toggleRow"><input type="checkbox" id="lgHide" ${(state.me.items.find((d) => d.type === '_wear') || {}).hidden ? 'checked' : ''}> 파도타기·둘러보기에 내 방 안 보이기 (링크로는 들어올 수 있어요)</label>${store.supports.feed ? '<p class="muted small">탈퇴하면 내 방, 올린 사진·영상·음성, 쪽지·댓글·다이어리, 코인과 산 아이템이 모두 지워지고 되돌릴 수 없어요.</p><div class="actions"><button class="btn" id="lgDel">탈퇴하기</button></div>' : ''}`);
   $('lgHide').onchange = () => { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w.hidden = $('lgHide').checked; save(true); toast(w.hidden ? '이제 파도타기에 내 방이 안 보여요' : '다시 파도타기에 내 방이 보여요'); };
   if ($('lgMove')) $('lgMove').onclick = async () => { let link; try { link = await store.moveLink(); } catch (e) { return toast('링크를 만들지 못했어요'); }
-    openSheet('다른 기기로 옮기기', '아래 링크를 새 휴대폰·컴퓨터에서 열면 지금 내 방으로 들어가요. 이 링크는 내 방 열쇠예요. 다른 사람에게 절대 보내지 마세요. 한 번 쓰면 이 링크는 다시 못 써요.', `<input class="linkBox" readonly value="${esc(link)}"><div class="actions"><button class="btn primary" id="mvCopy">링크 복사</button></div>`);
+    openSheet('다른 기기로 옮기기', '아래 링크를 새 휴대폰·컴퓨터에서 열면 지금 내 방으로 들어가요. 이 링크는 내 방 열쇠예요. 다른 사람에게 절대 보내지 마세요. 한 번 쓰면 이 링크는 다시 못 써요.', `${qrSvg(link)}<p class="muted small" style="text-align:center">새 휴대폰 카메라로 찍으면 바로 열려요</p><input class="linkBox" readonly value="${esc(link)}"><div class="actions"><button class="btn primary" id="mvCopy">링크 복사</button></div>`);
     $('mvCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('복사했어요. 새 기기에서 열어 주세요'); } catch (e) { toast('길게 눌러 복사해 주세요'); } }; };
   if ($('lgDel')) $('lgDel').onclick = () => {
     openSheet('정말 탈퇴할까요?', `되돌릴 수 없어요. 확인을 위해 내 방 이름 '${state.me.name}'을(를) 그대로 적어 주세요.`, `<form id="dlF" class="noteForm"><div class="row"><input id="dlIn" autocomplete="off" placeholder="${esc(state.me.name)}"><button class="btn primary" type="submit">탈퇴</button></div></form>`);
@@ -1174,5 +1176,14 @@ initFeed({ store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.cla
 let feedMuted = false;
 if (NEWYEAR) { const nb = document.createElement('div'); nb.id = 'xmasBar'; nb.style.background = '#3d2a6b'; nb.textContent = '🎆 새해 복 많이 받으세요! 창밖을 봐요'; document.body.appendChild(nb); setTimeout(() => nb.remove(), 9000); }
 if (XMAS_DAY) { const xb = document.createElement('div'); xb.id = 'xmasBar'; xb.textContent = '🎄 메리 크리스마스! 오늘은 모든 방에 눈이 내려요'; document.body.appendChild(xb); setTimeout(() => xb.remove(), 9000); }
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
+function maybeInstallHint() {
+  try { if (localStorage.getItem('doory.installHint') || matchMedia('(display-mode: standalone)').matches || navigator.standalone) return; } catch (e) { return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent); if (!installEvt && !ios) return;
+  try { localStorage.setItem('doory.installHint', '1'); } catch (e) {}
+  openSheet('도어리를 홈 화면에 추가할까요?', ios ? '사파리 아래 공유 버튼(□↑)을 누르고 "홈 화면에 추가"를 고르면 앱처럼 바로 열 수 있어요.' : '앱처럼 홈 화면에서 바로 열 수 있어요.', ios ? '' : '<div class="actions"><button class="btn primary" id="instYes">홈 화면에 추가</button></div>');
+  if ($('instYes')) $('instYes').onclick = async () => { sheet.classList.remove('open'); try { installEvt.prompt(); await installEvt.userChoice; } catch (e) {} installEvt = null; };
+}
 boot();
 window.__doory = { owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
