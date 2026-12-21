@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import * as store from './store_index.js';
 import * as bgm from './bgm.js';
 import qrcode from 'qrcode-generator';
+import { BAD, hasBad, cleanSay } from './badwords.js';
 import { initFeed, openFeed as openShorts, openStory, hasStory, askBlock, askReport, openBlockList, openShop } from './feed.js';
 
 // =============== data ===============
@@ -518,7 +519,9 @@ let lastFocus = null;
 function openSheet(title, body, extraHTML = '') { if (!sheet.classList.contains('open')) lastFocus = document.activeElement; sheetTitle.textContent = title; sheetBody.textContent = body; sheetExtra.innerHTML = extraHTML; sheet.classList.add('open'); sheetTitle.tabIndex = -1; setTimeout(() => { if (!sheet.contains(document.activeElement)) sheetTitle.focus({ preventScroll: true }); }, 30); }
 document.getElementById('sheetClose').addEventListener('click', () => sheet.classList.remove('open'));
 const toastEl = document.getElementById('toast'); let toastT;
-function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2400); }
+let toastLock = 0;
+window.addEventListener('doory-bad', () => { toastLock = 0; toast('고운 말로 적어 주세요 🙏'); toastLock = Date.now() + 1800; });
+function toast(msg) { if (Date.now() < toastLock) return; toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2400); }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ago = (t) => { if (!t) return ''; const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; };
 let doodleDirty = false;
@@ -730,7 +733,7 @@ function renderUI() {
     for (const b of card.querySelectorAll('[data-snack]')) b.onclick = () => { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w.snack = b.dataset.snack; save(); renderUI(); };
     for (const b of card.querySelectorAll('[data-eyes]')) b.onclick = () => { setWear('eyes', b.dataset.eyes); renderUI(); };
     for (const b of card.querySelectorAll('[data-size]')) b.onclick = () => { setWear('size', b.dataset.size); renderUI(); };
-    if ($('greetIn')) $('greetIn').oninput = (e) => { const v = e.target.value.trim().slice(0, 20); if (new RegExp(BAD.source, 'i').test(v)) return; let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w.greet = v; save(); };
+    if ($('greetIn')) $('greetIn').oninput = (e) => { const v = e.target.value.trim().slice(0, 20); if (hasBad(v)) return; let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w.greet = v; save(); };
     for (const b of card.querySelectorAll('[data-curt]')) b.onclick = () => { setWear('curtain', b.dataset.curt); applySurfaces(state.me); renderUI(); };
     for (const b of card.querySelectorAll('[data-view]')) b.onclick = () => { setWear('view', b.dataset.view); renderUI(); };
     for (const b of card.querySelectorAll('[data-light]')) b.onclick = () => { setWear('light', b.dataset.light); renderUI(); };
@@ -767,6 +770,7 @@ function renderOnboard(card) {
   const back = $('obBack'); if (back) back.onclick = () => { obStep--; renderUI(); };
   $('obNext').onclick = async () => {
     if (obStep === 1 && !d.name) { $('obErr').textContent = '이름을 한 글자 이상 적어 주세요.'; $('obName').focus(); return; }
+    if (obStep === 1 && hasBad(d.name)) { $('obErr').textContent = '고운 이름으로 적어 주세요.'; $('obName').focus(); return; }
     if (obStep < 3) { obStep++; renderUI(); return; }
     $('obNext').disabled = true;
     state.me = { ...d, id: store.info().uid, createdAt: Date.now() };
@@ -833,7 +837,7 @@ function openQuestion(r) {
   openSheet('오늘의 질문', q, ans + form);
   const btn = $('qaSave'); if (!btn) return;
   btn.onclick = async () => { const v = ($('qaIn').value || '').trim(); if (!v) return toast('답을 적어 주세요');
-    if (new RegExp(BAD.source, 'i').test(v)) return toast('고운 말로 적어 주세요');
+    if (hasBad(v)) return toast('고운 말로 적어 주세요');
     if (mine) { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w.qa = { d: store.today(), a: v.slice(0, 60) }; store.saveMyRoom(state.me, true); sheet.classList.remove('open'); renderUI(); toast('오늘의 질문에 답했어요'); }
     else { try { await store.addNote(r.id, { who: state.me.name, text: '💭 ' + v.slice(0, 36), c: '#e3d9ff' }); sheet.classList.remove('open'); toast(`${r.name}님 방명록에 답을 남겼어요`); } catch (e) { toast('남기지 못했어요. 잠시 뒤 다시 해 주세요'); } } };
 }
@@ -849,7 +853,7 @@ function openAway() {
   openSheet('자리 비움 메모', '놀러 온 사람에게 지금 어디 있는지 알려 줘요. 비우면 사라져요.', `<div class="chipPick">${picks.map((p) => `<button data-aw="${esc(p)}">${esc(p)}</button>`).join('')}</div><input id="awIn" class="txtIn" maxlength="30" value="${esc(cur)}" placeholder="직접 적기 (30자)"><div class="actions"><button class="btn" id="awClear">지우기</button><button class="btn primary" id="awSave">남기기</button></div>`);
   const setA = (v) => { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w.away = v; store.saveMyRoom(state.me, true); sheet.classList.remove('open'); renderUI(); toast(v ? '자리 비움 메모를 남겼어요' : '자리 비움 메모를 지웠어요'); };
   for (const b of sheetExtra.querySelectorAll('[data-aw]')) b.onclick = () => { $('awIn').value = b.dataset.aw; };
-  $('awSave').onclick = () => { const v = $('awIn').value.trim().slice(0, 30); if (new RegExp(BAD.source, 'i').test(v)) return toast('고운 말로 적어 주세요'); setA(v); };
+  $('awSave').onclick = () => { const v = $('awIn').value.trim().slice(0, 30); if (hasBad(v)) return toast('고운 말로 적어 주세요'); setA(v); };
   $('awClear').onclick = () => setA('');
 }
 const SLOT_KEY = 'doory.slots';
@@ -976,9 +980,6 @@ function showEmote(m, kind) {
     if (best) { m.rotation.y = Math.atan2(best.position.x - m.position.x, best.position.z - m.position.z); best.rotation.y = m.rotation.y + Math.PI; const el2 = document.createElement('div'); el2.className = 'emoteFx'; el2.textContent = '✋'; labelLayer.appendChild(el2); emotes.push({ m: best, el: el2, t0: clock.getElapsedTime(), wave: true });
       setTimeout(() => { const mid = new THREE.Group(); mid.position.set((m.position.x + best.position.x) / 2, 0, (m.position.z + best.position.z) / 2); roomGroup.add(mid); const el3 = document.createElement('div'); el3.className = 'emoteFx big'; el3.textContent = '짝! ✨'; labelLayer.appendChild(el3); emotes.push({ m: mid, el: el3, t0: clock.getElapsedTime() }); setTimeout(() => roomGroup.remove(mid), 2500); }, 350); } }
 }
-const BAD = /(씨발|시발|씨빨|시빨|ㅅㅂ|ㅆㅂ|개새|개색|병신|븅신|ㅂㅅ|좆|존나|졸라|ㅈㄴ|닥쳐|꺼져|미친놈|미친년|fuck|shit|bitch)/gi;
-const BADN = new RegExp(BAD.source, 'i');
-function cleanSay(text) { const t = String(text || '').slice(0, 40); const flat = t.replace(/[\s0-9.,!?~^*_\-+=|/\\'"`:;()\[\]{}<>@#$%&]/g, ''); if (BADN.test(flat) && !BADN.test(t)) return '♡'.repeat(Math.min(6, t.length)); return t.replace(BAD, (m) => '♡'.repeat(m.length)); }
 var sayLog = [], sayLogRoom = null, lastSayAt = 0;
 function logSay(who, text, mine) { const r = room(); const rid = r ? r.id : null; if (rid !== sayLogRoom) { sayLog = []; sayLogRoom = rid; } const t = cleanSay(text); if (!t.trim()) return; sayLog.push({ who, text: t, at: Date.now(), mine }); if (sayLog.length > 10) sayLog.shift(); }
 let careFx = [];

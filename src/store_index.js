@@ -3,4 +3,18 @@ import * as art from './store.js';
 import * as sb from './store_sb.js';
 const useSb = typeof window !== 'undefined' && window.DOORY_CONFIG && window.DOORY_CONFIG.supabaseUrl;
 const be = useSb ? sb : art;
-export const { init, info, today, loadMyRoom, saveMyRoom, setErrorHandler, listRooms, getNotes, addNote, deleteNote, watchMyNotes, visit, knock, counts, uploadPhoto, photoUrl, getRoom, myIlchons, ilchonCount, requestIlchon, acceptIlchon, removeIlchon, watchIlchons, addPhotoHistory, listPhotos, shareUrl, supports, listDiaries, addDiary, deleteDiary, listPyeongs, savePyeong, deletePyeong, todayHot, joinLive, listVisitors, deleteMyRoom, searchRooms, mediaUrl, uploadMedia, listFeed, createPost, deletePost, like, listComments, addComment, deleteComment, listStories, addStory, deleteStory, listGroups, createGroup, joinGroup, leaveGroup, groupMembers, myBlocks, block, unblock, coins, listShop, myPurchases, buy, report, myPostActivity, watchMyPosts, weekHot, visitStats, claimInvite, inviteCount, replyNote, myReplies, watchMyReplies, removeMedia, deleteAccount, moveLink, checkIn, myCheckins, noteHearts, heartNote, watchNoteHearts, myHeartActivity, care, myCares, watchCares, waterWeek, editCaption, likeComment, myReplyActivity, myBookmarks, bookmark, postUrl, renameFolder, setAudience, viewStory, storyViewers, listHighlights, setHighlight, pinNote, myWrittenNotes, watchRoomNotes } = be;
+export const { init, info, today, loadMyRoom, saveMyRoom, setErrorHandler, listRooms, getNotes, deleteNote, watchMyNotes, visit, knock, counts, uploadPhoto, photoUrl, getRoom, myIlchons, ilchonCount, requestIlchon, acceptIlchon, removeIlchon, watchIlchons, addPhotoHistory, listPhotos, shareUrl, supports, listDiaries, deleteDiary, listPyeongs, deletePyeong, todayHot, joinLive, listVisitors, deleteMyRoom, searchRooms, mediaUrl, uploadMedia, listFeed, deletePost, like, listComments, deleteComment, listStories, deleteStory, listGroups, joinGroup, leaveGroup, groupMembers, myBlocks, block, unblock, coins, listShop, myPurchases, buy, report, myPostActivity, watchMyPosts, weekHot, visitStats, claimInvite, inviteCount, myReplies, watchMyReplies, removeMedia, deleteAccount, moveLink, checkIn, myCheckins, noteHearts, heartNote, watchNoteHearts, myHeartActivity, care, myCares, watchCares, waterWeek, likeComment, myReplyActivity, myBookmarks, bookmark, postUrl, setAudience, viewStory, storyViewers, listHighlights, setHighlight, pinNote, myWrittenNotes, watchRoomNotes } = be;
+
+// Day 91: 글을 남기는 모든 곳에 같은 금칙어 검사(서버에 보내기 전에 막음)
+import { hasBad, BadWordError } from './badwords.js';
+const guard = (...texts) => { if (texts.some((t) => hasBad(t))) { try { window.dispatchEvent(new CustomEvent('doory-bad')); } catch (e) {} throw new BadWordError(); } };
+export const addNote = async (roomId, note) => { guard(note && note.text); return be.addNote(roomId, note); };
+export const addDiary = async (body, ...a) => { guard(body); return be.addDiary(body, ...a); };
+export const savePyeong = async (roomId, who, body) => { guard(body); return be.savePyeong(roomId, who, body); };
+export const createPost = async (o) => { guard(o && o.caption); return be.createPost(o); };
+export const editCaption = async (id, caption) => { guard(caption); return be.editCaption(id, caption); };
+export const addComment = async (postId, who, body, parent) => { guard(body); return be.addComment(postId, who, body, parent); };
+export const addStory = async (o) => { guard(o && o.caption); return be.addStory(o); };
+export const createGroup = async (g, who) => { guard(g && g.name, g && g.intro); return be.createGroup(g, who); };
+export const replyNote = async (id, text) => { guard(text); return be.replyNote(id, text); };
+export const renameFolder = async (from, to) => { guard(to); return be.renameFolder(from, to); };
