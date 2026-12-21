@@ -161,8 +161,9 @@ function bindBm(p) {
 function moreMenu(p, art) {
   const me = C.store.info().uid === p.owner; curP = p;
   if (me) {
-    C.openSheet('내 글', '', `<label class="lab" for="edCap">설명 고치기 (150자)</label><input id="edCap" class="txtIn" maxlength="150" value="${C.esc(p.caption || '')}"><div class="actions"><button class="btn" id="mDel">이 글 지우기</button><button class="btn primary" id="mEd">설명 저장</button></div><div class="actions">${bmButtons()}</div>`); bindBm(p);
+    C.openSheet('내 글', '', `<label class="lab" for="edCap">설명 고치기 (150자)</label><input id="edCap" class="txtIn" maxlength="150" value="${C.esc(p.caption || '')}"><label class="dySecret" style="margin:8px 0"><input type="checkbox" id="edFr" ${p.friendsOnly ? 'checked' : ''}> 🔒 열쇠친구만 보기</label><div class="actions"><button class="btn" id="mDel">이 글 지우기</button><button class="btn primary" id="mEd">설명 저장</button></div><div class="actions">${bmButtons()}</div>`); bindBm(p);
     mentionPicker(C.$('edCap'));
+    C.$('edFr').onchange = async (e) => { const fr = e.target.checked; try { await C.store.setAudience(p.id, fr ? 'friends' : 'all'); p.friendsOnly = fr; const sm = art && art.querySelector('.fdCap small'); if (sm) sm.textContent = C.ago(p.at) + (fr ? ' · 🔒 열쇠친구만' : ''); C.toast(fr ? '이제 열쇠친구만 볼 수 있어요' : '이제 모두 볼 수 있어요'); } catch (err) { e.target.checked = !fr; C.toast('바꾸지 못했어요'); } };
     C.$('mEd').onclick = async () => { const v = C.$('edCap').value.trim().slice(0, 150); try { await C.store.editCaption(p.id, v); const old = p.caption || ''; p.caption = v; const cap = art && art.querySelector('.fdCap'); if (cap) { cap.innerHTML = tagify(v); for (const t of cap.querySelectorAll('[data-tag]')) t.onclick = () => { fd.tag = t.dataset.tag; fd.mode = 'tag'; fd.owner = null; fd.group = null; render(); }; for (const t of cap.querySelectorAll('[data-at]')) t.onclick = () => goAt(t.dataset.at); } const newAt = (v.match(/@\S+/g) || []).filter((x) => !old.includes(x)).join(' '); if (newAt) mentionNotify(newAt); C.closeSheet(); C.toast('설명을 고쳤어요'); } catch (e) { C.toast('고치지 못했어요'); } };
     C.$('mDel').onclick = () => { C.openSheet('정말 지울까요?', '지운 영상·사진은 되돌릴 수 없어요.', '<div class="actions"><button class="btn primary" id="mDelYes">지우기</button></div>'); C.$('mDelYes').onclick = async () => { try { await C.store.deletePost(p.id, p.path); C.closeSheet(); fd.items = fd.items.filter((x) => x.id !== p.id); art.remove(); C.toast('지웠어요'); } catch (e) { C.toast('지우지 못했어요'); } }; };
   } else {
@@ -228,7 +229,7 @@ async function doUpload(e) {
   const where = (e.target.querySelector('input[name=upW]:checked') || {}).value || 'post', caption = C.$('upCap').value.trim();
   try {
     const path = await C.store.uploadMedia(pending.blob, pending.kind, (f) => { btn.textContent = `올리는 중… ${Math.round(f * 100)}%`; });
-    if (where === 'story') { await C.store.addStory({ kind: pending.kind, path, caption }); C.toast('스토리를 올렸어요. 24시간 동안 보여요'); }
+    if (where === 'story') { await C.store.addStory({ kind: pending.kind, path, caption, audience: C.$('upFriends') && C.$('upFriends').checked ? 'friends' : 'all' }); C.toast('스토리를 올렸어요. 24시간 동안 보여요'); }
     else { await C.store.createPost({ kind: pending.kind, path, caption, group: fd.uploadTo && fd.uploadTo.group, bgm: (C.$('upBgm') || {}).value || '', audience: C.$('upFriends') && C.$('upFriends').checked ? 'friends' : 'all' }); const n = await mentionNotify(caption); C.toast(n ? `올렸어요! 불린 친구 ${n}명에게 알렸어요` : '올렸어요!'); }
     pending = null; C.closeSheet(); if (C.onPosted) C.onPosted(); if (fd.open) render(); else openFeed();
   } catch (err) { btn.disabled = false; btn.textContent = '올리기'; C.toast(/size|exceed|large/i.test(String(err && err.message)) ? `${MAX_MB}MB보다 큰 파일은 올릴 수 없어요` : '올리지 못했어요. 잠시 뒤 다시 해 보세요'); }
