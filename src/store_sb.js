@@ -38,7 +38,7 @@ export function saveMyRoom(room, immediate = false) {
   return new Promise((res) => {
     timer = setTimeout(() => {
       const b = pending; pending = null;
-      chain = chain.then(async () => must(await sbc().from('rooms').upsert(b))).catch(onError).then(res);
+      chain = chain.then(async () => { must(await sbc().from('rooms').upsert(b)); return true; }).catch((e) => { onError(e); return false; }).then(res);
     }, immediate ? 0 : 700);
   });
 }
