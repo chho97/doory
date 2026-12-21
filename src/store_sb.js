@@ -169,7 +169,7 @@ export function joinLive(roomId, me, h) {
       .subscribe(async (st) => { if (st === 'SUBSCRIBED') { try { await ch.track({ id: uid, ...me }); } catch (e) {} } });
   } catch (e) { return null; }
   return {
-    move: (x, z) => { me.x = x; me.z = z; ch.send({ type: 'broadcast', event: 'move', payload: { id: uid, x, z } }); ch.track({ id: uid, ...me }).catch(() => {}); },
+    move: (x, z, pose) => { me.x = x; me.z = z; me.pose = pose || null; ch.send({ type: 'broadcast', event: 'move', payload: { id: uid, x, z, pose: pose || null } }); ch.track({ id: uid, ...me }).catch(() => {}); },
     emote: (e) => ch.send({ type: 'broadcast', event: 'emote', payload: { id: uid, e } }),
     leave: () => { try { sbc().removeChannel(ch); } catch (e) {} },
   };

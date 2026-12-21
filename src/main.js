@@ -661,7 +661,7 @@ function joinLiveFor(r) {
   const a = myActor(); const me = { name: state.me.name, shirt: state.me.shirt, hair: state.me.hair, wear: wearOf(state.me), x: a ? a.position.x : 0, z: a ? a.position.z : 0 };
   live = store.joinLive(id, me, {
     sync: (ps) => { liveState = ps; applyLive(); },
-    move: (p) => { const gm = ghosts.get(p.id); if (gm) { gm.tx = p.x; gm.tz = p.z; } },
+    move: (p) => { const gm = ghosts.get(p.id); if (gm) { if (gm.mesh.userData.sit) standUp(gm.mesh); gm.tx = p.x; gm.tz = p.z; gm.pose = p.pose || null; } },
     emote: (p) => { const gm = ghosts.get(p.id); if (gm && EMO[p.e]) showEmote(gm.mesh, p.e); },
   });
 }
@@ -672,9 +672,9 @@ function applyLive() {
   for (const [k, gm] of ghosts) if (!keys.includes(k) || gm.mesh.parent !== roomGroup) { if (!gm.isOwner && gm.mesh.parent) roomGroup.remove(gm.mesh); ghosts.delete(k); }
   for (const k of keys) {
     if (ghosts.has(k)) continue; const meta = (liveState[k] || [])[0] || {};
-    if (k === r.id && owner) { ghosts.set(k, { mesh: owner, isOwner: true, tx: meta.x ?? owner.position.x, tz: meta.z ?? owner.position.z }); continue; }
+    if (k === r.id && owner) { ghosts.set(k, { mesh: owner, isOwner: true, tx: meta.x ?? owner.position.x, tz: meta.z ?? owner.position.z, pose: meta.pose || null }); continue; }
     const m = minimi(meta.shirt ?? 0xc7a0ff, meta.hair ?? 0x3b2a24, meta.wear); m.position.set(meta.x ?? 2.6, 0, meta.z ?? -3); roomGroup.add(m);
-    ghosts.set(k, { mesh: m, tx: m.position.x, tz: m.position.z, name: meta.name });
+    ghosts.set(k, { mesh: m, tx: m.position.x, tz: m.position.z, name: meta.name, pose: meta.pose || null });
   }
   renderLiveCount();
 }
@@ -996,9 +996,11 @@ const v3 = new THREE.Vector3(); const clock = new THREE.Clock();
 controls.addEventListener('start', () => { const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0'; });
 // 바닥을 톡 누르면 미니미가 걸어감
 let walk = null, downAt = null;
-const SEATS = { sofa: { y: 0.95, f: 1.3, o: 0.15 }, chair: { y: 1.3, f: 1.0, o: 0.05 }, beanbag: { y: 0.75, f: 1.2, o: 0.1 }, bed: { y: 1.35, f: 2.4, o: 1.0 }, cushion: { y: 0.5, f: 0.9, o: 0 } };
-function standUp(m) { if (!m || !m.userData.sit) return; m.userData.sit = null; m.userData.body.position.y = 0; m.position.y = 0; }
-function sitDown(m, s) { m.position.x = s.x; m.position.z = s.z; m.rotation.y = s.ry; m.userData.sit = s; m.position.y = s.y - 0.55; }
+const SEATS = { sofa: { y: 0.95, f: 1.3, o: 0.15 }, chair: { y: 1.3, f: 1.0, o: 0.05 }, beanbag: { y: 0.75, f: 1.2, o: 0.1 }, bed: { y: 1.75, f: 2.7, o: 1.35, sleep: true }, cushion: { y: 0.5, f: 0.9, o: 0 } };
+function standUp(m) { if (!m || !m.userData.sit) return; m.userData.sit = null; m.userData.body.position.y = 0; m.userData.body.rotation.x = 0; m.position.y = 0; if (m.userData.zzz) { m.userData.zzz.el.remove(); hotspots = hotspots.filter((h) => h !== m.userData.zzz); m.userData.zzz = null; } }
+function sitDown(m, s) { standUp(m); m.position.x = s.x; m.position.z = s.z; m.rotation.y = s.ry; m.userData.sit = s;
+  if (s.sleep) { m.userData.body.rotation.x = -Math.PI / 2; m.position.y = s.y; const el = document.createElement('div'); el.className = 'bubble zzz'; el.textContent = 'Zzz… 💤'; labelLayer.appendChild(el); const hs = { el, pos: new THREE.Vector3(-Math.sin(s.ry) * 1.9, 1.1, -Math.cos(s.ry) * 1.9), obj: m }; hotspots.push(hs); m.userData.zzz = hs; }
+  else m.position.y = s.y - 0.55; }
 const walker = () => (view === 'surf' && visitor ? visitor : view === 'me' ? owner : null);
 renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
 renderer.domElement.addEventListener('pointerup', (e) => {
@@ -1007,14 +1009,14 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
   const hits = ray.intersectObjects(itemMeshes, true);
   if (hits.length) { let o = hits[0].object; while (o && o.userData.index === undefined) o = o.parent; const d = o && room().items[o.userData.index]; const seat = d && SEATS[d.type];
-    if (!seat) return; standUp(m); const rr = d.r || 0; walk = { m, x: d.x + Math.sin(rr) * seat.f, z: d.z + Math.cos(rr) * seat.f, sit: { y: seat.y, ry: rr, x: d.x + Math.sin(rr) * seat.o, z: d.z + Math.cos(rr) * seat.o } }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2)); return; }
+    if (!seat) return; standUp(m); const rr = d.r || 0, lm = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(d.x + Math.sin(rr) * seat.f, -lm, lm), z: THREE.MathUtils.clamp(d.z + Math.cos(rr) * seat.f, -lm, lm), sit: { y: seat.y, ry: rr, sleep: !!seat.sleep, x: d.x + Math.sin(rr) * seat.o, z: d.z + Math.cos(rr) * seat.o } }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), walk.sit); return; }
   standUp(m);
   if (!ray.ray.intersectPlane(floorPlane, hit)) return;
-  const lim = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(hit.x, -lim, lim), z: THREE.MathUtils.clamp(hit.z, -lim, lim) }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2));
+  const lim = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(hit.x, -lim, lim), z: THREE.MathUtils.clamp(hit.z, -lim, lim) }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), null);
 });
 let lastT = 0, lastSky = -1, emotes = [];
 const ghosts = new Map();
-function limbs(m, moving, t) { const L = m.userData.legs, A = m.userData.arms; if (!L) return; if (m.userData.sit && !moving) { L[0].rotation.x = L[1].rotation.x = -1.45; if (A) A[0].rotation.x = A[1].rotation.x = -0.35; return; } const s = moving ? Math.sin(t * 13) * 0.55 : 0; L[0].rotation.x = s; L[1].rotation.x = -s; if (A) { A[0].rotation.x = -s * 0.8; A[1].rotation.x = s * 0.8; } }
+function limbs(m, moving, t) { const L = m.userData.legs, A = m.userData.arms; if (!L) return; if (m.userData.sit && !moving) { const sl = m.userData.sit.sleep; L[0].rotation.x = L[1].rotation.x = sl ? 0 : -1.45; if (A) A[0].rotation.x = A[1].rotation.x = sl ? 0 : -0.35; return; } const s = moving ? Math.sin(t * 13) * 0.55 : 0; L[0].rotation.x = s; L[1].rotation.x = -s; if (A) { A[0].rotation.x = -s * 0.8; A[1].rotation.x = s * 0.8; } }
 function tick() {
   if (document.hidden || document.body.classList.contains('feedOpen')) { requestAnimationFrame(tick); return; }
   const t = clock.getElapsedTime(); const dt = Math.min(0.05, t - lastT); lastT = t;
@@ -1029,7 +1031,7 @@ function tick() {
     swimmers.forEach((f, i) => { f.rotation.y = t * (0.9 + (i % 3) * 0.15) + i; f.position.y = (f.userData.baseY || 1.35) + Math.sin(t * 2 + i) * 0.06; });
     if (weatherNow !== 'clear' && Math.floor(t * 20) !== lastSky) { lastSky = Math.floor(t * 20); drawSky(t, night); }
     { const wm = walker(); if (wm && (!walk || walk.m !== wm)) limbs(wm, false, t); }
-    for (const gm of ghosts.values()) { const m = gm.mesh, dx = gm.tx - m.position.x, dz = gm.tz - m.position.z, d = Math.hypot(dx, dz); limbs(m, d > 0.05, t); if (d > 0.05) { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } else m.userData.body.position.y = Math.abs(Math.sin(t * 2 + 2)) * 0.06; }
+    for (const gm of ghosts.values()) { const m = gm.mesh, dx = gm.tx - m.position.x, dz = gm.tz - m.position.z, d = Math.hypot(dx, dz); limbs(m, d > 0.05, t); if (d > 0.05) { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } else if (gm.pose && !m.userData.sit) sitDown(m, gm.pose); else if (!m.userData.sit) m.userData.body.position.y = Math.abs(Math.sin(t * 2 + 2)) * 0.06; }
     for (const em of emotes) { const k = (t - em.t0) / 1.6; if (em.jump && k < 0.4) em.m.userData.body.position.y = Math.sin(k / 0.4 * Math.PI) * 0.9; if (em.wave && k < 1) em.m.rotation.z = Math.sin(k * 25) * 0.15 * (1 - k); }
     emotes = emotes.filter((em) => { if (t - em.t0 > 1.6) { em.m.rotation.z = 0; em.el && em.el.remove(); return false; } return true; });
   }
@@ -1072,4 +1074,4 @@ initFeed({ store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.cla
   pauseBgm: () => { feedMuted = feedMuted || bgm.playing() !== 'off'; bgm.stop(); }, preview: (k) => { bgm.play(k); setTimeout(() => { if (bgm.playing() === k) syncMusic(); }, 8000); } });
 let feedMuted = false;
 boot();
-window.__doory = { openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { owner: () => owner, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
