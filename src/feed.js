@@ -206,16 +206,17 @@ async function onPick() {
   const isVideo = f.type.startsWith('video/');
   if (isVideo) {
     if (f.size > MAX_MB * 1024 * 1024) return C.toast(`영상은 ${MAX_MB}MB까지 올릴 수 있어요`);
-    const dur = await new Promise((res) => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => { res(v.duration); URL.revokeObjectURL(v.src); }; v.onerror = () => res(NaN); v.src = URL.createObjectURL(f); });
+    let vw = 0, vh = 0; const dur = await new Promise((res) => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => { vw = v.videoWidth; vh = v.videoHeight; res(v.duration); URL.revokeObjectURL(v.src); }; v.onerror = () => res(NaN); v.src = URL.createObjectURL(f); });
     if (!(dur > 0)) return C.toast('이 영상은 열 수 없어요. mp4로 올려 주세요');
-    if (dur > MAX_SEC + 0.5) return C.toast(`영상은 ${MAX_SEC}초까지 올릴 수 있어요`);
-    pending = { kind: 'video', blob: f, preview: URL.createObjectURL(f) };
+    if (dur > MAX_SEC + 0.5) return C.toast(`이 영상은 ${Math.round(dur)}초예요. ${MAX_SEC}초까지 올릴 수 있어서, 휴대폰 사진 앱에서 잘라 주세요 ✂️`);
+    pending = { kind: 'video', blob: f, preview: URL.createObjectURL(f), info: { dur, mb: f.size / 1048576, vw, vh } };
   } else if (f.type.startsWith('image/')) {
     const blob = await shrink(f); if (!blob) return C.toast('이 파일은 사진으로 열 수 없어요');
     pending = { kind: 'photo', blob, preview: URL.createObjectURL(blob) };
   } else return C.toast('영상이나 사진만 올릴 수 있어요');
   const inGroup = fd.uploadTo && fd.uploadTo.group;
   C.$('upForm').innerHTML = `<div class="upPrev">${pending.kind === 'video' ? `<video src="${pending.preview}" muted playsinline autoplay loop></video>` : `<img src="${pending.preview}" alt="올릴 사진 미리보기">`}</div><form id="upF" class="noteForm"><label for="upCap">한 줄 설명 (150자)</label><input id="upCap" maxlength="150" autocomplete="off" placeholder="#도어리 오늘 내 방"><label class="dySecret"><input type="checkbox" id="upFriends"> 🔒 열쇠친구만 보기</label><label for="upBgm">배경음</label><select id="upBgm"><option value="">${pending.kind === 'video' ? '없음(영상 소리 그대로)' : '없음'}</option>${C.bgmChoices().map(([k, n]) => `<option value="${k}">${C.esc(n)}</option>`).join('')}</select><div class="upWhere" role="radiogroup" aria-label="어디에 올릴까요">${inGroup ? '<label><input type="radio" name="upW" value="post" checked> 그룹 피드</label>' : '<label><input type="radio" name="upW" value="post" checked> 피드</label><label><input type="radio" name="upW" value="story"> 스토리(24시간)</label>'}</div><div class="actions"><button class="btn primary" type="submit">올리기</button></div></form>`;
+  if (pending.info) { const { dur, mb, vw, vh } = pending.info, tall = vh > vw, sq = vw && Math.abs(vw - vh) < 20; const box = document.createElement('p'); box.className = 'upInfo'; box.innerHTML = `🎬 ${Math.round(dur)}초 / ${MAX_SEC}초 · ${mb.toFixed(1)}MB / ${MAX_MB}MB${vw ? ` · ${vw}×${vh}` : ''}<br>${tall ? '✅ 세로 영상이라 꽉 차게 보여요' : sq ? '◻️ 정사각형 영상이에요' : '↔️ 가로 영상이라 위아래가 비어 보일 수 있어요'}`; C.$('upF').before(box); }
   C.$('upF').addEventListener('submit', doUpload); if (C.$('upCap')) mentionPicker(C.$('upCap'));
 }
 async function shrink(file) {
