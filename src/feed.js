@@ -229,11 +229,14 @@ async function doUpload(e) {
   const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = '올리는 중…';
   const where = (e.target.querySelector('input[name=upW]:checked') || {}).value || 'post', caption = C.$('upCap').value.trim();
   try {
-    const path = await C.store.uploadMedia(pending.blob, pending.kind, (f) => { btn.textContent = `올리는 중… ${Math.round(f * 100)}%`; });
+    let bar = e.target.querySelector('.upBar'); if (!bar) { bar = document.createElement('div'); bar.className = 'upBar'; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', '올리는 중'); bar.innerHTML = '<i></i><span></span>'; btn.before(bar); }
+    const mb = (pending.blob.size / 1048576).toFixed(1), t0 = Date.now();
+    const path = await C.store.uploadMedia(pending.blob, pending.kind, (f) => { const pct = Math.round(f * 100); btn.textContent = `올리는 중… ${pct}%`; bar.querySelector('i').style.width = pct + '%'; bar.setAttribute('aria-valuenow', pct); const el = (Date.now() - t0) / 1000, left = f > 0.05 ? Math.max(0, Math.round(el / f - el)) : null; bar.querySelector('span').textContent = `${mb}MB · ${pct}%${left != null && pct < 100 ? ` · 약 ${left}초 남음` : ''}`; });
+    bar.querySelector('span').textContent = '거의 다 됐어요…';
     if (where === 'story') { await C.store.addStory({ kind: pending.kind, path, caption, audience: C.$('upFriends') && C.$('upFriends').checked ? 'friends' : 'all' }); C.toast('스토리를 올렸어요. 24시간 동안 보여요'); }
     else { await C.store.createPost({ kind: pending.kind, path, caption, group: fd.uploadTo && fd.uploadTo.group, bgm: (C.$('upBgm') || {}).value || '', audience: C.$('upFriends') && C.$('upFriends').checked ? 'friends' : 'all' }); const n = await mentionNotify(caption); C.toast(n ? `올렸어요! 불린 친구 ${n}명에게 알렸어요` : '올렸어요!'); }
     pending = null; C.closeSheet(); if (C.onPosted) C.onPosted(); if (fd.open) render(); else openFeed();
-  } catch (err) { btn.disabled = false; btn.textContent = '올리기'; C.toast(/size|exceed|large/i.test(String(err && err.message)) ? `${MAX_MB}MB보다 큰 파일은 올릴 수 없어요` : '올리지 못했어요. 잠시 뒤 다시 해 보세요'); }
+  } catch (err) { const ub = e.target.querySelector('.upBar'); if (ub) ub.remove(); btn.disabled = false; btn.textContent = '올리기'; C.toast(/size|exceed|large/i.test(String(err && err.message)) ? `${MAX_MB}MB보다 큰 파일은 올릴 수 없어요` : '올리지 못했어요. 잠시 뒤 다시 해 보세요'); }
 }
 
 // ───────── 스토리 ─────────
