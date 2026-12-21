@@ -1211,7 +1211,7 @@ async function checkPickedMe() {
   if (!state.me || !store.supports.explore) return; const day = store.today(); if (pref('picked') === day) return;
   let others = []; try { others = await store.listRooms(); } catch (e) { return; }
   const p = todayPick([...others, { ...state.me, id: store.info().uid }]); if (!p || p.id !== store.info().uid) return;
-  setPref('picked', day); confetti(); ntoast('✨ 오늘 내 방이 둘러보기 \'오늘의 추천 방\'에 올랐어요!');
+  setPref('picked', day); { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } const ps = Array.isArray(w.picks) ? w.picks : []; if (!ps.includes(day)) { w.picks = [...ps, day].slice(-30); save(true); } } confetti(); ntoast('✨ 오늘 내 방이 둘러보기 \'오늘의 추천 방\'에 올랐어요!');
 }
 async function openExplore() {
   openSheet('둘러보기', '놀러 갈 방을 골라 보세요.', '<p class="muted">방을 불러오는 중…</p>');
@@ -1287,7 +1287,7 @@ async function openHub(r) {
   const mine = view === 'me', ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = (mine ? state.myNotes : state.notes) || [];
   const L = levelOf(state.counts.total), song = (bgm.BGMS[r.bgm || 'lofi'] || bgm.BGMS.lofi).name;
   const sec = (k, title, body) => `<section class="hubSec"><header><b>${title}</b><button class="linkBtn" data-hub="${k}">더 보기</button></header>${body}</section>`;
-  const html = `<div class="hubProfile"><span class="hubAva" style="background:${hex(r.shirt || 0xff8fab)}">${esc((r.name || '?').slice(0, 1))}</span><div><b>${esc(r.name)}의 미니홈피</b><small>Lv.${L.lv} ${esc(L.title)} · 오늘 ${state.counts.today || 0} · 전체 ${state.counts.total}</small>${r.mood ? `<small>오늘의 기분 ${esc(r.mood)}</small>` : ''}</div></div>${r.bio ? `<p class="hubBio">${esc(r.bio)}</p>` : ''}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
+  const html = `<div class="hubProfile"><span class="hubAva" style="background:${hex(r.shirt || 0xff8fab)}">${esc((r.name || '?').slice(0, 1))}</span><div><b>${esc(r.name)}의 미니홈피${(() => { const ps = wearRaw(r).picks; return Array.isArray(ps) && ps.length ? ` <span class="pickBadge" title="오늘의 추천 방에 ${ps.length}번 뽑혔어요 (마지막 ${esc(String(ps[ps.length - 1]))})">🏅 추천 ${ps.length}회</span>` : ''; })()}</b><small>Lv.${L.lv} ${esc(L.title)} · 오늘 ${state.counts.today || 0} · 전체 ${state.counts.total}</small>${r.mood ? `<small>오늘의 기분 ${esc(r.mood)}</small>` : ''}</div></div>${r.bio ? `<p class="hubBio">${esc(r.bio)}</p>` : ''}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
   ${store.supports.gallery ? sec('gal', '📷 사진첩', '<div class="hubPics" id="hubPics"><p class="muted">불러오는 중…</p></div>') : ''}
   ${store.supports.diary ? sec('dia', '📔 다이어리', ex.diaries.length ? `<p class="hubLine">${esc(fmtDay(ex.diaries[0].at))} · ${esc(ex.diaries[0].body.slice(0, 60))}${ex.diaries[0].body.length > 60 ? '…' : ''}</p>` : '<p class="muted">아직 다이어리가 없어요.</p>') : ''}
   ${sec('gb', `✍️ 방명록 ${notes.length}`, notes.length ? notes.slice(0, 3).map((n) => `<p class="hubLine"><b>${esc(n.who)}</b> ${esc(n.text)}</p>`).join('') : '<p class="muted">아직 방명록이 없어요.</p>')}
