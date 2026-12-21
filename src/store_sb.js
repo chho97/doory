@@ -331,6 +331,12 @@ export async function visitStats(roomId, days = 14) {
 }
 export async function claimInvite(inviter) { if (!inviter || inviter === uid) return false; const r = await sbc().from('invites').insert({ invitee: uid, inviter }); if (r.error) { if (r.error.code === '23505') return false; throw r.error; } return true; }
 export async function inviteCount() { const r = await sbc().from('invites').select('invitee', { count: 'exact', head: true }).eq('inviter', uid); if (r.error) throw r.error; return r.count || 0; }
+export async function myWrittenNotes() {
+  if (!uid) return [];
+  const rows = must(await sbc().from('notes').select('id,room,body,reply,created_at').eq('author', uid).order('created_at', { ascending: false }).limit(60));
+  const names = await namesOf([...new Set(rows.map((r) => r.room))]);
+  return rows.map((r) => ({ id: r.id, room: r.room, roomName: (names[r.room] || {}).name || '사라진 방', text: r.body, reply: r.reply || '', at: Date.parse(r.created_at) }));
+}
 export async function pinNote(id, on) { if (on) must(await sbc().from('notes').update({ pinned: false }).eq('room', uid).eq('pinned', true)); must(await sbc().from('notes').update({ pinned: !!on }).eq('id', id).eq('room', uid)); }
 export async function replyNote(id, text) { must(await sbc().from('notes').update({ reply: String(text || '').slice(0, 60) }).eq('id', id).eq('room', uid)); }
 export async function myReplies() {
