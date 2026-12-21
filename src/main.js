@@ -1431,7 +1431,7 @@ for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('c
   if (!state.me) return joinFirst(view === 'surf' && visiting() ? visiting().id : null);
   if (g === 'photo') { if (view !== 'me') go('me'); pickPhoto(); }
   else if (g === 'notes') { if (view !== 'me') go('me'); openNotes(); }
-  else if (g === 'feed') { setPref('feedSeen', String(Date.now())); feedDot(0); openShorts(); }
+  else if (g === 'feed') { const ids = friendNewIds; friendNewIds = []; setPref('feedSeen', String(Date.now())); feedDot(0); openShorts({ newIds: ids }); }
   else go(g);
 });
 
@@ -1596,11 +1596,12 @@ async function boot() {
   afterLoad(mine);
 }
 async function bootLoad() { try { afterLoad(await loadMineRetry()); } catch (e) { toast('아직 연결이 안 돼요'); } }
+var friendNewIds = [];
 function feedDot(n) { const b = document.querySelector('[data-go=feed]'); if (!b) return; let d = b.querySelector('.navDot'); if (!n) { if (d) d.remove(); b.removeAttribute('aria-description'); return; } if (!d) { d = document.createElement('b'); d.className = 'navDot'; b.appendChild(d); } d.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-description', `열쇠친구 새 글 ${n}개`); }
 async function checkFriendPosts() {
   if (!state.me || !store.supports.feed || document.visibilityState !== 'visible') return; const fr = new Set((state.ilchon.friends || []).map((f) => f.other || f.id)); if (!fr.size) return feedDot(0);
   const seen = +(pref('feedSeen') || 0) || Date.now() - 864e5; let l = []; try { l = await store.listFeed({ limit: 30 }); } catch (e) { return; }
-  feedDot(l.filter((p) => fr.has(p.owner) && p.at > seen && !state.blocked.has(p.owner)).length);
+  const nw = l.filter((p) => fr.has(p.owner) && p.at > seen && !state.blocked.has(p.owner)); friendNewIds = nw.map((p) => String(p.id)); feedDot(nw.length);
 }
 function afterLoad(mine) {
   if (mine) setTimeout(() => { checkPickedMe().finally(checkNewBadges); }, 6000);
