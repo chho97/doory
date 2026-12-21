@@ -155,10 +155,10 @@ export const supports = { ilchon: true, share: true, gallery: true, diary: true,
 // ───────── Day 4: 다이어리, 일촌평, 둘러보기 ─────────
 export async function listDiaries(roomId) {
   if (roomId.startsWith('sample:')) return [];
-  return must(await withTimeout(sbc().from('diaries').select('*').eq('owner', roomId).order('created_at', { ascending: false }).limit(50))).map((d) => ({ id: d.id, body: d.body, mood: d.mood, at: Date.parse(d.created_at) }));
+  return must(await withTimeout(sbc().from('diaries').select('*').eq('owner', roomId).order('created_at', { ascending: false }).limit(50))).map((d) => ({ id: d.id, body: d.body, mood: d.mood, at: Date.parse(d.created_at), photo: d.photo ? mediaUrl(d.photo) : null, secret: !!d.secret }));
 }
-export async function addDiary(body, mood) { must(await sbc().from('diaries').insert({ owner: uid, body: String(body).slice(0, 300), mood: String(mood || '').slice(0, 20) })); }
-export async function deleteDiary(id) { must(await sbc().from('diaries').delete().eq('id', id)); }
+export async function addDiary(body, mood, opt = {}) { must(await sbc().from('diaries').insert({ owner: uid, body: String(body).slice(0, 300), mood: String(mood || '').slice(0, 20), secret: !!opt.secret, photo: opt.secret ? null : opt.photo || null })); }
+export async function deleteDiary(id) { const { data } = await sbc().from('diaries').select('photo').eq('id', id).maybeSingle(); must(await sbc().from('diaries').delete().eq('id', id)); if (data && data.photo && data.photo.startsWith(uid + '/')) await sbc().storage.from('media').remove([data.photo]); }
 export async function listPyeongs(roomId) {
   if (roomId.startsWith('sample:')) return [];
   return must(await withTimeout(sbc().from('pyeongs').select('*').eq('room', roomId).order('created_at', { ascending: false }).limit(30))).map((p) => ({ author: p.author, who: p.author_name, body: p.body, at: Date.parse(p.created_at) }));
@@ -321,6 +321,7 @@ export async function deleteAccount() {
   const posts = must(await sbc().from('posts').select('path').eq('owner', uid)); paths.push(...posts.map((p) => p.path));
   const st = must(await sbc().from('stories').select('path').eq('owner', uid)); paths.push(...st.map((p) => p.path));
   const notes = must(await sbc().from('notes').select('doodle').eq('author', uid).neq('doodle', '')); paths.push(...notes.map((n) => n.doodle));
+  const dys = must(await sbc().from('diaries').select('photo').eq('owner', uid).not('photo', 'is', null)); paths.push(...dys.map((d) => d.photo));
   const room = await loadMyRoom().catch(() => null); const w = room && Array.isArray(room.items) ? room.items.find((d) => d.type === '_wear') : null; if (w && w.voice) paths.push(w.voice);
   const mine = paths.filter((p) => p && p.startsWith(uid + '/'));
   for (let i = 0; i < mine.length; i += 100) await sbc().storage.from('media').remove(mine.slice(i, i + 100));
