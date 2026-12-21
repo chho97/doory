@@ -740,7 +740,7 @@ async function snapRoom() {
   g.fillStyle = night ? '#9fd0ff' : '#3d7be0'; g.font = '700 84px Fredoka, Jua, sans-serif'; g.textAlign = 'left'; g.fillText('doory', 60, 120);
   g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(60, H - 210, W - 120, 150, 36); g.fill();
   g.fillStyle = '#2b2340'; g.font = '400 58px Jua, sans-serif'; g.fillText(`${r.name}의 방`, 100, H - 128);
-  g.fillStyle = '#6b6485'; g.font = '400 34px Jua, sans-serif'; g.fillText(`${r.mood ? r.mood + ' · ' : ''}${new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })} · 문 열고, 내 방에 놀러 와`, 100, H - 80);
+  g.fillStyle = '#6b6485'; g.font = '400 34px Jua, sans-serif'; g.fillText(`${r.mood ? r.mood + ' · ' : ''}${({ rain: '비 오는 날 · ', snow: '눈 오는 날 · ', sakura: '벚꽃 날리는 날 · ', leaves: '낙엽 지는 날 · ' })[weatherNow] || ''}${new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })} · 문 열고, 내 방에 놀러 와`, 100, H - 80);
   const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
   const file = new File([blob], `doory_${r.name}.png`, { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `${r.name}의 방 · 도어리` }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -996,25 +996,31 @@ const v3 = new THREE.Vector3(); const clock = new THREE.Clock();
 controls.addEventListener('start', () => { const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0'; });
 // 바닥을 톡 누르면 미니미가 걸어감
 let walk = null, downAt = null;
+const SEATS = { sofa: { y: 0.95, f: 1.3, o: 0.15 }, chair: { y: 1.3, f: 1.0, o: 0.05 }, beanbag: { y: 0.75, f: 1.2, o: 0.1 }, bed: { y: 1.35, f: 2.4, o: 1.0 }, cushion: { y: 0.5, f: 0.9, o: 0 } };
+function standUp(m) { if (!m || !m.userData.sit) return; m.userData.sit = null; m.userData.body.position.y = 0; m.position.y = 0; }
+function sitDown(m, s) { m.position.x = s.x; m.position.z = s.z; m.rotation.y = s.ry; m.userData.sit = s; m.position.y = s.y - 0.55; }
 const walker = () => (view === 'surf' && visitor ? visitor : view === 'me' ? owner : null);
 renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
 renderer.domElement.addEventListener('pointerup', (e) => {
   if (!downAt || view === 'decorate') return; const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null; if (moved > 6) return;
   const m = walker(); if (!m) return;
   const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
-  if (ray.intersectObjects(itemMeshes, true).length) return;
+  const hits = ray.intersectObjects(itemMeshes, true);
+  if (hits.length) { let o = hits[0].object; while (o && o.userData.index === undefined) o = o.parent; const d = o && room().items[o.userData.index]; const seat = d && SEATS[d.type];
+    if (!seat) return; standUp(m); const rr = d.r || 0; walk = { m, x: d.x + Math.sin(rr) * seat.f, z: d.z + Math.cos(rr) * seat.f, sit: { y: seat.y, ry: rr, x: d.x + Math.sin(rr) * seat.o, z: d.z + Math.cos(rr) * seat.o } }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2)); return; }
+  standUp(m);
   if (!ray.ray.intersectPlane(floorPlane, hit)) return;
   const lim = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(hit.x, -lim, lim), z: THREE.MathUtils.clamp(hit.z, -lim, lim) }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2));
 });
 let lastT = 0, lastSky = -1, emotes = [];
 const ghosts = new Map();
-function limbs(m, moving, t) { const L = m.userData.legs, A = m.userData.arms; if (!L) return; const s = moving ? Math.sin(t * 13) * 0.55 : 0; L[0].rotation.x = s; L[1].rotation.x = -s; if (A) { A[0].rotation.x = -s * 0.8; A[1].rotation.x = s * 0.8; } }
+function limbs(m, moving, t) { const L = m.userData.legs, A = m.userData.arms; if (!L) return; if (m.userData.sit && !moving) { L[0].rotation.x = L[1].rotation.x = -1.45; if (A) A[0].rotation.x = A[1].rotation.x = -0.35; return; } const s = moving ? Math.sin(t * 13) * 0.55 : 0; L[0].rotation.x = s; L[1].rotation.x = -s; if (A) { A[0].rotation.x = -s * 0.8; A[1].rotation.x = s * 0.8; } }
 function tick() {
   if (document.hidden || document.body.classList.contains('feedOpen')) { requestAnimationFrame(tick); return; }
   const t = clock.getElapsedTime(); const dt = Math.min(0.05, t - lastT); lastT = t;
   if (walk && walk.m) { const m = walk.m, dx = walk.x - m.position.x, dz = walk.z - m.position.z, d = Math.hypot(dx, dz);
     limbs(m, d >= 0.05, t);
-    if (d < 0.05) { m.userData.heading = m.rotation.y; walk = null; } else { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } }
+    if (d < 0.05) { m.userData.heading = m.rotation.y; if (walk.sit) sitDown(m, walk.sit); walk = null; } else { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } }
   if (!reduce.matches) {
     if (owner && !(walk && walk.m === owner)) { owner.userData.body.position.y = Math.abs(Math.sin(t * 2)) * 0.06; owner.rotation.y = (owner.userData.heading ?? 0.35) + Math.sin(t * 0.7) * 0.15; }
     if (visitor && !(walk && walk.m === visitor)) visitor.userData.body.position.y = Math.abs(Math.sin(t * 2 + 1)) * 0.06;
@@ -1022,6 +1028,7 @@ function tick() {
     blinkers.forEach((b, i) => { b.material.emissiveIntensity = 0.3 + 0.9 * (0.5 + 0.5 * Math.sin(t * 3 + i * 1.7)); });
     swimmers.forEach((f, i) => { f.rotation.y = t * (0.9 + (i % 3) * 0.15) + i; f.position.y = (f.userData.baseY || 1.35) + Math.sin(t * 2 + i) * 0.06; });
     if (weatherNow !== 'clear' && Math.floor(t * 20) !== lastSky) { lastSky = Math.floor(t * 20); drawSky(t, night); }
+    { const wm = walker(); if (wm && (!walk || walk.m !== wm)) limbs(wm, false, t); }
     for (const gm of ghosts.values()) { const m = gm.mesh, dx = gm.tx - m.position.x, dz = gm.tz - m.position.z, d = Math.hypot(dx, dz); limbs(m, d > 0.05, t); if (d > 0.05) { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } else m.userData.body.position.y = Math.abs(Math.sin(t * 2 + 2)) * 0.06; }
     for (const em of emotes) { const k = (t - em.t0) / 1.6; if (em.jump && k < 0.4) em.m.userData.body.position.y = Math.sin(k / 0.4 * Math.PI) * 0.9; if (em.wave && k < 1) em.m.rotation.z = Math.sin(k * 25) * 0.15 * (1 - k); }
     emotes = emotes.filter((em) => { if (t - em.t0 > 1.6) { em.m.rotation.z = 0; em.el && em.el.remove(); return false; } return true; });
