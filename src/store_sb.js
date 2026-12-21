@@ -47,7 +47,7 @@ export async function listRooms() {
   return rows.map(toRoom);
 }
 
-const toNote = (n) => ({ id: n.id, room: n.room, by: n.author, who: n.who, text: n.body, c: n.color, doodle: n.doodle ? mediaUrl(n.doodle) : null, at: Date.parse(n.created_at) });
+const toNote = (n) => ({ id: n.id, room: n.room, by: n.author, who: n.who, text: n.body, c: n.color, doodle: n.doodle ? mediaUrl(n.doodle) : null, reply: n.reply || '', at: Date.parse(n.created_at) });
 export async function getNotes(roomId) {
   if (roomId.startsWith('sample:')) return [];
   return must(await withTimeout(sbc().from('notes').select('*').eq('room', roomId).order('created_at', { ascending: false }).limit(60))).map(toNote);
@@ -287,3 +287,4 @@ export async function visitStats(roomId, days = 14) {
 }
 export async function claimInvite(inviter) { if (!inviter || inviter === uid) return false; const r = await sbc().from('invites').insert({ invitee: uid, inviter }); if (r.error) { if (r.error.code === '23505') return false; throw r.error; } return true; }
 export async function inviteCount() { const r = await sbc().from('invites').select('invitee', { count: 'exact', head: true }).eq('inviter', uid); if (r.error) throw r.error; return r.count || 0; }
+export async function replyNote(id, text) { must(await sbc().from('notes').update({ reply: String(text || '').slice(0, 60) }).eq('id', id).eq('room', uid)); }

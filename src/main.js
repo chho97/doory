@@ -19,6 +19,7 @@ const SHIRTS = [0xff8fab, 0x7ec8e3, 0xffd166, 0x7dd3a8, 0xc7a0ff, 0xff9a52];
 const HAIRS = [0x3b2a24, 0x6b4a2f, 0x2e2420, 0xc98b5a, 0x8a8f9c];
 const KST = () => new Date(Date.now() + 9 * 36e5);
 const XMAS_SEASON = (() => { const d = KST(), m = d.getUTCMonth(), day = d.getUTCDate(); return (m === 11 && day >= 18) || (m === 0 && day <= 2); })();
+const NEWYEAR = (() => { const d = KST(); return (d.getUTCMonth() === 11 && d.getUTCDate() === 31 && d.getUTCHours() >= 18) || (d.getUTCMonth() === 0 && d.getUTCDate() === 1); })();
 const XMAS_DAY = (() => { const d = KST(); return d.getUTCMonth() === 11 && (d.getUTCDate() === 24 || d.getUTCDate() === 25); })();
 const CATALOG = [
   ...(XMAS_SEASON ? [{ type: 'sleigh', name: '산타 썰매', tag: '크리스마스 한정' }] : []),
@@ -144,6 +145,7 @@ function drawSky(t, dark) {
   if (weatherNow === 'rain') { g.strokeStyle = 'rgba(220,235,255,.8)'; g.lineWidth = 1.5; for (const f of flakes) { const y = (f.y + t * f.v * 9) % 280 - 20, x = (f.x + y * 0.25) % 256; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 3, y + 12); g.stroke(); } }
   if (weatherNow === 'sakura' || weatherNow === 'leaves') { const cols = weatherNow === 'sakura' ? ['#ffb7cf', '#ffd1e0', '#ff9fbf'] : ['#e9873a', '#c9602a', '#f0b33a']; flakes.forEach((f, i) => { if (i % 2) return; const y = (f.y + t * f.v * 0.8) % 270 - 10, x = f.x + Math.sin(t * 1.3 + f.d) * 14; g.save(); g.translate(x, y); g.rotate(t * 2 + f.d); g.fillStyle = cols[i % 3]; g.beginPath(); g.ellipse(0, 0, f.r + 2, (f.r + 2) * 0.55, 0, 0, 7); g.fill(); g.restore(); }); }
   if (weatherNow === 'snow') { g.fillStyle = 'rgba(255,255,255,.92)'; for (const f of flakes) { const y = (f.y + t * f.v) % 270 - 10, x = f.x + Math.sin(t + f.d) * 6; g.beginPath(); g.arc(x, y, f.r, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.fillRect(0, h - 14, w, 14); }
+  if (NEWYEAR) { const cols = ['#ff6b9a', '#ffd166', '#7ec8e3', '#b9a8ff', '#7cc576']; for (let k = 0; k < 3; k++) { const ph = ((t * 0.45 + k * 0.37) % 1), cx = 40 + ((k * 97 + Math.floor(t * 0.45 + k * 0.37) * 53) % 180), cy = 50 + k * 22; const rad = ph * 46; g.globalAlpha = Math.max(0, 1 - ph); g.fillStyle = cols[(k + Math.floor(t * 0.45)) % 5]; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; g.beginPath(); g.arc(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad + ph * ph * 10, 2.2, 0, 7); g.fill(); } } g.globalAlpha = 1; }
   skyTex.needsUpdate = true;
 }
 drawSky(0, false);
@@ -463,7 +465,7 @@ async function openNotes() {
   let list;
   try { list = (mine ? state.myNotes : (state.notes = await loadNotes(r))).filter((n) => !state.blocked.has(n.by)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">쪽지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
   const myId = store.info().uid;
-  const items = list.length ? list.map((n) => `<div class="note" style="background:${safeColor(n.c)}"><b>${esc(n.who)} <span>${esc(ago(n.at))}</span></b>${esc(n.text)}${n.doodle ? `<img class="noteDoodle" src="${esc(n.doodle)}" alt="${esc(n.who)}님이 그린 그림" loading="lazy">` : ''}${n.id && (mine || n.by === myId) && !r.sample ? `<button class="peel" data-peel="${esc(n.id)}" aria-label="쪽지 떼기">떼기</button>` : ''}</div>`).join('') : `<p class="muted">${mine ? '아직 붙은 쪽지가 없어요. 친구에게 내 방을 알려 보세요.' : '아직 붙은 쪽지가 없어요. 첫 쪽지를 남겨 보세요.'}</p>`;
+  const items = list.length ? list.map((n) => `<div class="note" style="background:${safeColor(n.c)}"><b>${esc(n.who)} <span>${esc(ago(n.at))}</span></b>${esc(n.text)}${n.reply ? `<p class="noteReply">↳ ${esc(r.name)}: ${esc(n.reply)}</p>` : ''}${mine && n.id && !r.sample && store.supports.feed ? `<button class="peel replyBtn" data-reply="${esc(n.id)}">${n.reply ? '답글 고치기' : '답글'}</button>` : ''}${n.doodle ? `<img class="noteDoodle" src="${esc(n.doodle)}" alt="${esc(n.who)}님이 그린 그림" loading="lazy">` : ''}${n.id && (mine || n.by === myId) && !r.sample ? `<button class="peel" data-peel="${esc(n.id)}" aria-label="쪽지 떼기">떼기</button>` : ''}</div>`).join('') : `<p class="muted">${mine ? '아직 붙은 쪽지가 없어요. 친구에게 내 방을 알려 보세요.' : '아직 붙은 쪽지가 없어요. 첫 쪽지를 남겨 보세요.'}</p>`;
   const form = mine ? '' : !state.me ? '<div class="actions"><button class="btn primary" id="joinFromNote">내 방 만들고 쪽지 남기기</button></div>' : `<form id="noteForm" class="noteForm"><label for="noteInput">한 줄 쪽지 (40자)</label><div class="stickers" aria-label="스티커">${STICKERS.map((e) => `<button type="button" data-stk="${e}">${e}</button>`).join('')}</div><div class="ncPick" aria-label="쪽지 색">${NOTE_COLORS.map((c, i) => `<button type="button" data-nc="${i}" class="${i === noteColor ? 'on' : ''}" style="background:${c}" aria-label="쪽지 색 ${i + 1}"></button>`).join('')}</div>${store.supports.feed ? `<button type="button" class="linkBtn" id="dwToggle">🎨 그림으로 남기기</button><div class="doodle" id="dwPad" hidden><canvas id="dwCv" width="600" height="360" aria-label="그림 그리는 칸"></canvas><div class="dwTools">${['#2b2340', '#ff4f86', '#3d7be0', '#5fb35a', '#ffb000'].map((c, i) => `<button type="button" data-pen="${c}" class="${i ? '' : 'on'}" style="background:${c}" aria-label="펜 색 ${i + 1}"></button>`).join('')}<button type="button" class="btn" id="dwClear">다시</button></div></div>` : ''}<div class="row"><input id="noteInput" maxlength="40" placeholder="문에 붙일 말을 적어요" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`;
   sheetExtra.innerHTML = `<div class="notes">${items}</div>${form}`;
   for (const b of sheetExtra.querySelectorAll('[data-peel]')) b.onclick = async () => {
@@ -474,6 +476,7 @@ async function openNotes() {
   const jn = document.getElementById('joinFromNote'); if (jn) jn.onclick = () => joinFirst(r.id);
   for (const b of sheetExtra.querySelectorAll('[data-stk]')) b.onclick = () => { const i = $('noteInput'); if (!i) return; if (i.value.length + 2 <= 40) i.value += b.dataset.stk; i.focus(); };
   for (const b of sheetExtra.querySelectorAll('[data-nc]')) b.onclick = () => { noteColor = +b.dataset.nc; for (const x of sheetExtra.querySelectorAll('[data-nc]')) x.classList.toggle('on', x === b); };
+  for (const b of sheetExtra.querySelectorAll('[data-reply]')) b.onclick = () => { const n = list.find((x) => String(x.id) === b.dataset.reply); openSheet(`${n.who}님 쪽지에 답글`, `"${n.text}"`, `<form id="rpF" class="noteForm"><label for="rpIn">답글 (60자)</label><div class="row"><input id="rpIn" maxlength="60" value="${esc(n.reply || '')}" autocomplete="off" placeholder="와줘서 고마워!"><button class="btn primary" type="submit">남기기</button></div></form>`); $('rpF').addEventListener('submit', async (e) => { e.preventDefault(); try { await store.replyNote(n.id, $('rpIn').value.trim()); n.reply = $('rpIn').value.trim(); toast('답글을 남겼어요'); openNotes(); } catch (err) { toast('답글을 남기지 못했어요'); } }); };
   if ($('dwToggle')) { $('dwToggle').onclick = () => { const pad = $('dwPad'); pad.hidden = !pad.hidden; if (!pad.hidden) setupDoodle(); }; }
   const f = document.getElementById('noteForm');
   if (f) f.addEventListener('submit', async (e) => {
@@ -1091,7 +1094,7 @@ function tick() {
     for (const s of spinners) s.rotation.y = t * 1.5;
     blinkers.forEach((b, i) => { b.material.emissiveIntensity = 0.3 + 0.9 * (0.5 + 0.5 * Math.sin(t * 3 + i * 1.7)); });
     swimmers.forEach((f, i) => { f.rotation.y = t * (0.9 + (i % 3) * 0.15) + i; f.position.y = (f.userData.baseY || 1.35) + Math.sin(t * 2 + i) * 0.06; });
-    if (weatherNow !== 'clear' && Math.floor(t * 20) !== lastSky) { lastSky = Math.floor(t * 20); drawSky(t, night); }
+    if ((weatherNow !== 'clear' || NEWYEAR) && Math.floor(t * 20) !== lastSky) { lastSky = Math.floor(t * 20); drawSky(t, night); }
     { const wm = walker(); if (wm && (!walk || walk.m !== wm)) limbs(wm, false, t); }
     for (const gm of ghosts.values()) { const m = gm.mesh, dx = gm.tx - m.position.x, dz = gm.tz - m.position.z, d = Math.hypot(dx, dz); limbs(m, d > 0.05, t); if (d > 0.05) { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } else if (gm.pose && !m.userData.sit) sitDown(m, gm.pose); else if (!m.userData.sit) m.userData.body.position.y = Math.abs(Math.sin(t * 2 + 2)) * 0.06; }
     for (const em of emotes) { const k = (t - em.t0) / 1.6; if (em.jump && k < 0.4) em.m.userData.body.position.y = Math.sin(k / 0.4 * Math.PI) * 0.9; if (em.wave && k < 1) em.m.rotation.z = Math.sin(k * 25) * 0.15 * (1 - k); }
@@ -1135,6 +1138,7 @@ initFeed({ store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.cla
   onFeed: (open) => { if (open) { if (bgm.playing() !== 'off') { feedMuted = true; bgm.stop(); } } else if (feedMuted) { feedMuted = false; syncMusic(); } },
   pauseBgm: () => { feedMuted = feedMuted || bgm.playing() !== 'off'; bgm.stop(); }, preview: (k) => { bgm.play(k); setTimeout(() => { if (bgm.playing() === k) syncMusic(); }, 8000); } });
 let feedMuted = false;
+if (NEWYEAR) { const nb = document.createElement('div'); nb.id = 'xmasBar'; nb.style.background = '#3d2a6b'; nb.textContent = '🎆 새해 복 많이 받으세요! 창밖을 봐요'; document.body.appendChild(nb); setTimeout(() => nb.remove(), 9000); }
 if (XMAS_DAY) { const xb = document.createElement('div'); xb.id = 'xmasBar'; xb.textContent = '🎄 메리 크리스마스! 오늘은 모든 방에 눈이 내려요'; document.body.appendChild(xb); setTimeout(() => xb.remove(), 9000); }
 boot();
 window.__doory = { owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };

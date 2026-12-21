@@ -147,3 +147,4 @@ export const report = nope, myPostActivity = none, watchMyPosts = () => ({ refre
 export const weekHot = async () => ({});
 export const visitStats = async () => [];
 export const claimInvite = async () => false, inviteCount = async () => 0;
+export const replyNote = nope;
