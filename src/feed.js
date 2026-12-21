@@ -21,7 +21,7 @@ export function initFeed(ctx) {
   fi.addEventListener('change', onPick);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sv.hidden) closeStory(); });
   artObs = new IntersectionObserver((ents) => { for (const en of ents) { if (!en.isIntersecting || en.intersectionRatio < 0.6) continue; const p = fd.items.find((x) => x.id === en.target.dataset.pid); const v = en.target.querySelector('video'); setBgm(p && p.bgm && (!v || v.muted) ? p.bgm : ''); } }, { threshold: [0, 0.6, 1] });
-  observer = new IntersectionObserver((ents) => { for (const en of ents) { const v = en.target; if (en.isIntersecting && en.intersectionRatio > 0.6) { if (autoPlay()) v.play().catch(() => {}); else if (!v.dataset.tapHint) { v.dataset.tapHint = '1'; } } else v.pause(); } }, { threshold: [0, 0.6, 1] });
+  observer = new IntersectionObserver((ents) => { for (const en of ents) { const v = en.target; if (en.isIntersecting && en.intersectionRatio > 0.6) { { const nx = v.closest('.fdItem') && v.closest('.fdItem').nextElementSibling; const nv = nx && nx.querySelector('video'); if (nv && nv.preload === 'none') nv.preload = 'metadata'; } if (autoPlay()) v.play().catch(() => {}); else if (!v.dataset.tapHint) { v.dataset.tapHint = '1'; } } else v.pause(); } }, { threshold: [0, 0.6, 1] });
 }
 let observer = null, artObs = null, bgmOn = '';
 function score(p) {
@@ -88,7 +88,7 @@ const hotTags = (items) => { const c = {}; for (const p of items) for (const m o
 const tagify = (t) => C.esc(t).replace(/#([0-9A-Za-z가-힣_]{1,20})/g, (m, w) => `<button class="fdTag" data-tag="${w}">#${w}</button>`).replace(/@([0-9A-Za-z가-힣_]{1,12})/g, (m, w) => `<button class="fdTag at" data-at="${w}" aria-label="${w}님 방 가기">@${w}</button>`);
 function itemHTML(p) {
   const me = C.store.info().uid === p.owner;
-  const media = p.kind === 'video' ? `<video src="${C.esc(p.url)}#t=0.1"${p.thumbUrl ? ` poster="${C.esc(p.thumbUrl)}"` : ''} playsinline muted loop preload="metadata" aria-label="${C.esc(p.name)}님의 영상"></video><button class="fdSound" data-snd aria-label="소리 켜기">🔇</button>` : `<img src="${C.esc(p.url)}" alt="${C.esc(p.caption || p.name + '님의 사진')}" loading="lazy">`;
+  const media = p.kind === 'video' ? `<video src="${C.esc(p.url)}#t=0.1"${p.thumbUrl ? ` poster="${C.esc(p.thumbUrl)}"` : ''} playsinline muted loop preload="${p.thumbUrl ? 'none' : 'metadata'}" aria-label="${C.esc(p.name)}님의 영상"></video><button class="fdSound" data-snd aria-label="소리 켜기">🔇</button>` : `<img src="${C.esc(p.url)}" alt="${C.esc(p.caption || p.name + '님의 사진')}" loading="lazy">`;
   return `<article class="fdItem" data-pid="${C.esc(p.id)}">${media}<div class="fdRail"><button class="fdRoom" data-room="${C.esc(p.owner)}" aria-label="${C.esc(p.name)}님 방 가기">${ava(p.name, p.shirt)}</button><button class="fdBtn ${p.liked ? 'on' : ''}" data-like aria-pressed="${p.liked}" aria-label="좋아요"><span>${p.liked ? '❤️' : '🤍'}</span><b>${p.likes}</b></button><button class="fdBtn" data-cm aria-label="댓글"><span>💬</span><b>${p.comments}</b></button><button class="fdBtn" data-more aria-label="${me ? '내 글 메뉴' : '더 보기'}"><span>⋯</span></button></div><div class="fdCap"><b>${C.esc(p.name)}</b> <small>${C.esc(C.ago(p.at))}${p.friendsOnly ? ' · 🔒 열쇠친구만' : ''}${fd.hiddenMine && fd.hiddenMine.has(String(p.id)) ? ' · <span class="fdHid">🚫 신고가 쌓여 다른 사람에게 안 보여요</span>' : ''}</small><p>${tagify(p.caption)}</p>${p.bgm && C.bgmName(p.bgm) ? `<span class="fdSong">🎵 ${C.esc(C.bgmName(p.bgm))}</span>` : ''}</div></article>`;
 }
 function bindItems(list, onlyNew) {
