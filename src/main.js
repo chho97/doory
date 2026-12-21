@@ -772,7 +772,7 @@ function startMine() {
   if (store.checkIn) setTimeout(doCheckIn, 2500);
   setTimeout(bdayNotice, 6500);
   if (store.supports.feed && !replyWatch) replyWatch = store.watchMyReplies((ev) => { toast(`내 쪽지에 답글이 달렸어요: ${ev.reply}`); buildFeed(); });
-  if (store.watchNoteHearts && !state.heartWatch) state.heartWatch = store.watchNoteHearts((ev) => toast(ev.kind === 'mine' ? '내가 남긴 쪽지에 누군가 하트를 눌렀어요 💗' : '내 방명록 쪽지에 누군가 하트를 눌렀어요 💗'));
+  if (store.watchNoteHearts && !state.heartWatch) state.heartWatch = store.watchNoteHearts((ev) => (buildFeed(), toast(ev.kind === 'mine' ? '내가 남긴 쪽지에 누군가 하트를 눌렀어요 💗' : '내 방명록 쪽지에 누군가 하트를 눌렀어요 💗')));
   if (store.supports.feed && !postWatch) postWatch = store.watchMyPosts((ev) => { toast(ev.kind === 'like' ? '누군가 내 영상에 좋아요를 눌렀어요 ❤️' : `${ev.who}님이 댓글을 남겼어요: ${ev.body}`); buildFeed(); refreshCoins(); });
   rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); loadStreak(); setTimeout(buildFeed, 1500); setTimeout(doorGuests, 2500);
   if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
@@ -870,6 +870,7 @@ async function buildFeed() {
   if (state.extras.id === state.me.id) for (const p of state.extras.pyeongs) items.push({ at: p.at || 0, icon: '💬', text: `${p.who}님이 친구 한마디를 남겼어요: "${p.body}"`, go: p.author });
   if (store.supports.feed) { try { const rp = await store.myReplies(); for (const x of rp) items.push({ at: x.at, icon: '↩️', text: `${x.name}님이 내 쪽지에 답글: "${x.reply}"`, go: x.room }); } catch (e) {} }
   if (store.supports.feed) { try { if (postWatch) postWatch.refresh(); const act = await store.myPostActivity(); for (const a of act) if (!state.blocked.has(a.by)) items.push({ at: a.at, icon: a.kind === 'like' ? '❤️' : '💬', text: a.kind === 'like' ? `${a.who}님이 내 영상·사진을 좋아해요` : `${a.who}님이 댓글을 남겼어요: "${a.body}"`, act: 'post', post: a.post }); } catch (e) {} }
+  if (store.myHeartActivity) { try { for (const h of await store.myHeartActivity()) items.push({ at: h.at, icon: '💗', text: h.mine ? `내가 남긴 쪽지 "${h.body}"에 하트가 눌렸어요` : `내 방명록 쪽지 "${h.body}"에 하트가 눌렸어요`, go: h.mine ? h.room : null }); } catch (e) {} }
   try { const vs = await store.listVisitors(state.me.id); const t = store.today(); for (const v of vs.filter((v) => v.day === t).slice(0, 10)) items.push({ at: Date.parse(t + 'T00:00:00+09:00'), label: '오늘', icon: '👣', text: `${v.name}님이 오늘 놀러 왔어요`, go: v.id }); } catch (e) {}
   feed = items.sort((a, b) => b.at - a.at).slice(0, 40); renderBell();
 }
@@ -1012,6 +1013,8 @@ function openJukebox(r) {
   const mine = view === 'me', cur = r.bgm || 'lofi', on = bgm.playing();
   openSheet(mine ? '내 쥬크박스' : `${r.name}님의 쥬크박스`, mine ? '방에 놀러 온 사람에게 흘러나올 음악을 골라요. 모두 도어리가 직접 만든 음악이에요.' : '방 주인이 고른 음악이 먼저예요. 다른 곡은 나만 잠깐 들어요.', `<div class="juke">${Object.entries(bgm.BGMS).filter(([k, v]) => k !== 'off' && (!v.shop || state.owned.has(v.shop) || k === cur)).map(([k, v]) => `<button data-jb="${k}" class="${on === k ? 'on' : ''}"><span>${on === k ? '▶' : '♪'}</span>${esc(v.name)}${k === cur ? '<small>방 BGM</small>' : ''}</button>`).join('')}</div><div class="actions"><button class="btn" id="jbStop">음악 끄기</button>${mine && store.supports.shop ? '<button class="btn primary" id="jbShop">🔑 BGM 더 사기</button>' : ''}</div>`);
   if ($('jbShop')) $('jbShop').onclick = () => openShop(() => {});
+  { const vw = document.createElement('div'); vw.className = 'volRow'; vw.innerHTML = `<label for="volIn">🔈 소리 크기</label><input id="volIn" type="range" min="0" max="100" step="5" value="${Math.round(bgm.getVolume() * 100)}" aria-valuetext="${Math.round(bgm.getVolume() * 100)}%"><span id="volV">${Math.round(bgm.getVolume() * 100)}%</span>`; sheetExtra.prepend(vw);
+    const vi = vw.querySelector('#volIn'); vi.oninput = () => { bgm.setVolume(vi.value / 100); vw.querySelector('#volV').textContent = vi.value + '%'; vi.setAttribute('aria-valuetext', vi.value + '%'); }; }
   for (const b of sheetExtra.querySelectorAll('[data-jb]')) b.onclick = () => { const k = b.dataset.jb; musicOn = true; saveMusicPref(); bgm.play(k); if (mine && state.me.bgm !== k) { state.me.bgm = k; save(); } syncMusicIcon(); openJukebox(r); };
   $('jbStop').onclick = () => { musicOn = false; saveMusicPref(); bgm.stop(); syncMusicIcon(); openJukebox(r); };
 }

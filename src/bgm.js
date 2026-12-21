@@ -27,12 +27,13 @@ const PROG = { // 코드 진행(미디 번호)
   lullaby: [[60, 64, 67, 72], [65, 69, 72, 77], [60, 64, 67, 72], [67, 71, 74, 79]],
 };
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+let vol = (() => { try { const v = parseFloat(localStorage.getItem('doory.vol')); return isNaN(v) ? 0.5 : Math.min(1, Math.max(0, v)); } catch (e) { return 0.5; } })();
 let ctx = null, master = null, timer = null, cur = 'off', step = 0, nextT = 0, noiseBuf = null, rainSrc = null;
 
 function ensure() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.35; master.connect(ctx.destination);
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.7 * vol; master.connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   if (ctx.state === 'suspended') ctx.resume();
@@ -111,3 +112,5 @@ export function play(style) {
 }
 export function stop() { if (timer) clearInterval(timer); timer = null; stopRain(); cur = 'off'; }
 export const playing = () => cur;
+export const getVolume = () => vol;
+export function setVolume(v) { vol = Math.min(1, Math.max(0, v)); try { localStorage.setItem('doory.vol', String(vol)); } catch (e) {} if (master) master.gain.setTargetAtTime(0.7 * vol, ctx.currentTime, 0.05); }

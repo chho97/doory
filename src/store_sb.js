@@ -58,6 +58,11 @@ export async function addNote(roomId, note) {
   must(await sbc().from('notes').insert({ room: roomId, who: String(note.who).slice(0, 12), body: String(note.text).slice(0, 40), color: note.c, ...(note.doodle ? { doodle: note.doodle } : {}) }));
 }
 export async function noteHearts(ids) { const out = { n: {}, mine: new Set() }; const nums = ids.filter((x) => x && /^\d+$/.test(String(x))); if (!nums.length) return out; const rows = must(await sbc().from('note_hearts').select('note_id,liker').in('note_id', nums)); for (const r of rows) { out.n[r.note_id] = (out.n[r.note_id] || 0) + 1; if (r.liker === uid) out.mine.add(String(r.note_id)); } return out; }
+export async function myHeartActivity() {
+  const notes = must(await sbc().from('notes').select('id,room,body').or(`author.eq.${uid},room.eq.${uid}`).order('created_at', { ascending: false }).limit(200)); if (!notes.length) return [];
+  const byId = new Map(notes.map((n) => [n.id, n])); const hs = must(await sbc().from('note_hearts').select('note_id,liker,created_at').in('note_id', [...byId.keys()]).neq('liker', uid).order('created_at', { ascending: false }).limit(20));
+  return hs.map((h) => { const n = byId.get(h.note_id); return { at: Date.parse(h.created_at), mine: n.room !== uid, body: n.body, room: n.room }; });
+}
 export function watchNoteHearts(cb) {
   let mine = new Map(); const refresh = () => sbc().from('notes').select('id,room').or(`author.eq.${uid},room.eq.${uid}`).order('created_at', { ascending: false }).limit(300).then(({ data }) => { mine = new Map((data || []).map((r) => [String(r.id), r.room === uid ? 'room' : 'mine'])); });
   refresh(); const iv = setInterval(refresh, 60000);

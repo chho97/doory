@@ -162,3 +162,4 @@ const _nh = new Map();
 export async function noteHearts(ids) { const out = { n: {}, mine: new Set() }; for (const i of ids) if (_nh.get(String(i))) { out.n[i] = 1; out.mine.add(String(i)); } return out; }
 export async function heartNote(id, on) { _nh.set(String(id), on); }
 export function watchNoteHearts() { return () => {}; }
+export async function myHeartActivity() { return []; }
