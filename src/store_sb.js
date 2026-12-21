@@ -81,6 +81,10 @@ export function watchMyNotes(cb) {
   getNotes(uid).then((l) => { list = l; cb(list, []); }).catch(() => cb([], []));
   const ch = sbc().channel('my-notes').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notes', filter: `room=eq.${uid}` }, (p) => {
     const n = toNote(p.new); list = [n, ...list]; cb(list, n.by === uid ? [] : [n]);
+  }).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notes', filter: `room=eq.${uid}` }, (p) => {
+    const n = toNote(p.new); list = list.map((x) => (String(x.id) === String(n.id) ? n : n.pinned ? { ...x, pinned: false } : x)); cb(list, []);
+  }).on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'notes' }, (p) => {
+    const id = p.old && p.old.id; if (id == null || !list.some((x) => String(x.id) === String(id))) return; list = list.filter((x) => String(x.id) !== String(id)); cb(list, []);
   }).subscribe();
   return () => sbc().removeChannel(ch);
 }

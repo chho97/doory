@@ -573,7 +573,7 @@ async function openNotes() {
   const ni = $('noteInput'); let np = null;
   if (ni && state.me) { np = document.createElement('div'); np.className = 'notePrev'; np.setAttribute('aria-hidden', 'true'); ni.closest('form').insertBefore(np, ni.closest('form').firstChild); }
   const updPrev = () => { if (!np) return; np.style.background = safeColor(NOTE_COLORS[noteColor]); np.innerHTML = `<b>${esc(state.me.name)} → ${esc(r.name)}님 문에 붙을 모습</b>${esc(ni.value || '여기에 쪽지가 보여요')}`; };
-  if (ni) { ni.addEventListener('input', updPrev); updPrev(); }
+  if (ni) { const cnt = document.createElement('small'); cnt.className = 'noteCnt'; cnt.setAttribute('aria-live', 'polite'); ni.closest('.row').after(cnt); const upCnt = () => { const left = 40 - ni.value.length; cnt.textContent = `${ni.value.length}/40${left <= 5 ? ` · ${left}자 남았어요` : ''}`; cnt.classList.toggle('warn', left <= 5); }; ni.addEventListener('input', upCnt); upCnt(); ni.addEventListener('input', updPrev); updPrev(); }
   for (const b of sheetExtra.querySelectorAll('[data-stk]')) b.addEventListener('click', updPrev);
   for (const b of sheetExtra.querySelectorAll('[data-nc]')) b.onclick = () => { noteColor = +b.dataset.nc; updPrev(); for (const x of sheetExtra.querySelectorAll('[data-nc]')) x.classList.toggle('on', x === b); };
   if (list.length > 8) { const sb = document.createElement('input'); sb.type = 'search'; sb.className = 'noteSearch'; sb.placeholder = '쪽지 찾기 (이름·내용)'; sb.setAttribute('aria-label', '방명록 쪽지 찾기'); const box = sheetExtra.querySelector('.notes'); box.before(sb); const els = [...box.querySelectorAll('.note')]; sb.oninput = () => { const q = sb.value.trim().toLowerCase(); els.forEach((el, i) => { const n = list[i]; el.hidden = !!q && !(`${n.who} ${n.text} ${n.reply || ''}`.toLowerCase().includes(q)); }); }; }
@@ -881,6 +881,7 @@ function startMine() {
     state.myNotes = list;
     if (added && added.length) { ntoast(`${added[0].who}님이 문에 쪽지를 붙였어요`); buildFeed(); }
     if (view === 'me') { buildHotspots(); renderUI(); }
+    if (view === 'me' && sheet.classList.contains('open') && sheetTitle.textContent === '내 방명록') { const a = document.activeElement; if (!(a && sheetExtra.contains(a) && /INPUT|TEXTAREA/.test(a.tagName))) { const y = sheetExtra.scrollTop; openNotes().then(() => { sheetExtra.scrollTop = y; }); } }
   });
   if (store.supports.ilchon) { refreshIlchons(); store.watchIlchons(() => { const before = state.ilchon.incoming.length; refreshIlchons().then(() => { if (state.ilchon.incoming.length > before) { ntoast('새 열쇠친구 신청이 왔어요'); buildFeed(); } }); }); }
   if (store.supports.block) store.myBlocks().then((b) => { state.blocked = new Set(b); }).catch(() => {});
