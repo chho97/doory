@@ -35,6 +35,14 @@ if ext:
     css.append("@font-face{font-family:'Fredoka';font-weight:700;font-display:swap;src:url(fonts/fredoka-latin-700-normal.woff2) format('woff2')}")
 cfgf=sys.argv[1] if len(sys.argv)>1 else None
 cfg=('window.DOORY_CONFIG='+json.dumps(json.load(open(cfgf)))+';') if cfgf else ''
-out=src.replace('/*CONFIG*/',cfg).replace('/*FONTS*/','\n'.join(css)).replace('/*BUNDLE*/',open('bundle.js',encoding='utf-8').read().replace('</script','<\\/script'))
+bjs=open('bundle.js',encoding='utf-8').read()
+if ext:
+    import hashlib, glob
+    h=hashlib.sha1(bjs.encode()).hexdigest()[:10]; d=os.path.dirname(dest) or '.'
+    for old in glob.glob(os.path.join(d,'app.*.js')): os.remove(old)
+    open(os.path.join(d,f'app.{h}.js'),'w',encoding='utf-8').write(bjs)
+    out=src.replace('/*CONFIG*/',cfg).replace('/*FONTS*/','\n'.join(css)).replace('<script>/*BUNDLE*/</script>',f'<script src="app.{h}.js"></script>').replace('</head>',f'<link rel="preload" href="app.{h}.js" as="script">\n</head>',1)
+else:
+    out=src.replace('/*CONFIG*/',cfg).replace('/*FONTS*/','\n'.join(css)).replace('/*BUNDLE*/',bjs.replace('</script','<\\/script'))
 open(dest,'w',encoding='utf-8').write(out)
 print(len(css),'font faces', os.path.getsize(dest)//1024,'KB')
