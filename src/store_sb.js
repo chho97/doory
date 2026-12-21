@@ -300,3 +300,18 @@ export function watchMyReplies(cb) {
   return () => sbc().removeChannel(ch);
 }
 export async function removeMedia(path) { if (path && path.startsWith(uid + '/')) await sbc().storage.from('media').remove([path]); }
+export async function deleteAccount() {
+  const paths = [];
+  const posts = must(await sbc().from('posts').select('path').eq('owner', uid)); paths.push(...posts.map((p) => p.path));
+  const st = must(await sbc().from('stories').select('path').eq('owner', uid)); paths.push(...st.map((p) => p.path));
+  const notes = must(await sbc().from('notes').select('doodle').eq('author', uid).neq('doodle', '')); paths.push(...notes.map((n) => n.doodle));
+  const room = await loadMyRoom().catch(() => null); const w = room && Array.isArray(room.items) ? room.items.find((d) => d.type === '_wear') : null; if (w && w.voice) paths.push(w.voice);
+  const mine = paths.filter((p) => p && p.startsWith(uid + '/'));
+  for (let i = 0; i < mine.length; i += 100) await sbc().storage.from('media').remove(mine.slice(i, i + 100));
+  const ph = must(await sbc().from('photos').select('path').eq('owner', uid)).map((p) => p.path).filter((p) => p && p.startsWith(uid + '/'));
+  if (room && room.photoPath) ph.push(room.photoPath);
+  if (ph.length) await sbc().storage.from('photos').remove([...new Set(ph)]);
+  must(await sbc().rpc('doory_delete_me'));
+  await sbc().auth.signOut().catch(() => {});
+  try { localStorage.clear(); } catch (e) {}
+}
