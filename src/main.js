@@ -879,8 +879,15 @@ function showEmote(m, kind) {
       setTimeout(() => { const mid = new THREE.Group(); mid.position.set((m.position.x + best.position.x) / 2, 0, (m.position.z + best.position.z) / 2); roomGroup.add(mid); const el3 = document.createElement('div'); el3.className = 'emoteFx big'; el3.textContent = '짝! ✨'; labelLayer.appendChild(el3); emotes.push({ m: mid, el: el3, t0: clock.getElapsedTime() }); setTimeout(() => roomGroup.remove(mid), 2500); }, 350); } }
 }
 const BAD = /(씨발|시발|ㅅㅂ|개새|병신|ㅂㅅ|좆|존나|fuck|shit)/gi;
+function interact(g, d) {
+  if (d.type === 'lamp' && g.userData.lamp) { const L = g.userData.lamp; L.off = !L.off; bgm.jingle('click'); setNight(night); showItemTip(g, L.off ? '💡 스탠드를 껐어요' : '💡 스탠드를 켰어요'); return true; }
+  if (d.type === 'tv' && g.userData.screen) { const sc = g.userData.screen; sc.userData.off = !sc.userData.off; sc.material.color.set(sc.userData.off ? 0x111111 : 0xffffff); bgm.jingle('click'); showItemTip(g, sc.userData.off ? '📺 TV를 껐어요' : '📺 TV를 켰어요'); return true; }
+  if (d.type === 'piano' || d.type === 'guitar') { bgm.jingle(d.type); showItemTip(g, d.type === 'piano' ? '🎹 띵-동-댕' : '🎸 지잉~'); return true; }
+  if (d.type === 'cat') { bgm.jingle('meow'); showItemTip(g, '🐱 야옹'); return true; }
+  return false;
+}
 function showItemTip(g, text) {
-  if (g.userData.tip) return; const el = document.createElement('div'); el.className = 'bubble say itemTip'; el.textContent = text; labelLayer.appendChild(el);
+  if (g.userData.tip) { g.userData.tip.el.remove(); hotspots = hotspots.filter((h) => h !== g.userData.tip); g.userData.tip = null; } const el = document.createElement('div'); el.className = 'bubble say itemTip'; el.textContent = text; labelLayer.appendChild(el);
   const box = new THREE.Box3().setFromObject(g); const hs = { el, pos: new THREE.Vector3(0, Math.min(5, box.max.y - g.position.y + 0.4), 0), obj: g }; hotspots.push(hs); g.userData.tip = hs;
   setTimeout(() => { el.remove(); hotspots = hotspots.filter((h) => h !== hs); g.userData.tip = null; }, 2600);
 }
@@ -1255,7 +1262,7 @@ function setNight(v) {
   document.body.classList.toggle('night', v);
   hemi.intensity = v ? 0.35 : 1.25; hemi.color.set(v ? 0x8fa2ff : 0xeaf4ff);
   sun.intensity = v ? 0.25 : 2.1; sun.color.set(v ? 0x9fb3ff : 0xfff3e0);
-  const lc = (LIGHTS[lightOf(room())] || LIGHTS.warm)[1]; for (const l of lamps) { l.light.intensity = v ? 26 : 4; l.light.color.set(lc); l.shade.material.emissive.set(lc); l.shade.material.emissiveIntensity = v ? 1.2 : 0.25; }
+  const lc = (LIGHTS[lightOf(room())] || LIGHTS.warm)[1]; for (const l of lamps) { if (l.off) { l.light.intensity = 0; l.shade.material.emissiveIntensity = 0; continue; } l.light.intensity = v ? 26 : 4; l.light.color.set(lc); l.shade.material.emissive.set(lc); l.shade.material.emissiveIntensity = v ? 1.2 : 0.25; }
   doorLight.intensity = v ? 30 : 18; skyMat.color.set(0xffffff); drawSky(clock ? clock.getElapsedTime() : 0, v);
   $('nightBtn').textContent = v ? '☀️' : '🌙'; $('nightBtn').setAttribute('aria-label', v ? '낮으로 바꾸기' : '밤으로 바꾸기');
 }
@@ -1294,7 +1301,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   { const ph = ray.intersectObjects(pets.map((x) => x.p), true); if (ph.length) { let o = ph[0].object; const pt = pets.find((x) => { let q = o; while (q) { if (q === x.p) return true; q = q.parent; } return false; }); if (pt) { patPet(pt); return; } } }
   const hits = ray.intersectObjects(itemMeshes, true);
   if (hits.length) { let o = hits[0].object; while (o && o.userData.index === undefined) o = o.parent; const d = o && room().items[o.userData.index]; const seat = d && SEATS[d.type];
-    if (!seat) { const cat = d && CATALOG.find((c) => c.type === d.type); if (cat) { const say = d.type === 'pframe' ? '사진 액자 · 사진첩의 한 장' : `${cat.name}${cat.tag ? ' · ' + cat.tag : ''}`; showItemTip(o, say); } return; } standUp(m); const rr = d.r || 0, lm = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(d.x + Math.sin(rr) * seat.f, -lm, lm), z: THREE.MathUtils.clamp(d.z + Math.cos(rr) * seat.f, -lm, lm), sit: { y: seat.y, ry: rr, sleep: !!seat.sleep, x: d.x + Math.sin(rr) * seat.o, z: d.z + Math.cos(rr) * seat.o } }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), walk.sit); return; }
+    if (!seat) { if (d && interact(o, d)) return; const cat = d && CATALOG.find((c) => c.type === d.type); if (cat) { const say = d.type === 'pframe' ? '사진 액자 · 사진첩의 한 장' : `${cat.name}${cat.tag ? ' · ' + cat.tag : ''}`; showItemTip(o, say); } return; } standUp(m); const rr = d.r || 0, lm = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(d.x + Math.sin(rr) * seat.f, -lm, lm), z: THREE.MathUtils.clamp(d.z + Math.cos(rr) * seat.f, -lm, lm), sit: { y: seat.y, ry: rr, sleep: !!seat.sleep, x: d.x + Math.sin(rr) * seat.o, z: d.z + Math.cos(rr) * seat.o } }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), walk.sit); return; }
   standUp(m);
   if (!ray.ray.intersectPlane(floorPlane, hit)) return;
   const lim = N / 2 - 0.7; walk = { m, run: dbl, x: THREE.MathUtils.clamp(hit.x, -lim, lim), z: THREE.MathUtils.clamp(hit.z, -lim, lim) }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), null);
@@ -1315,7 +1322,11 @@ function tick() {
     if (d < 0.05) { m.userData.heading = m.rotation.y; if (walk.sit) sitDown(m, walk.sit); walk = null; } else { const st = Math.min(d, (walk.run ? 6.4 : 3.2) * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; if (!m.userData.seated) { stepAcc += st; if (stepAcc > 0.45) { stepAcc = 0; dropStep(m); } } m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * (walk.run ? 15 : 9))) * (walk.run ? 0.18 : 0.12); } }
   if (steps.children.length) fadeSteps();
   if (!reduce.matches) {
-    if (owner && !(walk && walk.m === owner)) { owner.userData.body.position.y = Math.abs(Math.sin(t * 2)) * 0.06; owner.rotation.y = (owner.userData.heading ?? 0.35) + Math.sin(t * 0.7) * 0.15; }
+    if (view === 'surf' && owner && !owner.userData.sit && !(walk && walk.m === owner)) { const nw = owner.userData.npc || (owner.userData.npc = { next: t + 4 + Math.random() * 4, to: null });
+      if (!nw.to && t > nw.next) { const lim = N / 2 - 1.2; nw.to = { x: THREE.MathUtils.clamp(owner.position.x + (Math.random() - 0.5) * 3.2, -lim, lim), z: THREE.MathUtils.clamp(owner.position.z + (Math.random() - 0.5) * 3.2, -lim, lim) }; }
+      if (nw.to) { const dx = nw.to.x - owner.position.x, dz = nw.to.z - owner.position.z, dd = Math.hypot(dx, dz); limbs(owner, dd >= 0.05, t);
+        if (dd < 0.05) { owner.userData.heading = owner.rotation.y; nw.to = null; nw.next = t + 5 + Math.random() * 6; } else { const st = Math.min(dd, 1.6 * dt); owner.position.x += dx / dd * st; owner.position.z += dz / dd * st; owner.rotation.y = Math.atan2(dx, dz); owner.userData.body.position.y = Math.abs(Math.sin(t * 8)) * 0.1; } } }
+    if (owner && !(walk && walk.m === owner) && !(owner.userData.npc && owner.userData.npc.to)) { owner.userData.body.position.y = Math.abs(Math.sin(t * 2)) * 0.06; owner.rotation.y = (owner.userData.heading ?? 0.35) + Math.sin(t * 0.7) * 0.15; }
     if (visitor && !(walk && walk.m === visitor)) visitor.userData.body.position.y = Math.abs(Math.sin(t * 2 + 1)) * 0.06;
     for (const s of spinners) s.rotation.y = t * 1.5;
     for (const b of balloons) { b.rotation.z = Math.sin(t * 1.2 + b.userData.ph) * 0.06; b.children[0].position.x = Math.sin(t * 1.2 + b.userData.ph) * 0.12; }

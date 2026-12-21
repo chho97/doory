@@ -114,3 +114,9 @@ export function stop() { if (timer) clearInterval(timer); timer = null; stopRain
 export const playing = () => cur;
 export const getVolume = () => vol;
 export function setVolume(v) { vol = Math.min(1, Math.max(0, v)); try { localStorage.setItem('doory.vol', String(vol)); } catch (e) {} if (master) master.gain.setTargetAtTime(0.7 * vol, ctx.currentTime, 0.05); }
+export function jingle(kind) { if (!ensure()) return; const t = ctx.currentTime + 0.02;
+  if (kind === 'piano') { const ph = [[60, 67, 72], [64, 71, 76], [62, 69, 74], [65, 72, 77]][Math.floor(Math.random() * 4)]; ph.forEach((m, i) => { tone(m, t + i * 0.16, 0.9, 'triangle', 0.16, 0.005); tone(m + 12, t + i * 0.16, 0.5, 'sine', 0.04, 0.005); }); }
+  else if (kind === 'guitar') { [52, 57, 62, 67, 71, 76].forEach((m, i) => tone(m, t + i * 0.035, 1.2, 'sawtooth', 0.035, 0.003)); }
+  else if (kind === 'click') tone(84, t, 0.06, 'square', 0.04, 0.002);
+  else if (kind === 'meow') { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(700, t); o.frequency.linearRampToValueAtTime(1100, t + 0.12); o.frequency.linearRampToValueAtTime(600, t + 0.4); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.08, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.5); }
+}
