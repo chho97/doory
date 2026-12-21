@@ -210,10 +210,10 @@ async function namesOf(ids) {
   const rows = must(await sbc().from('rooms').select('user_id,name,shirt,tags').in('user_id', u));
   return Object.fromEntries(rows.map((r) => [r.user_id, { name: r.name, shirt: r.shirt, tags: r.tags || [] }]));
 }
-export async function listFeed({ owner, group, kind, limit = 20, before } = {}) {
+export async function listFeed({ owner, group, kind, limit = 20, before, tag } = {}) {
   let q = sbc().from('posts').select('id,owner,kind,path,caption,group_id,bgm,created_at,post_likes(count),post_comments(count)').order('created_at', { ascending: false }).limit(limit);
-  if (owner) q = q.eq('owner', owner); if (kind) q = q.eq('kind', kind); if (before) q = q.lt('created_at', new Date(before).toISOString());
-  q = group ? q.eq('group_id', group) : owner ? q : q.is('group_id', null);
+  if (owner) q = q.eq('owner', owner); if (kind) q = q.eq('kind', kind); if (before) q = q.lt('created_at', new Date(before).toISOString()); if (tag) { const t = String(tag).replace(/[^0-9A-Za-z가-힣_]/g, '').slice(0, 20); if (t) q = q.ilike('caption', `%#${t}%`); }
+  q = group ? q.eq('group_id', group) : owner || tag ? q : q.is('group_id', null);
   const rows = must(await q); const ids = rows.map((r) => r.id);
   const mine = ids.length && uid ? must(await sbc().from('post_likes').select('post_id').eq('liker', uid).in('post_id', ids)).map((r) => r.post_id) : [];
   const names = await namesOf(rows.map((r) => r.owner));

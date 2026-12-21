@@ -1,7 +1,7 @@
 // 도어리 피드 — 숏폼 영상·사진, 좋아요, 댓글, 스토리, 그룹, 차단, 열쇠코인 상점
 let C = null;
 const MAX_MB = 15, MAX_SEC = 30;
-const fd = { open: false, mode: 'all', owner: null, group: null, items: [], groups: [], stories: [], uploadTo: null };
+const fd = { tag: null, open: false, mode: 'all', owner: null, group: null, items: [], groups: [], stories: [], uploadTo: null };
 
 export function initFeed(ctx) {
   C = ctx;
@@ -14,7 +14,7 @@ export function initFeed(ctx) {
   document.body.appendChild(sv);
   const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'video/mp4,video/webm,video/quicktime,image/*'; fi.hidden = true; fi.id = 'mediaInput'; document.body.appendChild(fi);
   C.$('fdClose').onclick = closeFeed;
-  for (const b of el.querySelectorAll('[data-ft]')) b.onclick = () => { fd.owner = null; fd.group = null; fd.mode = b.dataset.ft; render(); };
+  for (const b of el.querySelectorAll('[data-ft]')) b.onclick = () => { fd.owner = null; fd.group = null; fd.tag = null; fd.mode = b.dataset.ft; render(); };
   C.$('fdAdd').onclick = () => openUpload();
   fi.addEventListener('change', onPick);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sv.hidden) closeStory(); });
@@ -33,7 +33,7 @@ const ava = (name, shirt) => `<span class="fdAva" style="background:${C.hex(shir
 
 export async function openFeed(opts = {}) {
   if (!C.store.supports.feed) { C.toast('피드는 정식 사이트에서 쓸 수 있어요'); return; }
-  fd.open = true; fd.mode = opts.group ? 'group' : opts.owner ? 'owner' : 'all'; fd.owner = opts.owner || null; fd.group = opts.group || null; fd.ownerName = opts.name || '';
+  fd.open = true; fd.tag = opts.tag || null; fd.mode = opts.tag ? 'tag' : opts.group ? 'group' : opts.owner ? 'owner' : 'all'; fd.owner = opts.owner || null; fd.group = opts.group || null; fd.ownerName = opts.name || '';
   C.$('feed').hidden = false; document.body.classList.add('feedOpen'); C.onFeed(true);
   await render(opts.startId);
 }
@@ -42,15 +42,16 @@ export function closeFeed() { bgmOn = ''; fd.open = false; C.$('feed').hidden = 
 async function render(startId) {
   const list = C.$('fdList'), sub = C.$('fdSub'), st = C.$('fdStories');
   for (const b of document.querySelectorAll('[data-ft]')) b.setAttribute('aria-selected', String(b.dataset.ft === fd.mode || (fd.mode === 'group' && b.dataset.ft === 'groups')));
-  sub.hidden = !(fd.mode === 'owner' || fd.mode === 'group');
+  sub.hidden = !(fd.mode === 'owner' || fd.mode === 'group' || fd.mode === 'tag');
+  if (fd.mode === 'tag') sub.innerHTML = `<b>#${C.esc(fd.tag)}</b><span>이 태그가 붙은 글</span><button class="fdChip" id="ftBack">전체 피드</button>`, C.$('ftBack').onclick = () => { fd.tag = null; fd.mode = 'all'; render(); };
   list.innerHTML = '<p class="fdEmpty">불러오는 중…</p>';
   if (fd.mode === 'groups') { st.hidden = true; return renderGroups(); }
   st.hidden = fd.mode !== 'all';
   if (fd.mode === 'all') loadStories();
   if (fd.mode === 'group') { const g = fd.groups.find((x) => x.id === fd.group) || {}; sub.innerHTML = `<b>${C.esc(g.emoji || '🏠')} ${C.esc(g.name || '그룹')}</b><span>멤버 ${g.members || 0}</span><button class="fdChip" id="fgMem">멤버</button>${g.joined ? '<button class="fdChip" id="fgUp">그룹에 올리기</button><button class="fdChip" id="fgLeave">나가기</button>' : '<button class="fdChip on" id="fgJoin">들어가기</button>'}`; bindGroupBar(g); }
   if (fd.mode === 'owner') sub.innerHTML = `<b>${C.esc(fd.ownerName)}님의 영상·사진</b><button class="fdChip" id="foRoom">방 가기</button>`, C.$('foRoom').onclick = () => { closeFeed(); C.goRoom(fd.owner); };
-  try { fd.items = vis(await C.store.listFeed({ owner: fd.owner, group: fd.group, limit: fd.mode === 'all' ? 40 : 30 })); if (fd.mode === 'all') fd.items.sort((a, b) => score(b) - score(a)); } catch (e) { list.innerHTML = '<p class="fdEmpty">피드를 불러오지 못했어요.</p>'; return; }
-  if (!fd.items.length) { list.innerHTML = `<p class="fdEmpty">${fd.mode === 'group' ? '아직 이 그룹에 올라온 게 없어요.' : fd.mode === 'owner' ? '아직 올린 영상·사진이 없어요.' : '아직 올라온 영상이 없어요.<br>첫 영상을 올려 보세요!'}</p><div class="fdCenter"><button class="btn primary" id="fdFirst">영상·사진 올리기</button></div>`; C.$('fdFirst').onclick = () => openUpload(); return; }
+  try { fd.items = vis(await C.store.listFeed({ owner: fd.owner, group: fd.group, tag: fd.tag, limit: fd.mode === 'all' ? 40 : 30 })); if (fd.mode === 'all') fd.items.sort((a, b) => score(b) - score(a)); } catch (e) { list.innerHTML = '<p class="fdEmpty">피드를 불러오지 못했어요.</p>'; return; }
+  if (!fd.items.length) { list.innerHTML = `<p class="fdEmpty">${fd.mode === 'tag' ? '아직 이 태그가 붙은 글이 없어요.' : fd.mode === 'group' ? '아직 이 그룹에 올라온 게 없어요.' : fd.mode === 'owner' ? '아직 올린 영상·사진이 없어요.' : '아직 올라온 영상이 없어요.<br>첫 영상을 올려 보세요!'}</p><div class="fdCenter"><button class="btn primary" id="fdFirst">영상·사진 올리기</button></div>`; C.$('fdFirst').onclick = () => openUpload(); return; }
   list.innerHTML = fd.items.map(itemHTML).join('') + '<div class="fdMore" id="fdMore" aria-hidden="true"></div>';
   for (const v of list.querySelectorAll('video')) observer.observe(v);
   for (const a of list.querySelectorAll('.fdItem')) artObs.observe(a);
@@ -62,7 +63,7 @@ let moreObs = null, loadingMore = false;
 async function loadMore() {
   if (fd.done || loadingMore || !fd.open) return; loadingMore = true;
   try {
-    const more = vis(await C.store.listFeed({ owner: fd.owner, group: fd.group, limit: 20, before: fd.oldest })).filter((x) => !fd.items.some((y) => y.id === x.id));
+    const more = vis(await C.store.listFeed({ owner: fd.owner, group: fd.group, tag: fd.tag, limit: 20, before: fd.oldest })).filter((x) => !fd.items.some((y) => y.id === x.id));
     if (more.length < 20) fd.done = true; if (!more.length) return;
     fd.oldest = Math.min(fd.oldest, ...more.map((x) => x.at)); fd.items.push(...more);
     const list = C.$('fdList'), tmp = document.createElement('div'); tmp.innerHTML = more.map(itemHTML).join('');
@@ -71,10 +72,11 @@ async function loadMore() {
     bindItems(list, true);
   } catch (e) {} finally { loadingMore = false; }
 }
+const tagify = (t) => C.esc(t).replace(/#([0-9A-Za-z가-힣_]{1,20})/g, (m, w) => `<button class="fdTag" data-tag="${w}">#${w}</button>`);
 function itemHTML(p) {
   const me = C.store.info().uid === p.owner;
   const media = p.kind === 'video' ? `<video src="${C.esc(p.url)}#t=0.1" playsinline muted loop preload="metadata" aria-label="${C.esc(p.name)}님의 영상"></video><button class="fdSound" data-snd aria-label="소리 켜기">🔇</button>` : `<img src="${C.esc(p.url)}" alt="${C.esc(p.caption || p.name + '님의 사진')}" loading="lazy">`;
-  return `<article class="fdItem" data-pid="${C.esc(p.id)}">${media}<div class="fdRail"><button class="fdRoom" data-room="${C.esc(p.owner)}" aria-label="${C.esc(p.name)}님 방 가기">${ava(p.name, p.shirt)}</button><button class="fdBtn ${p.liked ? 'on' : ''}" data-like aria-pressed="${p.liked}" aria-label="좋아요"><span>${p.liked ? '❤️' : '🤍'}</span><b>${p.likes}</b></button><button class="fdBtn" data-cm aria-label="댓글"><span>💬</span><b>${p.comments}</b></button><button class="fdBtn" data-more aria-label="${me ? '내 글 메뉴' : '더 보기'}"><span>⋯</span></button></div><div class="fdCap"><b>${C.esc(p.name)}</b> <small>${C.esc(C.ago(p.at))}</small><p>${C.esc(p.caption)}</p>${p.bgm && C.bgmName(p.bgm) ? `<span class="fdSong">🎵 ${C.esc(C.bgmName(p.bgm))}</span>` : ''}</div></article>`;
+  return `<article class="fdItem" data-pid="${C.esc(p.id)}">${media}<div class="fdRail"><button class="fdRoom" data-room="${C.esc(p.owner)}" aria-label="${C.esc(p.name)}님 방 가기">${ava(p.name, p.shirt)}</button><button class="fdBtn ${p.liked ? 'on' : ''}" data-like aria-pressed="${p.liked}" aria-label="좋아요"><span>${p.liked ? '❤️' : '🤍'}</span><b>${p.likes}</b></button><button class="fdBtn" data-cm aria-label="댓글"><span>💬</span><b>${p.comments}</b></button><button class="fdBtn" data-more aria-label="${me ? '내 글 메뉴' : '더 보기'}"><span>⋯</span></button></div><div class="fdCap"><b>${C.esc(p.name)}</b> <small>${C.esc(C.ago(p.at))}</small><p>${tagify(p.caption)}</p>${p.bgm && C.bgmName(p.bgm) ? `<span class="fdSong">🎵 ${C.esc(C.bgmName(p.bgm))}</span>` : ''}</div></article>`;
 }
 function bindItems(list, onlyNew) {
   for (const art of list.querySelectorAll('.fdItem')) {
@@ -87,6 +89,7 @@ function bindItems(list, onlyNew) {
     lb.onclick = async () => { if (!C.state.me) return C.toast('내 방을 만들면 좋아요를 누를 수 있어요'); const on = !p.liked; p.liked = on; p.likes += on ? 1 : -1; lb.classList.toggle('on', on); lb.setAttribute('aria-pressed', on); lb.querySelector('span').textContent = on ? '❤️' : '🤍'; lb.querySelector('b').textContent = p.likes; if (on) burst(art); try { await C.store.like(p.id, on); } catch (e) { p.liked = !on; p.likes += on ? -1 : 1; lb.classList.toggle('on', !on); lb.querySelector('span').textContent = !on ? '❤️' : '🤍'; lb.querySelector('b').textContent = p.likes; C.toast('좋아요를 누르지 못했어요'); } };
     let lastTap = 0; art.addEventListener('pointerup', (e) => { if (e.target.closest('button')) return; const now = Date.now(); if (now - lastTap < 300 && !p.liked) lb.click(); lastTap = now; });
     art.querySelector('[data-cm]').onclick = () => openComments(p, art);
+    for (const t of art.querySelectorAll('[data-tag]')) t.onclick = () => { fd.tag = t.dataset.tag; fd.mode = 'tag'; fd.owner = null; fd.group = null; render(); };
     art.querySelector('[data-more]').onclick = () => moreMenu(p, art);
   }
 }
