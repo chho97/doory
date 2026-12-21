@@ -58,7 +58,10 @@ const urlRoom = (() => { try { return new URLSearchParams(location.search).get('
 let view = 'loading'; // loading | onboard | me | decorate | surf
 const visiting = () => state.others[state.visitIndex % Math.max(1, state.others.length)];
 const room = () => (view === 'surf' ? visiting() : view === 'onboard' || view === 'loading' ? state.draft : state.me);
-const save = (now) => store.saveMyRoom(state.me, now);
+const snap = () => JSON.stringify({ items: state.me.items, wall: state.me.wall, floor: state.me.floor });
+let undoStack = [], lastSnap = null;
+const save = (now) => { if (state.me && view === 'decorate') { const cur = snap(); if (lastSnap && lastSnap !== cur) { undoStack.push(lastSnap); if (undoStack.length > 30) undoStack.shift(); } lastSnap = cur; } return store.saveMyRoom(state.me, now); };
+function undo() { if (!undoStack.length) return toast('되돌릴 게 없어요'); const prev = JSON.parse(undoStack.pop()); Object.assign(state.me, prev); lastSnap = snap(); selected = -1; store.saveMyRoom(state.me); rebuild(); renderUI(); toast('한 단계 되돌렸어요'); }
 store.setErrorHandler((e) => { if (e && e.code === 'quota_exceeded') toast('저장 공간이 가득 찼어요'); else if (e && e.code === 'invalid_argument') toast('이 화면에서는 방을 저장할 수 없어요'); });
 
 // =============== renderer ===============
@@ -520,7 +523,7 @@ function renderUI() {
     else if (decoTab === 'theme') drawer = Object.entries(PRESETS).map(([k, p]) => `<button class="item" data-preset="${k}"><span class="sw" style="background:${WALLS[p.wall].l}"></span>${p.name}<small>방 통째로</small></button>`).join('');
     else if (decoTab === 'floor') drawer = Object.entries(FLOORS).map(([k, f]) => `<button class="item ${state.me.floor === k ? 'sel' : ''}" data-floor="${k}"><span class="sw" style="background:${f.a}"></span>${f.name}</button>`).join('');
     else drawer = `<div class="meEdit"><div><span class="lab">옷</span>${swatches(SHIRTS, state.me.shirt, 'shirt')}</div><div><span class="lab">머리</span>${swatches(HAIRS, state.me.hair, 'hair')}</div><label class="lab" for="bioIn">한 줄 소개</label><input id="bioIn" maxlength="40" value="${esc(state.me.bio || '')}"><span class="lab">옷 모양</span><div class="chipPick">${Object.entries(TOPS).map(([k, v]) => `<button class="${wearOf(state.me).top === k ? 'on' : ''}" data-top="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">신발</span><div class="chipPick">${Object.entries(SHOES).map(([k, v]) => `<button class="${wearOf(state.me).shoes === k ? 'on' : ''}" data-shoes="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">소개 카드 색</span><div class="chipPick">${Object.entries(CARDS).map(([k, v]) => `<button class="${cardOf(state.me) === k ? 'on' : ''} cardSw cs-${k}" data-cardt="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">관심사 (3개까지)</span><div class="chipPick">${TAG_PICKS.map((t) => `<button class="${(state.me.tags || []).includes(t) ? 'on' : ''}" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div><span class="lab">모자</span><div class="chipPick">${Object.entries(HATS).map(([k, v]) => `<button class="${wearOf(state.me).hat === k ? 'on' : ''}" data-hat="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">안경</span><div class="chipPick">${Object.entries(GLASSES).map(([k, v]) => `<button class="${wearOf(state.me).glasses === k ? 'on' : ''}" data-glasses="${k}">${esc(v)}</button>`).join('')}</div><span class="lab">오늘의 기분</span><div class="chipPick">${['', ...MOODS].map((m) => `<button class="${(state.me.mood || '') === m ? 'on' : ''}" data-mood="${esc(m)}">${m ? esc(m) : '없음'}</button>`).join('')}</div><span class="lab">내 방 BGM</span><div class="chipPick">${Object.entries(bgm.BGMS).filter(([k, v]) => !v.shop || state.owned.has(v.shop) || state.me.bgm === k).map(([k, v]) => `<button class="${(state.me.bgm || 'lofi') === k ? 'on' : ''}" data-bgm="${k}">${esc(v.name)}</button>`).join('')}</div></div>`;
-    card.innerHTML = `<div class="deco"><div class="decoHead"><b>${d ? esc(cat ? cat.name : d.type) + ' 선택됨' : '가구를 눌러 끌어서 옮겨 보세요'}</b><div class="row">${d ? `${WALL_TYPES.includes(d.type) ? '' : '<button class="btn" id="dRot">돌리기</button>'}<button class="btn" id="dDel">빼기</button>` : ''}<button class="btn primary" id="dDone">완료</button></div></div>
+    card.innerHTML = `<div class="deco"><div class="decoHead"><b>${d ? esc(cat ? cat.name : d.type) + ' 선택됨' : '가구를 눌러 끌어서 옮겨 보세요'}</b><div class="row">${d ? `${WALL_TYPES.includes(d.type) ? '' : '<button class="btn" id="dRot">돌리기</button>'}<button class="btn" id="dDel">빼기</button>` : ''}${undoStack.length ? '<button class="btn" id="dUndo" aria-label="되돌리기">↶</button>' : ''}<button class="btn primary" id="dDone">완료</button></div></div>
       ${d && COLORABLE.includes(d.type) ? `<div class="colorRow"><span class="lab">색</span>${ITEM_COLORS.map((c) => `<button class="dot sm ${d.color === c ? 'sel' : ''}" data-icolor="${c}" style="background:${hex(c)}" aria-label="가구 색 고르기"></button>`).join('')}</div>` : ''}<div class="seg">${tabs.map(([k, n]) => `<button data-t="${k}" class="${decoTab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="drawer">${drawer}</div></div>`;
     $('dDone').onclick = () => { save(true); go('me'); toast('방을 저장했어요'); };
     for (const b of card.querySelectorAll('[data-icolor]')) b.onclick = () => { d.color = +b.dataset.icolor; const keep = selected; save(); rebuild(); selected = keep; renderUI(); };
@@ -529,6 +532,7 @@ function renderUI() {
       openSheet(`'${p.name}' 테마로 바꿀까요?`, '벽지·바닥과 가구 배치가 이 테마로 통째로 바뀌어요. 미니미 옷은 그대로예요.', '<div class="actions"><button class="btn primary" id="pYes">바꾸기</button></div>');
       $('pYes').onclick = () => { const wear = state.me.items.filter((x) => x.type && x.type[0] === '_'); state.me.wall = p.wall; state.me.floor = p.floor; state.me.items = [...p.items.map((x) => ({ ...x })), ...wear]; selected = -1; sheet.classList.remove('open'); save(); rebuild(); toast(`'${p.name}' 테마로 바꿨어요`); };
     };
+    if ($('dUndo')) $('dUndo').onclick = undo;
     if (d) { if ($('dRot')) $('dRot').onclick = () => { d.r = +(((d.r || 0) + Math.PI / 2) % (Math.PI * 2)).toFixed(4); itemMeshes[selected].rotation.y = d.r; save(); }; $('dDel').onclick = () => { state.me.items.splice(selected, 1); selected = -1; save(); rebuild(); toast('가구를 뺐어요'); }; }
     for (const b of card.querySelectorAll('.seg button')) b.onclick = () => { decoTab = b.dataset.t; renderUI(); };
     for (const b of card.querySelectorAll('[data-lock]')) b.onclick = () => openShop(() => { refreshCoins(); renderUI(); });
@@ -879,6 +883,7 @@ async function enterRoom(i) {
   loadExtras(r); syncMusic(); joinLiveFor(r);
 }
 function go(v) {
+  if (v === 'decorate' && state.me) { undoStack = []; lastSnap = snap(); }
   const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0';
   if (view === 'onboard' || view === 'loading') return;
   if (!state.me) return;
@@ -926,8 +931,9 @@ function nudge(g) {
     for (const o of itemMeshes) { if (o === g || o.userData.hidden || o.userData.wall || o.userData.flat) continue; const dx = g.position.x - o.position.x, dz = g.position.z - o.position.z, d = Math.hypot(dx, dz), need = (rr + Math.min(o.userData.r || 1, 2.2)) * 0.75; if (d < need) { const ux = d > 0.01 ? dx / d : 1, uz = d > 0.01 ? dz / d : 0, push = need - d; g.position.x += ux * push; g.position.z += uz * push; moved = true; } }
     g.position.x = THREE.MathUtils.clamp(g.position.x, -lim + rr * 0.6, lim - rr * 0.6); g.position.z = THREE.MathUtils.clamp(g.position.z, -lim + rr * 0.6, lim - rr * 0.6); if (!moved) break; }
 }
-const endDrag = () => { if (!dragging) return; dragging = false; controls.enabled = true; if (selected >= 0) { const d = state.me.items[selected], g = itemMeshes[selected]; nudge(g); d.x = +g.position.x.toFixed(2); d.z = +g.position.z.toFixed(2); save(); } };
+const endDrag = () => { if (!dragging) return; dragging = false; controls.enabled = true; if (selected >= 0) { const d = state.me.items[selected], g = itemMeshes[selected]; nudge(g); d.x = +g.position.x.toFixed(2); d.z = +g.position.z.toFixed(2); save(); renderUI(); } };
 window.addEventListener('keydown', (e) => {
+  if (view === 'decorate' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); undo(); return; }
   if (view !== 'decorate' || selected < 0 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
   const d = state.me.items[selected], g = itemMeshes[selected]; if (!d || !g || g.userData.hidden) return;
   const step = e.shiftKey ? 0.5 : 0.2, mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];

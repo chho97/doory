@@ -48,11 +48,14 @@ async function render(startId) {
   if (fd.mode === 'groups') { st.hidden = true; return renderGroups(); }
   st.hidden = fd.mode !== 'all';
   if (fd.mode === 'all') loadStories();
-  if (fd.mode === 'group') { const g = fd.groups.find((x) => x.id === fd.group) || {}; sub.innerHTML = `<b>${C.esc(g.emoji || '🏠')} ${C.esc(g.name || '그룹')}</b><span>멤버 ${g.members || 0}</span><button class="fdChip" id="fgMem">멤버</button>${g.joined ? '<button class="fdChip" id="fgUp">그룹에 올리기</button><button class="fdChip" id="fgLeave">나가기</button>' : '<button class="fdChip on" id="fgJoin">들어가기</button>'}`; bindGroupBar(g); }
+  if (fd.mode === 'group') { const g = fd.groups.find((x) => x.id === fd.group) || {}; sub.innerHTML = `<b>${C.esc(g.emoji || '🏠')} ${C.esc(g.name || '그룹')}</b><span>멤버 ${g.members || 0}</span><button class="fdChip" id="fgMem">멤버</button><button class="fdChip" id="fgRoom">🏠 모임방</button>${g.joined ? '<button class="fdChip" id="fgUp">그룹에 올리기</button><button class="fdChip" id="fgLeave">나가기</button>' : '<button class="fdChip on" id="fgJoin">들어가기</button>'}`; bindGroupBar(g); }
   if (fd.mode === 'owner') sub.innerHTML = `<b>${C.esc(fd.ownerName)}님의 영상·사진</b><button class="fdChip" id="foRoom">방 가기</button>`, C.$('foRoom').onclick = () => { closeFeed(); C.goRoom(fd.owner); };
   try { fd.items = vis(await C.store.listFeed({ owner: fd.owner, group: fd.group, tag: fd.tag, limit: fd.mode === 'all' ? 40 : 30 })); if (fd.mode === 'all') fd.items.sort((a, b) => score(b) - score(a)); } catch (e) { list.innerHTML = '<p class="fdEmpty">피드를 불러오지 못했어요.</p>'; return; }
   if (!fd.items.length) { list.innerHTML = `<p class="fdEmpty">${fd.mode === 'tag' ? '아직 이 태그가 붙은 글이 없어요.' : fd.mode === 'group' ? '아직 이 그룹에 올라온 게 없어요.' : fd.mode === 'owner' ? '아직 올린 영상·사진이 없어요.' : '아직 올라온 영상이 없어요.<br>첫 영상을 올려 보세요!'}</p><div class="fdCenter"><button class="btn primary" id="fdFirst">영상·사진 올리기</button></div>`; C.$('fdFirst').onclick = () => openUpload(); return; }
+  const hot = fd.mode === 'all' ? hotTags(fd.items) : [];
+  if (hot.length) { sub.hidden = false; sub.innerHTML = `<div class="fdHot" aria-label="인기 해시태그">${hot.map(([t, n]) => `<button class="fdTag chip" data-tag="${t}">#${t} <small>${n}</small></button>`).join('')}</div>`; }
   list.innerHTML = fd.items.map(itemHTML).join('') + '<div class="fdMore" id="fdMore" aria-hidden="true"></div>';
+  for (const t of sub.querySelectorAll('.fdHot [data-tag]')) t.onclick = () => { fd.tag = t.dataset.tag; fd.mode = 'tag'; render(); };
   for (const v of list.querySelectorAll('video')) observer.observe(v);
   for (const a of list.querySelectorAll('.fdItem')) artObs.observe(a);
   bindItems(list); fd.done = fd.items.length < (fd.mode === 'all' ? 40 : 30); fd.oldest = Math.min(...fd.items.map((x) => x.at));
@@ -72,6 +75,7 @@ async function loadMore() {
     bindItems(list, true);
   } catch (e) {} finally { loadingMore = false; }
 }
+const hotTags = (items) => { const c = {}; for (const p of items) for (const m of (p.caption || '').matchAll(/#([0-9A-Za-z가-힣_]{1,20})/g)) c[m[1]] = (c[m[1]] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 8); };
 const tagify = (t) => C.esc(t).replace(/#([0-9A-Za-z가-힣_]{1,20})/g, (m, w) => `<button class="fdTag" data-tag="${w}">#${w}</button>`);
 function itemHTML(p) {
   const me = C.store.info().uid === p.owner;
@@ -233,6 +237,7 @@ function newGroup() {
 }
 function bindGroupBar(g) {
   const j = C.$('fgJoin'), l = C.$('fgLeave'), u = C.$('fgUp');
+  C.$('fgRoom').onclick = () => { closeFeed(); C.goRoom(g.owner); C.toast(`'${g.name}' 모임방은 그룹장 방이에요. 멤버들이 들어오면 같이 보여요`); };
   C.$('fgMem').onclick = async () => { C.openSheet(`${g.name} 멤버`, '', '<p class="muted">불러오는 중…</p>'); try { const m = (await C.store.groupMembers(g.id)).filter((x) => !blocked().has(x.id)); C.sheetExtra.innerHTML = `<div class="blkList">${m.map((x) => `<div class="blk"><b>${C.esc(x.who)}${x.id === g.owner ? ' 👑' : ''}</b><button class="btn" data-gr="${C.esc(x.id)}">방 가기</button></div>`).join('')}</div>`; for (const b of C.sheetExtra.querySelectorAll('[data-gr]')) b.onclick = () => { C.closeSheet(); closeFeed(); C.goRoom(b.dataset.gr); }; } catch (e) { C.sheetExtra.innerHTML = '<p class="muted">멤버를 불러오지 못했어요.</p>'; } };
   if (j) j.onclick = async () => { if (!C.state.me) return C.toast('내 방을 만들면 들어갈 수 있어요'); try { await C.store.joinGroup(g.id, C.state.me.name); g.joined = true; g.members++; render(); C.toast(`'${g.name}'에 들어왔어요`); } catch (e) { C.toast('들어가지 못했어요'); } };
   if (l) l.onclick = () => { C.openSheet(`'${g.name}'에서 나갈까요?`, g.owner === C.store.info().uid ? '그룹을 만든 사람이 나가도 그룹은 남아요.' : '', '<div class="actions"><button class="btn primary" id="glYes">나가기</button></div>'); C.$('glYes').onclick = async () => { try { await C.store.leaveGroup(g.id); g.joined = false; g.members = Math.max(0, g.members - 1); C.closeSheet(); render(); } catch (e) { C.toast('나가지 못했어요'); } }; };
