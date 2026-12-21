@@ -76,6 +76,13 @@ function saveChip(st) {
   let el = document.getElementById('saveChip'); if (!el) { el = document.createElement('div'); el.id = 'saveChip'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
   el.className = 'show ' + st; el.textContent = st === 'ing' ? '저장 중…' : st === 'ok' ? '저장됨 ✓' : !navigator.onLine ? '인터넷 연결되면 저장할게요' : '저장 안 됨 ⚠'; clearTimeout(el._t); if (st === 'ok') el._t = setTimeout(() => el.classList.remove('show'), 1600);
 }
+// Day 97: 쪽지·댓글·다이어리 쓰다 만 글 임시 저장(이 기기에만, 보내면 지움)
+const DRAFT_IDS = new Set(['noteInput', 'cmIn', 'dyIn']);
+const draftKey = (id) => 'draft.' + id + '|' + (sheetTitle ? sheetTitle.textContent : '');
+document.addEventListener('input', (e) => { const t = e.target; if (!t || !DRAFT_IDS.has(t.id)) return; const v = t.value; try { if (v.trim()) localStorage.setItem('doory.' + draftKey(t.id), JSON.stringify({ v, at: Date.now() })); else localStorage.removeItem('doory.' + draftKey(t.id)); } catch (err) {} });
+window.addEventListener('doory-sent', (e) => { try { localStorage.removeItem('doory.' + draftKey(e.detail)); } catch (err) {} });
+function restoreDrafts() { for (const id of DRAFT_IDS) { const el = document.getElementById(id); if (!el || el.value || el.dataset.drafted) continue; el.dataset.drafted = '1'; let d = null; try { d = JSON.parse(localStorage.getItem('doory.' + draftKey(id)) || 'null'); } catch (err) {} if (!d || !d.v || Date.now() - d.at > 7 * 864e5) continue; el.value = d.v.slice(0, +el.maxLength > 0 ? +el.maxLength : 300); el.dispatchEvent(new Event('input', { bubbles: true })); const note = document.createElement('small'); note.className = 'draftNote'; note.textContent = '✏️ 쓰다 만 글을 불러왔어요'; (el.closest('.row') || el).after(note); } }
+new MutationObserver(() => restoreDrafts()).observe(document.getElementById('sheetExtra'), { childList: true, subtree: true });
 let offPending = false;
 window.addEventListener('offline', () => { offPending = true; });
 window.addEventListener('online', () => { if (offPending && state.me) { offPending = false; setTimeout(() => { toast('다시 연결됐어요. 방을 저장할게요'); }, 50); saveChip('ing'); Promise.resolve(store.saveMyRoom(state.me, true)).then((ok) => saveChip(ok === false ? 'fail' : 'ok')); } });

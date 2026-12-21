@@ -8,12 +8,13 @@ export const { init, info, today, loadMyRoom, saveMyRoom, setErrorHandler, listR
 // Day 91: 글을 남기는 모든 곳에 같은 금칙어 검사(서버에 보내기 전에 막음)
 import { hasBad, BadWordError } from './badwords.js';
 const guard = (...texts) => { if (texts.some((t) => hasBad(t))) { try { window.dispatchEvent(new CustomEvent('doory-bad')); } catch (e) {} throw new BadWordError(); } };
-export const addNote = async (roomId, note) => { guard(note && note.text); return be.addNote(roomId, note); };
-export const addDiary = async (body, ...a) => { guard(body); return be.addDiary(body, ...a); };
+const sent = (id) => (r) => { try { window.dispatchEvent(new CustomEvent('doory-sent', { detail: id })); } catch (e) {} return r; };
+export const addNote = async (roomId, note) => { guard(note && note.text); return be.addNote(roomId, note).then(sent('noteInput')); };
+export const addDiary = async (body, ...a) => { guard(body); return be.addDiary(body, ...a).then(sent('dyIn')); };
 export const savePyeong = async (roomId, who, body) => { guard(body); return be.savePyeong(roomId, who, body); };
 export const createPost = async (o) => { guard(o && o.caption); return be.createPost(o); };
 export const editCaption = async (id, caption) => { guard(caption); return be.editCaption(id, caption); };
-export const addComment = async (postId, who, body, parent) => { guard(body); return be.addComment(postId, who, body, parent); };
+export const addComment = async (postId, who, body, parent) => { guard(body); return be.addComment(postId, who, body, parent).then(sent('cmIn')); };
 export const addStory = async (o) => { guard(o && o.caption); return be.addStory(o); };
 export const createGroup = async (g, who) => { guard(g && g.name, g && g.intro); return be.createGroup(g, who); };
 export const replyNote = async (id, text) => { guard(text); return be.replyNote(id, text); };
