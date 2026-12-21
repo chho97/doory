@@ -57,6 +57,8 @@ export async function addNote(roomId, note) {
   if (roomId.startsWith('sample:')) return;
   must(await sbc().from('notes').insert({ room: roomId, who: String(note.who).slice(0, 12), body: String(note.text).slice(0, 40), color: note.c, ...(note.doodle ? { doodle: note.doodle } : {}) }));
 }
+export async function noteHearts(ids) { const out = { n: {}, mine: new Set() }; const nums = ids.filter((x) => x && /^\d+$/.test(String(x))); if (!nums.length) return out; const rows = must(await sbc().from('note_hearts').select('note_id,liker').in('note_id', nums)); for (const r of rows) { out.n[r.note_id] = (out.n[r.note_id] || 0) + 1; if (r.liker === uid) out.mine.add(String(r.note_id)); } return out; }
+export async function heartNote(id, on) { if (on) { const r = await sbc().from('note_hearts').insert({ note_id: id, liker: uid }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('note_hearts').delete().eq('note_id', id).eq('liker', uid)); }
 export async function deleteNote(roomId, noteId) { must(await sbc().from('notes').delete().eq('id', noteId)); }
 
 export function watchMyNotes(cb) {

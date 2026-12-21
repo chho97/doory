@@ -157,3 +157,7 @@ const _ck = new Set();
 const _today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 export async function checkIn() { const d = _today(); if (_ck.has(d)) return false; _ck.add(d); return true; }
 export async function myCheckins() { return [..._ck].sort().reverse(); }
+
+const _nh = new Map();
+export async function noteHearts(ids) { const out = { n: {}, mine: new Set() }; for (const i of ids) if (_nh.get(String(i))) { out.n[i] = 1; out.mine.add(String(i)); } return out; }
+export async function heartNote(id, on) { _nh.set(String(id), on); }
