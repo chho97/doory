@@ -174,6 +174,21 @@ body:not([data-view=me]):not([data-view=surf]) .emoteBar{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .linkBtn{border:none;background:none;color:#3d7be0;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
 .counter span{white-space:nowrap}
+.sw-fridge{background:#9fe0c8}
+.sw-cushion{background:#ffd1dc;border-radius:50%}
+.sw-hangplant{background:#8fd685;border-radius:50% 50% 6px 6px}
+.sw-starrug{background:#ffd166;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.sw-cake{background:#fff0d9;box-shadow:inset 0 -8px 0 #ff8fab}
+.stickers{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.stickers button{font-size:20px;width:36px;height:36px;border-radius:10px;border:1px solid #e6e0f2;background:#fff;cursor:pointer}
+.ncPick{display:flex;gap:8px;margin:4px 0 8px}
+.ncPick button{width:28px;height:28px;border-radius:8px;border:2px solid transparent;cursor:pointer}
+.ncPick button.on{border-color:#3b3355}
+.nowPlay{display:inline-flex;align-items:center;gap:3px;margin:2px 0 6px;padding:4px 10px;border-radius:99px;border:0;background:#efe9ff;color:#5b4b8a;font:inherit;font-size:13px;cursor:pointer}
+.nowPlay i{display:inline-block;width:3px;height:10px;background:#7a5cff;border-radius:2px;animation:eq .9s ease-in-out infinite}
+.nowPlay i:nth-child(2){animation-delay:.2s}.nowPlay i:nth-child(3){animation-delay:.4s;margin-right:4px}
+@keyframes eq{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1.2)}}
+@media (prefers-reduced-motion:reduce){.nowPlay i{animation:none}}
 </style>
 </head>
 <body data-view="me">

@@ -18,6 +18,7 @@ const SHIRTS = [0xff8fab, 0x7ec8e3, 0xffd166, 0x7dd3a8, 0xc7a0ff, 0xff9a52];
 const HAIRS = [0x3b2a24, 0x6b4a2f, 0x2e2420, 0xc98b5a, 0x8a8f9c];
 const CATALOG = [
   { type: 'xtree', name: '크리스마스 트리', tag: '겨울 한정' }, { type: 'snowman', name: '눈사람', tag: '겨울 한정' }, { type: 'gift', name: '선물 상자', tag: '겨울 한정' },
+  { type: 'fridge', name: '미니 냉장고', tag: '새로' }, { type: 'cushion', name: '고양이 쿠션', tag: '새로' }, { type: 'hangplant', name: '행잉 화분', tag: '새로' }, { type: 'starrug', name: '별 러그', tag: '새로' }, { type: 'cake', name: '케이크', tag: '새로' },
   { type: 'guitar', name: '통기타' }, { type: 'fishbowl', name: '어항' }, { type: 'easel', name: '그림 이젤' },
   { type: 'sofa', name: '구름 소파' }, { type: 'plant', name: '몬스테라' }, { type: 'lamp', name: '스탠드' }, { type: 'tv', name: '레트로 TV' },
   { type: 'cat', name: '고양이' }, { type: 'beanbag', name: '빈백' }, { type: 'rug', name: '딸기 러그' }, { type: 'turntable', name: '턴테이블' },
@@ -42,7 +43,7 @@ const PRESETS = {
   camp: { name: '캠핑', wall: 'mint', floor: 'walnut', items: [it('beanbag', 0.6, 1.2, 0.4, 0x7cc576), it('guitar', -1.2, 2.0, 0.8), it('plant', -4.3, -3.0), it('plant', -4.3, 3.6), it('plant', 4.3, -2.4), it('fishbowl', -1.6, -4.1), it('lamp', 4.3, 1.6), it('rug', 0.4, 0.8, 0, 0xe9a35b), it('bed', -3.3, 0.2, 0, 0x7cc576)] },
   winter: { name: '겨울밤', wall: 'sky', floor: 'wood', items: [it('xtree', 3.6, 2.8), it('snowman', 1.4, 3.6, 0.3), it('gift', 2.4, 1.4, 0.4), it('sofa', -3.6, 0.8, Math.PI / 2, 0x8ec5ff), it('rug', 0.4, 0.8, 0, 0xff6b6b), it('lamp', -4.2, 3.4), it('bed', -3.3, -2.4, 0), it('shelf', 4.1, -4.35)] },
 };
-const COLORABLE = ['bed', 'chair', 'rug', 'sofa', 'beanbag', 'cat', 'gift'];
+const COLORABLE = ['bed', 'chair', 'rug', 'sofa', 'beanbag', 'cat', 'gift', 'fridge', 'cushion', 'starrug'];
 const ITEM_COLORS = [0xff8fab, 0xffb3c6, 0x8ec5ff, 0x7ec8e3, 0x7cc576, 0xffd166, 0xc7a0ff, 0xe9a35b, 0x5a4d6b, 0xffffff];
 const NOTE_COLORS = ['#fff7a8', '#ffd1dc', '#c9f2dd', '#e3d9ff'];
 
@@ -217,6 +218,11 @@ function build(type, color) {
       const bl = A(rbox(0.08, 2.2, 0.08, 0xb5784a, 0.02), 0, 1.05, -0.45); bl.rotation.x = 0.3;
       A(rbox(1.3, 1.0, 0.06, 0xffffff, 0.02), 0, 1.6, 0.06); const art = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.85), mat(0xffffff, { map: easelTex })); art.position.set(0, 1.6, 0.1); g.add(art);
       A(rbox(1.2, 0.06, 0.2, 0xb5784a, 0.02), 0, 1.08, 0.08); g.userData.r = 0.7; break; }
+    case 'fridge': { const c = color ?? 0x9fe0c8; A(rbox(1.3, 2.4, 1.1, c, 0.18), 0, 1.2, 0); A(rbox(1.24, 0.03, 0.02, 0xffffff, 0.01), 0, 1.6, 0.56); for (const y of [1.0, 2.0]) A(rbox(0.07, 0.4, 0.08, 0xffffff, 0.03), 0.48, y, 0.6); A(sph(0.07, 0xff6b9a), -0.3, 2.1, 0.57); A(sph(0.06, 0xffd166), -0.12, 1.95, 0.57); g.userData.r = 0.75; break; }
+    case 'cushion': { const c = color ?? 0xffd1dc; const b = A(sph(0.62, c, { roughness: 0.95 }), 0, 0.3, 0); b.scale.set(1, 0.45, 1); for (const sx of [-1, 1]) { const e = A(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 12), mat(c, { roughness: 0.95 })), 0.32 * sx, 0.56, -0.3); e.rotation.z = -0.3 * sx; } for (const sx of [-1, 1]) A(sph(0.045, 0x2b2340), 0.16 * sx, 0.5, 0.48); A(sph(0.035, 0xff8fab), 0, 0.45, 0.55); g.userData.r = 0.65; break; }
+    case 'hangplant': { A(cyl(0.05, 0.05, 3.6, 0xd39a68), 0, 1.8, 0); A(cyl(0.4, 0.45, 0.06, 0xd39a68), 0, 0.03, 0); A(rbox(1.0, 0.06, 0.06, 0xd39a68, 0.02), 0.45, 3.55, 0); A(cyl(0.008, 0.008, 0.7, 0xffffff), 0.85, 3.2, 0); const pot = A(sph(0.32, 0xffffff), 0.85, 2.75, 0); pot.scale.set(1, 0.8, 1); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const v = A(new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.6 + (i % 3) * 0.25, 4, 8), mat(i % 2 ? 0x5fb35a : 0x8fd685)), 0.85 + Math.cos(a) * 0.26, 2.45 - (i % 3) * 0.12, Math.sin(a) * 0.26); v.rotation.z = Math.cos(a) * 0.3; } g.userData.r = 0.6; break; }
+    case 'starrug': { const shp = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? 0.95 : 2.0; i ? shp.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : shp.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } const m = A(new THREE.Mesh(new THREE.ExtrudeGeometry(shp, { depth: 0.05, bevelEnabled: false }), mat(color ?? 0xffd166, { roughness: 0.95 })), 0, 0.06, 0); m.rotation.x = -Math.PI / 2; m.castShadow = false; m.receiveShadow = true; g.userData.r = 1.6; g.userData.flat = true; break; }
+    case 'cake': { A(cyl(0.6, 0.6, 0.08, 0xffffff), 0, 0.04, 0); A(cyl(0.48, 0.48, 0.42, 0xfff0d9), 0, 0.29, 0); A(cyl(0.5, 0.5, 0.08, 0xff8fab), 0, 0.5, 0); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; A(sph(0.07, 0xd62839), Math.cos(a) * 0.34, 0.6, Math.sin(a) * 0.34); } A(cyl(0.035, 0.035, 0.3, 0x8ec5ff), 0, 0.7, 0); const fl = A(sph(0.06, 0xffd166, { emissive: 0xffb000, emissiveIntensity: 1 }), 0, 0.89, 0); fl.scale.set(1, 1.6, 1); g.userData.blink = [fl]; g.userData.r = 0.6; break; }
     case 'cat': { const c = color ?? 0xf4a259; const b = A(sph(0.42, c), 0, 0.38, 0); b.scale.set(1, 0.85, 1.3); A(sph(0.34, c), 0, 0.78, 0.42); for (const sx of [-1, 1]) { const e = A(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 12), mat(c)), 0.17 * sx, 1.08, 0.4); e.rotation.z = -0.2 * sx; A(sph(0.04, 0x2b2340), 0.12 * sx, 0.82, 0.73); } const tail = A(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 8, 20, Math.PI), mat(c)), 0, 0.5, -0.55); tail.rotation.y = Math.PI / 2; g.userData.r = 0.6; break; }
   }
   return g;
@@ -228,6 +234,9 @@ const tvTex = canvasTex(256, 192, (g, w, h) => { const gr = g.createLinearGradie
 // =============== minimi ===============
 const HATS = { none: '없음', beanie: '비니', cap: '야구모자', ribbon: '리본', crown: '왕관', santa: '산타 모자' };
 const GLASSES = { none: '없음', round: '동그란 안경', sun: '선글라스', star: '별 안경' };
+const capOf = (r) => { const c = r && Array.isArray(r.items) ? r.items.find((d) => d.type === '_cap') : null; return c && typeof c.text === 'string' ? c.text.slice(0, 30) : ''; };
+function setCaption(text) { const items = state.me.items.filter((d) => d.type !== '_cap'); const t = String(text || '').trim().slice(0, 30); if (t) items.push({ type: '_cap', x: 0, z: 0, r: 0, text: t }); state.me.items = items; selected = -1; }
+function askCaption() { openSheet('사진에 한 줄', '오늘의 한 장 아래에 붙일 말이에요. 놀러 온 사람에게 보여요.', `<form id="capForm" class="noteForm"><label for="capIn">한 줄 (30자)</label><div class="row"><input id="capIn" maxlength="30" value="${esc(capOf(state.me))}" placeholder="예: 오늘 노을 미쳤다" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`); $('capForm').addEventListener('submit', (e) => { e.preventDefault(); setCaption($('capIn').value); sheet.classList.remove('open'); save(); rebuild(); toast('사진에 한 줄을 붙였어요'); }); }
 const wearOf = (r) => { const w = (r && Array.isArray(r.items) ? r.items.find((d) => d.type === '_wear') : null) || {}; return { hat: HATS[w.hat] ? w.hat : 'none', glasses: GLASSES[w.glasses] ? w.glasses : 'none' }; };
 function dressUp(head, wear) {
   const h = wear && wear.hat, gl = wear && wear.glasses;
@@ -245,7 +254,8 @@ function dressUp(head, wear) {
     add(rbox(0.16, 0.03, 0.03, col, 0.01), 0, 0.06, 0.65, head);
   }
 }
-function minimi(shirt, hair, wear) {
+const faceOf = (mood) => { const m = String(mood || ''); return m.includes('졸려') || m.includes('밤샘') ? 'sleepy' : m.includes('꿀꿀') ? 'sad' : m.includes('설렘') ? 'love' : m.includes('열일') ? 'focus' : m.includes('배고파') ? 'hungry' : 'smile'; };
+function minimi(shirt, hair, wear, mood) {
   const g = new THREE.Group();
   const sh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ color: 0x3a2a20, transparent: true, opacity: 0.22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.045; g.add(sh);
   const body = new THREE.Group(); g.add(body); g.userData.body = body;
@@ -254,8 +264,18 @@ function minimi(shirt, hair, wear) {
   const head = new THREE.Group(); head.position.set(0, 1.85, 0); body.add(head);
   add(sph(0.62, 0xffe0c7, { roughness: 0.55 }), 0, 0, 0, head);
   const hm = add(new THREE.Mesh(new THREE.SphereGeometry(0.66, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(hair, { roughness: 0.5 })), 0, 0.04, -0.03, head); hm.rotation.x = -0.25;
-  for (const sx of [-1, 1]) { add(sph(0.09, 0x2b2340, { roughness: 0.2 }), 0.21 * sx, 0.02, 0.56, head); add(sph(0.03, 0xffffff), 0.23 * sx, 0.06, 0.64, head); const bl = add(new THREE.Mesh(new THREE.CircleGeometry(0.1, 24), new THREE.MeshBasicMaterial({ color: 0xff9bb0, transparent: true, opacity: 0.75 })), 0.36 * sx, -0.14, 0.52, head); bl.rotation.y = 0.5 * sx; }
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI), mat(0x2b2340)); mouth.position.set(0, -0.17, 0.6); mouth.rotation.z = Math.PI; head.add(mouth);
+  const face = faceOf(mood); const ink = mat(0x2b2340);
+  for (const sx of [-1, 1]) {
+    if (face === 'sleepy') { const e = add(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI), ink), 0.21 * sx, 0.0, 0.6, head); e.rotation.z = Math.PI; }
+    else if (face === 'love') { const h = new THREE.Shape(); h.moveTo(0, -0.08); h.bezierCurveTo(-0.13, 0.0, -0.07, 0.11, 0, 0.04); h.bezierCurveTo(0.07, 0.11, 0.13, 0.0, 0, -0.08); add(new THREE.Mesh(new THREE.ShapeGeometry(h), mat(0xff4f86, { side: THREE.DoubleSide })), 0.21 * sx, 0.03, 0.62, head); }
+    else if (face === 'focus') { add(sph(0.08, 0x2b2340, { roughness: 0.2 }), 0.21 * sx, 0.0, 0.56, head); const br = add(rbox(0.18, 0.035, 0.03, 0x2b2340, 0.01), 0.21 * sx, 0.15, 0.6, head); br.rotation.z = -0.35 * sx; }
+    else { add(sph(0.09, 0x2b2340, { roughness: 0.2 }), 0.21 * sx, 0.02, 0.56, head); add(sph(0.03, 0xffffff), 0.23 * sx, 0.06, 0.64, head); if (face === 'sad') { const br = add(rbox(0.16, 0.03, 0.03, 0x2b2340, 0.01), 0.21 * sx, 0.17, 0.6, head); br.rotation.z = 0.35 * sx; } }
+    const bl = add(new THREE.Mesh(new THREE.CircleGeometry(0.1, 24), new THREE.MeshBasicMaterial({ color: 0xff9bb0, transparent: true, opacity: face === 'love' ? 1 : 0.75 })), 0.36 * sx, -0.14, 0.52, head); bl.rotation.y = 0.5 * sx;
+  }
+  if (face === 'sad') { const m2 = add(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI), ink), 0, -0.22, 0.6, head); }
+  else if (face === 'hungry' || face === 'sleepy') { const o = add(new THREE.Mesh(new THREE.CircleGeometry(face === 'hungry' ? 0.07 : 0.045, 20), mat(0x8a2d3b, { side: THREE.DoubleSide })), 0, -0.19, 0.615, head); o.scale.y = 1.2; }
+  else if (face === 'focus') add(rbox(0.13, 0.03, 0.03, 0x2b2340, 0.01), 0, -0.18, 0.61, head);
+  else { const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI), ink); mouth.position.set(0, -0.17, 0.6); mouth.rotation.z = Math.PI; head.add(mouth); }
   dressUp(head, wear);
   return g;
 }
@@ -293,9 +313,9 @@ function rebuild() {
     const g = build(d.type, d.color); g.position.set(d.x, 0, d.z); g.rotation.y = d.r || 0; g.userData.index = i; roomGroup.add(g); itemMeshes.push(g);
     if (g.userData.lamp) lamps.push(g.userData.lamp); if (g.userData.spin) spinners.push(g.userData.spin); if (g.userData.blink) blinkers.push(...g.userData.blink); if (g.userData.swim) swimmers.push(g.userData.swim);
   });
-  owner = minimi(r.shirt, r.hair, wearOf(r)); owner.position.set(0.3, 0, 1.0); owner.rotation.y = 0.35; roomGroup.add(owner); walk = null;
+  owner = minimi(r.shirt, r.hair, wearOf(r), r.mood); owner.position.set(0.3, 0, 1.0); owner.rotation.y = 0.35; roomGroup.add(owner); walk = null;
   visitor = null;
-  if (view === 'surf' && state.me) { visitor = minimi(state.me.shirt, state.me.hair, wearOf(state.me)); visitor.position.set(2.3, 0, -2.6); visitor.rotation.y = 0.5; roomGroup.add(visitor); }
+  if (view === 'surf' && state.me) { visitor = minimi(state.me.shirt, state.me.hair, wearOf(state.me), state.me.mood); visitor.position.set(2.3, 0, -2.6); visitor.rotation.y = 0.5; roomGroup.add(visitor); }
   applySurfaces(r); drawSign(r.name || '내 방'); setPhoto(store.photoUrl(r)); setNight(night);
   for (const gm of ghosts.values()) if (!gm.isOwner && gm.mesh.parent) gm.mesh.parent.remove(gm.mesh);
   ghosts.clear(); if (liveRoom && liveRoom === r.id) applyLive();
@@ -314,9 +334,10 @@ function buildHotspots() {
   const n = view === 'me' ? state.myNotes.length : state.notes.length;
   mk(`문 · 쪽지 ${n}`, new THREE.Vector3((dx0 + dx1) / 2, dh + 1.25, -N / 2), openNotes);
   const has = !!store.photoUrl(r) && (r.photoDay === store.today() || !!r.photoLocal);
-  mk(has ? '액자 · 오늘의 한 장' : view === 'me' ? '액자 · 오늘의 한 장 남기기' : '액자 · 아직 비어 있음', new THREE.Vector3(-3.3, 5.75, -N / 2), () => {
-    if (view === 'me') pickPhoto();
-    else openSheet('오늘의 한 장', has ? `${r.name}님이 오늘 남긴 사진이 액자에 걸려 있어요.` : `${r.name}님은 아직 오늘의 한 장을 안 남겼어요.`);
+  const cap = has ? capOf(r) : '';
+  mk(has ? (cap ? `“${cap}”` : '액자 · 오늘의 한 장') : view === 'me' ? '액자 · 오늘의 한 장 남기기' : '액자 · 아직 비어 있음', new THREE.Vector3(-3.3, 5.75, -N / 2), () => {
+    if (view === 'me') { if (has) { openSheet('오늘의 한 장', cap ? `“${cap}”` : '사진에 한 줄을 붙여 보세요.', '<div class="actions"><button class="btn primary" id="phCap">한 줄 쓰기</button><button class="btn" id="phNew">사진 바꾸기</button></div>'); $('phCap').onclick = askCaption; $('phNew').onclick = () => { sheet.classList.remove('open'); pickPhoto(); }; } else pickPhoto(); }
+    else openSheet('오늘의 한 장', has ? (cap ? `${r.name}님: “${cap}”` : `${r.name}님이 오늘 남긴 사진이 액자에 걸려 있어요.`) : `${r.name}님은 아직 오늘의 한 장을 안 남겼어요.`);
   });
   if (store.supports.gallery && !r.sample) mk('창문 · 사진첩', new THREE.Vector3(-N / 2 + 0.2, 5.4, 0), () => openGallery(r));
   const ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] };
@@ -343,6 +364,8 @@ const toastEl = document.getElementById('toast'); let toastT;
 function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2400); }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ago = (t) => { if (!t) return ''; const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; };
+const STICKERS = ['💗', '✨', '🌸', '🍀', '☕', '🎵', '😆', '🥹', '👍', '🔥'];
+let noteColor = 0;
 const safeColor = (c) => (NOTE_COLORS.includes(c) ? c : NOTE_COLORS[0]);
 
 async function loadNotes(r) {
@@ -357,7 +380,7 @@ async function openNotes() {
   try { list = mine ? state.myNotes : (state.notes = await loadNotes(r)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">쪽지를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
   const myId = store.info().uid;
   const items = list.length ? list.map((n) => `<div class="note" style="background:${safeColor(n.c)}"><b>${esc(n.who)} <span>${esc(ago(n.at))}</span></b>${esc(n.text)}${n.id && (mine || n.by === myId) && !r.sample ? `<button class="peel" data-peel="${esc(n.id)}" aria-label="쪽지 떼기">떼기</button>` : ''}</div>`).join('') : `<p class="muted">${mine ? '아직 붙은 쪽지가 없어요. 친구에게 내 방을 알려 보세요.' : '아직 붙은 쪽지가 없어요. 첫 쪽지를 남겨 보세요.'}</p>`;
-  const form = mine ? '' : !state.me ? '<div class="actions"><button class="btn primary" id="joinFromNote">내 방 만들고 쪽지 남기기</button></div>' : `<form id="noteForm" class="noteForm"><label for="noteInput">한 줄 쪽지 (40자)</label><div class="row"><input id="noteInput" maxlength="40" placeholder="문에 붙일 말을 적어요" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`;
+  const form = mine ? '' : !state.me ? '<div class="actions"><button class="btn primary" id="joinFromNote">내 방 만들고 쪽지 남기기</button></div>' : `<form id="noteForm" class="noteForm"><label for="noteInput">한 줄 쪽지 (40자)</label><div class="stickers" aria-label="스티커">${STICKERS.map((e) => `<button type="button" data-stk="${e}">${e}</button>`).join('')}</div><div class="ncPick" aria-label="쪽지 색">${NOTE_COLORS.map((c, i) => `<button type="button" data-nc="${i}" class="${i === noteColor ? 'on' : ''}" style="background:${c}" aria-label="쪽지 색 ${i + 1}"></button>`).join('')}</div><div class="row"><input id="noteInput" maxlength="40" placeholder="문에 붙일 말을 적어요" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`;
   sheetExtra.innerHTML = `<div class="notes">${items}</div>${form}`;
   for (const b of sheetExtra.querySelectorAll('[data-peel]')) b.onclick = async () => {
     b.disabled = true;
@@ -365,11 +388,13 @@ async function openNotes() {
     catch (e) { b.disabled = false; toast('쪽지를 떼지 못했어요'); }
   };
   const jn = document.getElementById('joinFromNote'); if (jn) jn.onclick = () => joinFirst(r.id);
+  for (const b of sheetExtra.querySelectorAll('[data-stk]')) b.onclick = () => { const i = $('noteInput'); if (!i) return; if (i.value.length + 2 <= 40) i.value += b.dataset.stk; i.focus(); };
+  for (const b of sheetExtra.querySelectorAll('[data-nc]')) b.onclick = () => { noteColor = +b.dataset.nc; for (const x of sheetExtra.querySelectorAll('[data-nc]')) x.classList.toggle('on', x === b); };
   const f = document.getElementById('noteForm');
   if (f) f.addEventListener('submit', async (e) => {
     e.preventDefault(); const inp = document.getElementById('noteInput'); const v = inp.value.trim(); if (!v) return;
     const btn = f.querySelector('button'); btn.disabled = true;
-    try { await store.addNote(r.id, { who: state.me.name, text: v, c: NOTE_COLORS[Math.floor(Math.random() * 4)] }); toast(`${r.name}님 방 문에 쪽지를 붙였어요`); state.notes = await loadNotes(r); buildHotspots(); openNotes(); }
+    try { await store.addNote(r.id, { who: state.me.name, text: v, c: NOTE_COLORS[noteColor] }); toast(`${r.name}님 방 문에 쪽지를 붙였어요`); state.notes = await loadNotes(r); buildHotspots(); openNotes(); }
     catch (err) { btn.disabled = false; toast(err && err.code === 'quota_exceeded' ? '저장 공간이 가득 찼어요' : '쪽지를 붙이지 못했어요'); }
   });
 }
@@ -391,7 +416,7 @@ fileIn.addEventListener('change', () => {
         const r = await store.uploadPhoto(blob, dataUrl);
         Object.assign(state.me, { photoId: r.photoId || null, photoPath: r.photoPath || null, photoLocal: r.photoLocal || null, photoDay: store.today() });
         if (r.photoPath) store.addPhotoHistory(r.photoPath).then(loadStreak).catch(() => {});
-        await save(true); if (view !== 'me') { view = 'me'; } rebuild(); toast('오늘의 한 장을 액자에 걸었어요');
+        setCaption(''); await save(true); if (view !== 'me') { view = 'me'; } rebuild(); askCaption();
       } catch (e) { toast('사진을 올리지 못했어요'); }
     }, 'image/jpeg', 0.82);
   };
@@ -418,17 +443,19 @@ function renderUI() {
   if (view === 'onboard') return renderOnboard(card);
   if (view === 'me') {
     const L = levelOf(state.counts.total);
-    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방 <span class="lv" title="다녀간 사람 ${L.next ? L.next + '명이면 다음 레벨' : '최고 레벨'}">Lv.${L.lv} ${esc(L.title)}</span>${streak >= 2 ? `<span class="streak">📷 ${streak}일 연속</span>` : ''}</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p><div class="stats">${store.supports.explore ? `<button class="statBtn" id="aFoot"><b>${state.counts.total}</b> 발자국</button>` : `<span><b>${state.counts.total}</b> 다녀감</span>`}<span><b>${state.counts.knock}</b> 똑똑</span><span><b>${state.myNotes.length}</b> 쪽지</span>${store.supports.pyeong ? `<button class="statBtn" id="aPy"><b>${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</b> 일촌평</button>` : ''}${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 일촌${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
+    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방 <span class="lv" title="다녀간 사람 ${L.next ? L.next + '명이면 다음 레벨' : '최고 레벨'}">Lv.${L.lv} ${esc(L.title)}</span>${streak >= 2 ? `<span class="streak">📷 ${streak}일 연속</span>` : ''}</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p>${nowPlaying(r)}<div class="stats">${store.supports.explore ? `<button class="statBtn" id="aFoot"><b>${state.counts.total}</b> 발자국</button>` : `<span><b>${state.counts.total}</b> 다녀감</span>`}<span><b>${state.counts.knock}</b> 똑똑</span><span><b>${state.myNotes.length}</b> 쪽지</span>${store.supports.pyeong ? `<button class="statBtn" id="aPy"><b>${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</b> 일촌평</button>` : ''}${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 일촌${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
       <div class="actions"><button class="btn primary" id="aPhoto">${r.photoDay === store.today() ? '한 장 바꾸기' : '오늘의 한 장'}</button><button class="btn" id="aDeco">방 꾸미기</button>${store.supports.share ? '<button class="btn" id="aShare">내 방 링크</button>' : ''}</div>`;
+    if ($('npBtn')) $('npBtn').onclick = toggleMusic;
     $('aPhoto').onclick = pickPhoto; $('aDeco').onclick = () => go('decorate');
     if ($('aIl')) $('aIl').onclick = openIlchons;
     if ($('aPy')) $('aPy').onclick = () => openPyeongs(r);
     if ($('aFoot')) $('aFoot').onclick = openFootprints;
     if ($('aShare')) $('aShare').onclick = shareMyRoom;
   } else if (view === 'surf') {
-    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">일촌</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}</h1><p>${esc(r.bio || '')}</p>${store.supports.pyeong && !r.sample ? `<button class="statBtn small" id="sPy">일촌평 ${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</button>` : ''}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
+    card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">일촌</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}</h1><p>${esc(r.bio || '')}</p>${nowPlaying(r)}${store.supports.pyeong && !r.sample ? `<button class="statBtn small" id="sPy">일촌평 ${state.extras.id === r.id ? state.extras.pyeongs.length : 0}</button>` : ''}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}</div>
       <div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
     $('sKnock').onclick = async () => { if (!state.me) return joinFirst(r.id); try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
+    if ($('npBtn')) $('npBtn').onclick = toggleMusic;
     $('sNote').onclick = openNotes; $('sNext').onclick = () => (state.me ? enterRoom(state.visitIndex + 1) : joinFirst(r.id));
     if ($('sIl')) $('sIl').onclick = () => ilchonAction(r);
     if ($('sPy')) $('sPy').onclick = () => openPyeongs(r);
@@ -449,7 +476,7 @@ function renderUI() {
     for (const b of card.querySelectorAll('[data-preset]')) b.onclick = () => {
       const k = b.dataset.preset, p = PRESETS[k];
       openSheet(`'${p.name}' 테마로 바꿀까요?`, '벽지·바닥과 가구 배치가 이 테마로 통째로 바뀌어요. 미니미 옷은 그대로예요.', '<div class="actions"><button class="btn primary" id="pYes">바꾸기</button></div>');
-      $('pYes').onclick = () => { const wear = state.me.items.filter((x) => x.type === '_wear'); state.me.wall = p.wall; state.me.floor = p.floor; state.me.items = [...p.items.map((x) => ({ ...x })), ...wear]; selected = -1; sheet.classList.remove('open'); save(); rebuild(); toast(`'${p.name}' 테마로 바꿨어요`); };
+      $('pYes').onclick = () => { const wear = state.me.items.filter((x) => x.type && x.type[0] === '_'); state.me.wall = p.wall; state.me.floor = p.floor; state.me.items = [...p.items.map((x) => ({ ...x })), ...wear]; selected = -1; sheet.classList.remove('open'); save(); rebuild(); toast(`'${p.name}' 테마로 바꿨어요`); };
     };
     if (d) { $('dRot').onclick = () => { d.r = +(((d.r || 0) + Math.PI / 2) % (Math.PI * 2)).toFixed(4); itemMeshes[selected].rotation.y = d.r; save(); }; $('dDel').onclick = () => { state.me.items.splice(selected, 1); selected = -1; save(); rebuild(); toast('가구를 뺐어요'); }; }
     for (const b of card.querySelectorAll('.seg button')) b.onclick = () => { decoTab = b.dataset.t; renderUI(); };
@@ -463,7 +490,7 @@ function renderUI() {
     const setWear = (k, v) => { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w[k] = v; save(); rebuild(); };
     for (const b of card.querySelectorAll('[data-hat]')) b.onclick = () => setWear('hat', b.dataset.hat);
     for (const b of card.querySelectorAll('[data-glasses]')) b.onclick = () => setWear('glasses', b.dataset.glasses);
-    for (const b of card.querySelectorAll('[data-mood]')) b.onclick = () => { state.me.mood = b.dataset.mood; save(); renderUI(); };
+    for (const b of card.querySelectorAll('[data-mood]')) b.onclick = () => { state.me.mood = b.dataset.mood; save(); rebuild(); renderUI(); };
     for (const b of card.querySelectorAll('[data-bgm]')) b.onclick = () => { state.me.bgm = b.dataset.bgm; save(); musicOn = b.dataset.bgm !== 'off'; saveMusicPref(); syncMusic(); renderUI(); };
   }
 }
@@ -675,9 +702,10 @@ function syncMusic() {
   const r = room(); const want = musicOn && r && !reduceSound() ? (r.bgm || 'lofi') : 'off';
   if (want === 'off') bgm.stop(); else if (bgm.playing() !== want) bgm.play(want);
   const b = $('musicBtn'); if (b) { const on = bgm.playing() !== 'off'; b.textContent = on ? '🎵' : '🔇'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? '배경음악 끄기' : '배경음악 켜기'); b.classList.toggle('on', on); }
-  buildHotspots();
+  buildHotspots(); if (view === 'me' || view === 'surf') renderUI();
 }
 const reduceSound = () => false;
+function nowPlaying(r) { if (bgm.playing() === 'off') return ''; const s = (bgm.BGMS[r && r.bgm] || bgm.BGMS.lofi).name; return `<button class="nowPlay" id="npBtn" aria-label="음악 끄기"><i></i><i></i><i></i> ${esc(s)} 재생 중</button>`; }
 function toggleMusic() { musicOn = bgm.playing() === 'off'; saveMusicPref(); syncMusic(); if (musicOn) { const r = room(); toast(`♪ ${(bgm.BGMS[r && r.bgm] || bgm.BGMS.lofi).name}`); } }
 $('musicBtn').addEventListener('click', toggleMusic);
 // ───── 일촌 ─────
@@ -824,6 +852,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 let lastT = 0, lastSky = -1, emotes = [];
 const ghosts = new Map();
 function tick() {
+  if (document.hidden) { requestAnimationFrame(tick); return; }
   const t = clock.getElapsedTime(); const dt = Math.min(0.05, t - lastT); lastT = t;
   if (walk && walk.m) { const m = walk.m, dx = walk.x - m.position.x, dz = walk.z - m.position.z, d = Math.hypot(dx, dz);
     if (d < 0.05) { m.userData.heading = m.rotation.y; walk = null; } else { const st = Math.min(d, 3.2 * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * 9)) * 0.12; } }
