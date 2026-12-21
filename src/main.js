@@ -411,6 +411,9 @@ function minimi(shirt, hair, wear, mood) {
 // =============== room build ===============
 const roomGroup = new THREE.Group(); scene.add(roomGroup);
 let blinkers = [], swimmers = [];
+const pref = (k) => { try { return localStorage.getItem('doory.' + k); } catch (e) { return null; } };
+const setPref = (k, v) => { try { localStorage.setItem('doory.' + k, v); } catch (e) {} };
+if (pref('bigtext') === 'on') document.body.classList.add('bigText');
 let balloons = [];
 let splashEl = document.getElementById('splash');
 let itemMeshes = [], owner = null, visitor = null, lamps = [], spinners = [];
@@ -772,6 +775,17 @@ async function bdayNotice() {
 async function doCheckIn() {
   try { const ok = await store.checkIn(); if (!ok) return; const days = await store.myCheckins(); const n = streakOf(days); refreshCoins();
     toast(n % 7 === 0 ? `${n}일 연속 출석! 보너스까지 열쇠코인 +6 🎉` : n > 1 ? `출석 도장 쾅! ${n}일 연속이에요 🔑 +1` : '오늘 출석 도장 쾅! 열쇠코인 +1 🔑'); } catch (e) {}
+}
+function openSettings() {
+  const row = (k, label, desc, on) => `<label class="setRow"><span><b>${label}</b><small>${desc}</small></span><input type="checkbox" role="switch" data-set="${k}" ${on ? 'checked' : ''}></label>`;
+  openSheet('설정', '이 기기에만 저장돼요.', `<div class="setList">${row('music', '🎵 배경 음악·효과음', '방 음악, 문 소리, 물건 소리', musicOn)}<div class="volRow"><label for="setVol">🔈 소리 크기</label><input id="setVol" type="range" min="0" max="100" step="5" value="${Math.round(bgm.getVolume() * 100)}"><span id="setVolV">${Math.round(bgm.getVolume() * 100)}%</span></div>${row('autoplay', '▶ 피드 영상 자동 재생', '끄면 눌러야 재생돼요 (데이터 아끼기)', pref('autoplay') !== 'off')}${row('calm', '🌙 움직임 줄이기', '꽃가루·문 효과·날씨 움직임을 줄여요', pref('calm') === 'on')}${row('bigtext', '🔠 글자 크게', '창과 버튼 글자를 크게 보여요', pref('bigtext') === 'on')}</div>`);
+  for (const c of sheetExtra.querySelectorAll('[data-set]')) c.onchange = () => { const k = c.dataset.set, on = c.checked;
+    if (k === 'music') { musicOn = on; saveMusicPref(); if (on) bgm.play((room() && room().bgm) || 'lofi'); else bgm.stop(); syncMusicIcon(); }
+    else if (k === 'autoplay') setPref('autoplay', on ? 'on' : 'off');
+    else if (k === 'calm') setPref('calm', on ? 'on' : 'off');
+    else if (k === 'bigtext') { setPref('bigtext', on ? 'on' : 'off'); document.body.classList.toggle('bigText', on); }
+    toast('설정을 바꿨어요'); };
+  const v = $('setVol'); v.oninput = () => { bgm.setVolume(v.value / 100); $('setVolV').textContent = v.value + '%'; };
 }
 async function openAttend() {
   let days = []; try { days = await store.myCheckins(); } catch (e) {}
@@ -1144,7 +1158,7 @@ const reduceSound = () => false;
 function hubRow(r) {
   if (r.sample) return '';
   const ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = view === 'me' ? state.myNotes.length : state.notes.length;
-  const it = [['home', '🏠', '홈', ''], store.supports.gallery && ['gal', '📷', '사진첩', ''], store.supports.diary && ['dia', '📔', '다이어리', ex.diaries.length], ['gb', '✍️', '방명록', notes], ['q', '❓', '오늘의 질문', qaOf(r) ? '✓' : ''], store.supports.pyeong && ['py', '💬', '친구 한마디', ex.pyeongs.length], voiceOf(r) && ['voice', '🔊', '인사말', ''], ['jb', '🎵', '쥬크박스', ''], store.supports.feed && ['vid', '🎬', '영상·사진', ''], view === 'me' && store.checkIn && store.supports.shop && ['att', '📅', '출석', ''], view === 'me' && store.supports.shop && ['shop', '🔑', '상점', ''], view === 'me' && store.supports.block && ['blk', '🚫', '차단 목록', ''], view === 'me' && ['legal', '📄', '약관·탈퇴', ''], view !== 'me' && store.supports.block && state.me && ['more', '⋯', '더 보기', '']].filter(Boolean);
+  const it = [['home', '🏠', '홈', ''], store.supports.gallery && ['gal', '📷', '사진첩', ''], store.supports.diary && ['dia', '📔', '다이어리', ex.diaries.length], ['gb', '✍️', '방명록', notes], ['q', '❓', '오늘의 질문', qaOf(r) ? '✓' : ''], store.supports.pyeong && ['py', '💬', '친구 한마디', ex.pyeongs.length], voiceOf(r) && ['voice', '🔊', '인사말', ''], ['jb', '🎵', '쥬크박스', ''], store.supports.feed && ['vid', '🎬', '영상·사진', ''], view === 'me' && store.checkIn && store.supports.shop && ['att', '📅', '출석', ''], view === 'me' && store.supports.shop && ['shop', '🔑', '상점', ''], view === 'me' && store.supports.block && ['blk', '🚫', '차단 목록', ''], view === 'me' && ['set', '⚙️', '설정', ''], view === 'me' && ['legal', '📄', '약관·탈퇴', ''], view !== 'me' && store.supports.block && state.me && ['more', '⋯', '더 보기', '']].filter(Boolean);
   return `<nav class="hubRow" aria-label="미니홈피 메뉴">${it.map(([k, ic, n, c]) => `<button data-hub="${k}"><span aria-hidden="true">${ic}</span>${n}${c !== '' ? `<b>${c}</b>` : ''}</button>`).join('')}</nav>`;
 }
 function bindHub(card, r) { for (const b of card.querySelectorAll('[data-hub]')) b.onclick = () => hubGo(b.dataset.hub, r); }
@@ -1172,7 +1186,7 @@ function openLegal() {
       try { await store.deleteAccount(); sheet.classList.remove('open'); $('card').innerHTML = '<div class="who"><h1>탈퇴했어요</h1><p>그동안 도어리에 와 줘서 고마워요. 새로 시작하려면 새로고침해 주세요.</p></div>'; } catch (err) { b.disabled = false; b.textContent = '탈퇴'; toast('탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요'); } });
   };
 }
-function hubGo(k, r) { if (k === 'att') return openAttend(); if (k === 'q') return openQuestion(r); if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); else if (k === 'voice') playVoice(r); else if (k === 'vid') openShorts({ owner: r.id, name: r.name }); else if (k === 'shop') openShop(() => { refreshCoins(); renderUI(); }); else if (k === 'blk') openBlockList(); else if (k === 'legal') openLegal(); else if (k === 'more') { openSheet(`${r.name}님`, '', '<div class="actions"><button class="btn" id="rmCopy">이 방 배치 따라 하기</button><button class="btn" id="rmBlock">차단하기</button><button class="btn" id="rmReport">신고하기</button></div>'); $('rmReport').onclick = () => askReport('room', r.id, `${r.name}님의 방`); $('rmCopy').onclick = () => copyLayout(r); $('rmBlock').onclick = () => askBlock(r.id, r.name, () => { loadOthers().then(() => enterRoom(state.visitIndex)); }); } }
+function hubGo(k, r) { if (k === 'set') return openSettings(); if (k === 'att') return openAttend(); if (k === 'q') return openQuestion(r); if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); else if (k === 'voice') playVoice(r); else if (k === 'vid') openShorts({ owner: r.id, name: r.name }); else if (k === 'shop') openShop(() => { refreshCoins(); renderUI(); }); else if (k === 'blk') openBlockList(); else if (k === 'legal') openLegal(); else if (k === 'more') { openSheet(`${r.name}님`, '', '<div class="actions"><button class="btn" id="rmCopy">이 방 배치 따라 하기</button><button class="btn" id="rmBlock">차단하기</button><button class="btn" id="rmReport">신고하기</button></div>'); $('rmReport').onclick = () => askReport('room', r.id, `${r.name}님의 방`); $('rmCopy').onclick = () => copyLayout(r); $('rmBlock').onclick = () => askBlock(r.id, r.name, () => { loadOthers().then(() => enterRoom(state.visitIndex)); }); } }
 async function openHub(r) {
   const mine = view === 'me', ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = (mine ? state.myNotes : state.notes) || [];
   const L = levelOf(state.counts.total), song = (bgm.BGMS[r.bgm || 'lofi'] || bgm.BGMS.lofi).name;
@@ -1365,7 +1379,8 @@ function resize() {
   camera.setViewOffset(w, h, 0, phone ? h * 0.07 : h * 0.06, w, h); camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize); resize();
-const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+const reduceMM = window.matchMedia('(prefers-reduced-motion: reduce)');
+const reduce = { get matches() { return reduceMM.matches || pref('calm') === 'on'; } };
 const v3 = new THREE.Vector3(); const clock = new THREE.Clock();
 controls.addEventListener('start', () => { const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0'; });
 // 바닥을 톡 누르면 미니미가 걸어감
