@@ -412,6 +412,7 @@ function minimi(shirt, hair, wear, mood) {
 const roomGroup = new THREE.Group(); scene.add(roomGroup);
 let blinkers = [], swimmers = [];
 let balloons = [];
+let splashEl = document.getElementById('splash');
 let itemMeshes = [], owner = null, visitor = null, lamps = [], spinners = [];
 function wallTex(c, kind) {
   return canvasTex(512, 512, (g, w, h) => {
@@ -1408,6 +1409,7 @@ function tick() {
   if (walk && walk.m) { const m = walk.m, dx = walk.x - m.position.x, dz = walk.z - m.position.z, d = Math.hypot(dx, dz);
     limbs(m, d >= 0.05, t);
     if (d < 0.05) { m.userData.heading = m.rotation.y; if (walk.sit) sitDown(m, walk.sit); if (walk.greet && owner && m === visitor) { const ang = Math.atan2(owner.position.x - m.position.x, owner.position.z - m.position.z); m.rotation.y = ang; owner.rotation.y = ang + Math.PI; owner.userData.heading = owner.rotation.y; if (owner.userData.npc) owner.userData.npc.next = clock.getElapsedTime() + 6; showEmote(m, 'hi'); setTimeout(() => { if (!owner) return; showEmote(owner, 'hi'); const gt = greetOf(visiting()); showSay(owner, gt || '어서 와요!'); }, 450); } walk = null; } else { const st = Math.min(d, (walk.run ? 6.4 : 3.2) * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; if (!m.userData.seated) { stepAcc += st; if (stepAcc > 0.45) { stepAcc = 0; dropStep(m); } } m.rotation.y = Math.atan2(dx, dz); m.userData.body.position.y = Math.abs(Math.sin(t * (walk.run ? 15 : 9))) * (walk.run ? 0.18 : 0.12); } }
+  if (splashEl && view !== 'loading') { const el = splashEl; splashEl = null; setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 250); }
   if (steps.children.length) fadeSteps();
   { const target = curtainShut ? 1 : 0; if (Math.abs(curtainK - target) > 0.001) { curtainK += (target - curtainK) * Math.min(1, dt * 6); for (const c of curtains) { c.position.z = THREE.MathUtils.lerp(c.userData.open, c.userData.shut, curtainK); c.scale.z = THREE.MathUtils.lerp(1, c.userData.wShut, curtainK); } } }
   for (const fx of careFx) { const a = (t - fx.t0) / 1.6; if (a >= 1) { roomGroup.remove(fx.g); fx.dead = true; continue; } fx.g.children.forEach((p, i) => { p.position.y = fx.y0 - a * (fx.fall ? 1.2 : -0.6) + Math.sin(i) * 0.05; p.material.opacity = 1 - a; }); }
