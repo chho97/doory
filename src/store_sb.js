@@ -243,8 +243,13 @@ export async function editCaption(id, caption) { must(await sbc().from('posts').
 export async function createPost({ kind, path, caption, group, bgm }) { return must(await sbc().from('posts').insert({ owner: uid, kind, path, caption: (caption || '').slice(0, 150), group_id: group || null, bgm: bgm || '' }).select('id').single()).id; }
 export async function deletePost(id, path) { must(await sbc().from('posts').delete().eq('id', id).eq('owner', uid)); if (path) await sbc().storage.from('media').remove([path]); }
 export async function like(postId, on) { if (on) { const r = await sbc().from('post_likes').insert({ post_id: postId, liker: uid }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('post_likes').delete().eq('post_id', postId).eq('liker', uid)); }
-export async function listComments(postId) { return must(await sbc().from('post_comments').select('id,author,who,body,created_at').eq('post_id', postId).order('created_at', { ascending: true }).limit(100)).map((c) => ({ id: c.id, author: c.author, who: c.who, body: c.body, at: Date.parse(c.created_at) })); }
-export async function addComment(postId, who, body) { must(await sbc().from('post_comments').insert({ post_id: postId, author: uid, who: who.slice(0, 10), body: body.slice(0, 100) })); }
+export async function listComments(postId) {
+  const list = must(await sbc().from('post_comments').select('id,author,who,body,created_at,parent').eq('post_id', postId).order('created_at', { ascending: true }).limit(150)).map((c) => ({ id: c.id, author: c.author, who: c.who, body: c.body, parent: c.parent || null, at: Date.parse(c.created_at), likes: 0, liked: false }));
+  if (list.length) { const ls = must(await sbc().from('comment_likes').select('comment_id,liker').in('comment_id', list.map((c) => c.id))); const by = new Map(list.map((c) => [c.id, c])); for (const l of ls) { const c = by.get(l.comment_id); if (!c) continue; c.likes++; if (l.liker === uid) c.liked = true; } }
+  return list;
+}
+export async function likeComment(id, on) { if (on) { const r = await sbc().from('comment_likes').insert({ comment_id: id, liker: uid }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('comment_likes').delete().eq('comment_id', id).eq('liker', uid)); }
+export async function addComment(postId, who, body, parent) { must(await sbc().from('post_comments').insert({ post_id: postId, author: uid, who: who.slice(0, 10), body: body.slice(0, 100), ...(parent ? { parent } : {}) })); }
 export async function deleteComment(id) { must(await sbc().from('post_comments').delete().eq('id', id)); }
 export async function listStories() {
   const rows = must(await sbc().from('stories').select('id,owner,kind,path,caption,created_at').order('created_at', { ascending: true }).limit(200));
