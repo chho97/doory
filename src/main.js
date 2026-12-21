@@ -739,13 +739,13 @@ function openPyeongs(r) {
 let exTab = 'friends', exQuery = '', exFound = [];
 async function openExplore() {
   openSheet('둘러보기', '놀러 갈 방을 골라 보세요.', '<p class="muted">방을 불러오는 중…</p>');
-  await loadOthers(); let hot = {}; try { hot = await store.todayHot(); } catch (e) {}
+  await loadOthers(); let hot = {}, week = {}; try { [hot, week] = await Promise.all([store.todayHot(), store.weekHot()]); } catch (e) {}
   const real = state.others.filter((r) => !r.sample);
-  const lists = { friends: real.filter((r) => isFriend(r.id)), hot: [...real].filter((r) => hot[r.id]).sort((a, b) => (hot[b.id] || 0) - (hot[a.id] || 0)), fresh: [...real].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) };
+  const lists = { friends: real.filter((r) => isFriend(r.id)), hot: [...real].filter((r) => hot[r.id]).sort((a, b) => (hot[b.id] || 0) - (hot[a.id] || 0)), fresh: [...real].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), week: [...real].filter((r) => week[r.id]).sort((a, b) => (week[b.id] || 0) - (week[a.id] || 0)).slice(0, 10) };
   const draw = () => {
-    const L = lists[exTab]; const tabs = [['friends', `열쇠친구 ${lists.friends.length}`], ['hot', '오늘 인기'], ['fresh', '새로 온 방']];
+    const L = lists[exTab]; const tabs = [['friends', `열쇠친구 ${lists.friends.length}`], ['hot', '오늘 인기'], ['week', '🏆 이번 주'], ['fresh', '새로 온 방']];
     const q = exQuery.trim(); const LL = q ? exFound : L;
-    sheetExtra.innerHTML = `<form class="searchRow" id="exSearch"><label class="sr" for="exQ">방 주인 이름으로 찾기</label><input id="exQ" maxlength="10" placeholder="이름으로 방 찾기" value="${esc(exQuery)}" autocomplete="off"><button class="btn" type="submit">찾기</button></form>` + (q ? `<p class="muted">'${esc(q)}' 찾은 방 ${exFound.length}개 · <button class="linkBtn" id="exClear">지우기</button></p>` : `<div class="seg">${tabs.map(([k, n]) => `<button data-ex="${k}" class="${exTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`) + (LL.length ? `<div class="exGrid">${LL.slice(0, 30).map((r) => `<button class="exCard" data-go="${esc(r.id)}"><span class="exSw" style="background:${(WALLS[r.wall] || WALLS.sky).l}"><i style="background:${hex(r.shirt || 0xff8fab)}"></i></span><b>${esc(r.name)}의 방</b><small>${esc(r.mood || r.bio || '')}</small>${hot[r.id] ? `<em>오늘 ${hot[r.id]}명</em>` : ''}</button>`).join('')}</div>` : `<p class="muted">${q ? '그 이름의 방이 없어요.' : exTab === 'friends' ? '아직 열쇠친구가 없어요.' : exTab === 'hot' ? '오늘은 아직 놀러 간 사람이 없어요.' : '아직 다른 방이 없어요.'}</p>`);
+    sheetExtra.innerHTML = `<form class="searchRow" id="exSearch"><label class="sr" for="exQ">방 주인 이름으로 찾기</label><input id="exQ" maxlength="10" placeholder="이름으로 방 찾기" value="${esc(exQuery)}" autocomplete="off"><button class="btn" type="submit">찾기</button></form>` + (q ? `<p class="muted">'${esc(q)}' 찾은 방 ${exFound.length}개 · <button class="linkBtn" id="exClear">지우기</button></p>` : `<div class="seg">${tabs.map(([k, n]) => `<button data-ex="${k}" class="${exTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`) + (LL.length ? `<div class="exGrid">${LL.slice(0, 30).map((r, i) => `<button class="exCard" data-go="${esc(r.id)}"><span class="exSw" style="background:${(WALLS[r.wall] || WALLS.sky).l}"><i style="background:${hex(r.shirt || 0xff8fab)}"></i></span><b>${esc(r.name)}의 방</b><small>${esc(r.mood || r.bio || '')}</small>${exTab === 'week' && !q ? `<em>${['🥇', '🥈', '🥉'][i] || (i + 1) + '위'} · 이번 주 ${week[r.id]}명</em>` : hot[r.id] ? `<em>오늘 ${hot[r.id]}명</em>` : ''}</button>`).join('')}</div>` : `<p class="muted">${q ? '그 이름의 방이 없어요.' : exTab === 'friends' ? '아직 열쇠친구가 없어요.' : exTab === 'hot' ? '오늘은 아직 놀러 간 사람이 없어요.' : exTab === 'week' ? '이번 주엔 아직 인기 방이 없어요.' : '아직 다른 방이 없어요.'}</p>`);
     for (const b of sheetExtra.querySelectorAll('[data-ex]')) b.onclick = () => { exTab = b.dataset.ex; draw(); };
     $('exSearch').addEventListener('submit', async (e) => { e.preventDefault(); exQuery = $('exQ').value; if (!exQuery.trim()) { draw(); return; } try { exFound = (await store.searchRooms(exQuery)).filter((r) => r.name && !/^테스트/.test(r.name)); } catch (err) { exFound = []; } draw(); });
     if ($('exClear')) $('exClear').onclick = () => { exQuery = ''; exFound = []; draw(); };
@@ -1004,6 +1004,8 @@ function afterLoad(mine) {
   else { view = 'onboard'; obStep = 0; rebuild(); }
 }
 initFeed({ store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.classList.remove('open'), sheetExtra, $, hex,
+  playBgm: (k) => bgm.play(k), stopBgm: () => bgm.stop(), isFriend: (id) => isFriend(id), bgmName: (k) => (bgm.BGMS[k] || {}).name,
+  bgmChoices: () => Object.entries(bgm.BGMS).filter(([k, v]) => k !== 'off' && (!v.shop || state.owned.has(v.shop))).map(([k, v]) => [k, v.name]),
   onPosted: () => { if (postWatch) postWatch.refresh(); refreshCoins(); },
   goRoom: (id) => { if (state.me && id === state.me.id) go('me'); else enterRoomById(id); },
   onFeed: (open) => { if (open) { if (bgm.playing() !== 'off') { feedMuted = true; bgm.stop(); } } else if (feedMuted) { feedMuted = false; syncMusic(); } },
