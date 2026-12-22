@@ -243,8 +243,8 @@ export async function uploadMedia(file, kind, onProgress) {
 }
 async function namesOf(ids) {
   const u = [...new Set(ids)].filter(Boolean); if (!u.length) return {};
-  const rows = must(await sbc().from('rooms').select('user_id,name,shirt,tags').in('user_id', u));
-  return Object.fromEntries(rows.map((r) => [r.user_id, { name: r.name, shirt: r.shirt, tags: r.tags || [] }]));
+  const rows = must(await sbc().from('rooms').select('user_id,name,shirt,hair,tags').in('user_id', u));
+  return Object.fromEntries(rows.map((r) => [r.user_id, { name: r.name, shirt: r.shirt, hair: r.hair, tags: r.tags || [] }]));
 }
 export async function myBookmarks() { if (!uid) return []; return must(await sbc().from('bookmarks').select('post_id,folder').eq('user_id', uid).order('created_at', { ascending: false }).limit(200)).map((b) => ({ id: b.post_id, folder: b.folder || '' })); }
 export async function bookmark(postId, on, folder = '') { if (on) { const f = String(folder || '').trim().slice(0, 12); const r = await sbc().from('bookmarks').insert({ user_id: uid, post_id: postId, folder: f }); if (r.error) { if (r.error.code !== '23505') throw r.error; must(await sbc().from('bookmarks').update({ folder: f }).eq('user_id', uid).eq('post_id', postId)); } } else must(await sbc().from('bookmarks').delete().eq('user_id', uid).eq('post_id', postId)); }
@@ -258,7 +258,7 @@ export async function listFeed({ owner, owners, group, kind, limit = 20, before,
   const rows = must(await q); const ids = rows.map((r) => r.id);
   const mine = ids.length && uid ? must(await sbc().from('post_likes').select('post_id').eq('liker', uid).in('post_id', ids)).map((r) => r.post_id) : [];
   const names = await namesOf(rows.map((r) => r.owner));
-  return rows.map((r) => ({ id: r.id, owner: r.owner, kind: r.kind, url: mediaUrl(r.path), path: r.path, thumb: r.thumb || '', thumbUrl: r.thumb ? mediaUrl(r.thumb) : '', caption: r.caption, group: r.group_id, friendsOnly: r.audience === 'friends', bgm: r.bgm || '', tags: (names[r.owner] || {}).tags || [], at: Date.parse(r.created_at), likes: (r.post_likes[0] || {}).count || 0, comments: (r.post_comments[0] || {}).count || 0, liked: mine.includes(r.id), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt }));
+  return rows.map((r) => ({ id: r.id, owner: r.owner, kind: r.kind, url: mediaUrl(r.path), path: r.path, thumb: r.thumb || '', thumbUrl: r.thumb ? mediaUrl(r.thumb) : '', caption: r.caption, group: r.group_id, friendsOnly: r.audience === 'friends', bgm: r.bgm || '', tags: (names[r.owner] || {}).tags || [], at: Date.parse(r.created_at), likes: (r.post_likes[0] || {}).count || 0, comments: (r.post_comments[0] || {}).count || 0, liked: mine.includes(r.id), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt, hair: (names[r.owner] || {}).hair }));
 }
 export async function setAudience(id, aud) { must(await sbc().from('posts').update({ audience: aud === 'friends' ? 'friends' : 'all' }).eq('id', id).eq('owner', uid)); }
 export async function editCaption(id, caption) { must(await sbc().from('posts').update({ caption: String(caption || '').slice(0, 150) }).eq('id', id).eq('owner', uid)); }
@@ -276,12 +276,12 @@ export async function deleteComment(id) { must(await sbc().from('post_comments')
 export async function listStories() {
   const rows = must(await sbc().from('stories').select('id,owner,kind,path,caption,created_at,highlight').gt('created_at', new Date(Date.now() - 864e5).toISOString()).order('created_at', { ascending: true }).limit(200));
   const names = await namesOf(rows.map((r) => r.owner));
-  return rows.map((r) => ({ id: r.id, owner: r.owner, kind: r.kind, url: mediaUrl(r.path), path: r.path, caption: r.caption, at: Date.parse(r.created_at), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt, hl: !!r.highlight }));
+  return rows.map((r) => ({ id: r.id, owner: r.owner, kind: r.kind, url: mediaUrl(r.path), path: r.path, caption: r.caption, at: Date.parse(r.created_at), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt, hair: (names[r.owner] || {}).hair, hl: !!r.highlight }));
 }
 export async function listHighlights(owner) {
   const rows = must(await sbc().from('stories').select('id,owner,kind,path,caption,created_at').eq('owner', owner).eq('highlight', true).order('created_at', { ascending: false }).limit(30));
   const names = await namesOf([owner]);
-  return rows.map((r) => ({ id: r.id, owner: r.owner, kind: r.kind, url: mediaUrl(r.path), path: r.path, caption: r.caption, at: Date.parse(r.created_at), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt, hl: true }));
+  return rows.map((r) => ({ id: r.id, owner: r.owner, kind: r.kind, url: mediaUrl(r.path), path: r.path, caption: r.caption, at: Date.parse(r.created_at), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt, hair: (names[r.owner] || {}).hair, hl: true }));
 }
 export async function setHighlight(id, on) { must(await sbc().from('stories').update({ highlight: !!on }).eq('id', id).eq('owner', uid)); }
 export async function addStory({ kind, path, caption, audience }) { must(await sbc().from('stories').insert({ owner: uid, kind, path, caption: (caption || '').slice(0, 60), audience: audience === 'friends' ? 'friends' : 'all' })); }
