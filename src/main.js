@@ -938,17 +938,20 @@ function startMine() {
   rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); loadStreak(); setTimeout(buildFeed, 1500); setTimeout(doorGuests, 2500);
   if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
 }
-async function loadOthers() {
+var othersAt = 0;
+async function loadOthers(force) {
+  if (!force && state.others.length && Date.now() - othersAt < 60000) return; // 1분 안에 불러온 목록은 다시 쓰기
   let real = [];
-  try { real = await store.listRooms(); } catch (e) {}
+  try { real = await store.listRooms(); othersAt = Date.now(); } catch (e) {}
   real = real.filter((r) => Array.isArray(r.items) && r.name && !/^테스트/.test(r.name) && !state.blocked.has(r.id) && !(r.items.find((d) => d.type === '_wear') || {}).hidden && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
   real.sort((a, b) => (isFriend(b.id) ? 1 : 0) - (isFriend(a.id) ? 1 : 0));
   state.others = [...real, ...SAMPLES];
 }
 async function enterRoomById(id) {
+  const known = state.others.some((r) => r.id === id); const pr = known ? null : store.getRoom(id).catch(() => null); // 목록 기다리는 동안 그 방도 같이 불러와요
   await loadOthers();
   let i = state.others.findIndex((r) => r.id === id);
-  if (i < 0) { try { const r = await store.getRoom(id); if (r) { state.others.unshift({ ...r, items: (r.items || []).slice(0, 24) }); i = 0; } } catch (e) {} }
+  if (i < 0) { try { const r = await (pr || store.getRoom(id)); if (r) { state.others.unshift({ ...r, items: (r.items || []).slice(0, 24) }); i = 0; } } catch (e) {} }
   if (i < 0) { toast('그 방을 찾지 못했어요'); if (state.me) startMine(); return; }
   enterRoom(i);
 }
@@ -1225,7 +1228,7 @@ async function checkPickedMe() {
 }
 async function openExplore() {
   openSheet('둘러보기', '놀러 갈 방을 골라 보세요.', '<p class="muted">방을 불러오는 중…</p>');
-  await loadOthers(); let hot = {}, week = {}; try { [hot, week] = await Promise.all([store.todayHot(), store.weekHot()]); } catch (e) {}
+  let hot = {}, week = {}; await Promise.all([loadOthers(), Promise.all([store.todayHot(), store.weekHot()]).then(([h, w]) => { hot = h; week = w; }).catch(() => {})]);
   const real = state.others.filter((r) => !r.sample);
   const lists = { friends: real.filter((r) => isFriend(r.id)), hot: [...real].filter((r) => hot[r.id]).sort((a, b) => (hot[b.id] || 0) - (hot[a.id] || 0)), fresh: [...real].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), week: [...real].filter((r) => week[r.id]).sort((a, b) => (week[b.id] || 0) - (week[a.id] || 0)).slice(0, 10), qa: real.filter((r) => qaOf(r)), mood: state.me && state.me.mood ? real.filter((r) => r.mood && r.mood === state.me.mood) : [] };
   const draw = () => {
