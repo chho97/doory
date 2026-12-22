@@ -529,6 +529,7 @@ function rebuild() {
     [[0xff6b9a, -2.6, 2.6], [0x6bb8ff, -2.25, 2.9], [0xffd166, -2.9, 2.2], [0x9be3a8, 2.6, -2.4]].forEach(([c, x, z], i) => { const b = new THREE.Group(); const ball = new THREE.Mesh(new THREE.SphereGeometry(0.46, 20, 16), new THREE.MeshStandardMaterial({ color: c, roughness: 0.35 })); ball.scale.set(1, 1.18, 1); ball.position.y = 2.6 + i * 0.25; b.add(ball); const str = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.3 + i * 0.25, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); str.position.y = (2.3 + i * 0.25) / 2 + 0.05; b.add(str); b.position.set(x, 0, z); b.userData.ph = i * 1.3; roomGroup.add(b); balloons.push(b); }); }
   visitor = null;
   if (view === 'surf' && state.me) { visitor = minimi(state.me.shirt, state.me.hair, wearOf(state.me), state.me.mood); visitor.position.set(2.3, 0, -2.6); visitor.rotation.y = 0.5; roomGroup.add(visitor); attachPet(visitor, petOf(state.me), petNameOf(state.me)); }
+  else if (view === 'surf' && state.draft) { visitor = minimi(state.draft.shirt, state.draft.hair, null, ''); visitor.position.set(2.3, 0, -2.6); visitor.rotation.y = 0.5; roomGroup.add(visitor); } // 방 없는 손님도 미니미로 구경해요
   tvVideoFor(r);
   weatherNow = weatherOf(r); viewNow = viewOf(r); drawSky(clock ? clock.getElapsedTime() : 0, night);
   applySurfaces(r); drawSign(r.name || '내 방', r); setPhoto(store.photoUrl(r)); setNight(night);
@@ -1295,7 +1296,8 @@ function showSay(mesh, text) {
   setTimeout(() => { el.remove(); hotspots = hotspots.filter((h) => h !== hs); if (mesh.userData.say === hs) mesh.userData.say = null; }, 5000);
 }
 function openSay() {
-  if (!state.me) return; const r = room(); if (!r || r.id !== sayLogRoom) { sayLog = []; sayLogRoom = r ? r.id : null; }
+  if (!state.me) { const v = visiting(); openSheet('말풍선으로 말하기', '내 방을 만들면 이름을 걸고 말할 수 있어요. 인사·하트·점프는 지금도 해 볼 수 있어요.', '<div class="actions"><button class="btn primary" id="sayJoin">내 방 만들기</button></div>'); $('sayJoin').onclick = () => joinFirst(v && v.id); return; }
+  const r = room(); if (!r || r.id !== sayLogRoom) { sayLog = []; sayLogRoom = r ? r.id : null; }
   const logH = sayLog.length ? `<div class="sayLog" aria-label="최근 말풍선">${sayLog.map((x) => `<p class="${x.mine ? 'me' : ''}"><b>${esc(x.mine ? '나' : x.who)}</b> ${esc(x.text)} <span>${esc(ago(x.at))}</span></p>`).join('')}</div>` : '';
   openSheet('말풍선으로 말하기', '같은 방에 있는 사람에게 5초 동안 보여요. 최근 10개만 이 화면에 잠깐 남고, 어디에도 저장되지 않아요.', logH + '<form id="sayF" class="noteForm"><div class="row"><input id="sayIn" maxlength="40" autocomplete="off" placeholder="안녕! 방 예쁘다"><button class="btn primary" type="submit">말하기</button></div></form>');
   setTimeout(() => $('sayIn') && $('sayIn').focus(), 50);
@@ -1664,9 +1666,10 @@ function guestCount(r) {
   const msg = all ? '열린 방을 다 둘러봤어요! 이제 내 방도 하나 열어 볼까요?' : '벌써 네 집째예요! 내 방도 금방 만들 수 있어요';
   setTimeout(() => { if (!state.me && view === 'surf') toast(msg); }, 1800);
 }
-function joinFirst(returnTo) {
+const JOIN_WHY = { me: '이름만 적으면 내 방이 생겨요', photo: '오늘의 한 장을 걸 내 방부터 만들어요', notes: '쪽지를 받을 내 방부터 만들어요' };
+function joinFirst(returnTo, why) {
   state.returnTo = returnTo || null; sheet.classList.remove('open');
-  view = 'onboard'; obStep = 1; rebuild(); toast('먼저 내 방을 만들어요');
+  view = 'onboard'; obStep = 1; rebuild(); toast(why || '먼저 내 방을 만들어요');
 }
 function doorFx() {
   if (musicOn && view === 'surf') { try { bgm.doorSound(); } catch (e) {} }
@@ -1708,7 +1711,9 @@ function go(v) { if (v !== 'decorate') { multiOn = false; multiSel.clear(); if (
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
   const g = b.dataset.go;
   if (view === 'onboard' || view === 'loading') return;
-  if (!state.me) return joinFirst(view === 'surf' && visiting() ? visiting().id : null);
+  if (!state.me && g === 'surf') { sheet.classList.remove('open'); if (view === 'surf' && visiting()) { surfBack.push(visiting().id); return enterRoom(state.visitIndex + 1); } return guestLook(); }
+  if (!state.me && g === 'feed') { stopTour(); return openShorts({}); }
+  if (!state.me) return joinFirst(view === 'surf' && visiting() ? visiting().id : null, JOIN_WHY[g]);
   if (g === 'photo') { if (view !== 'me') go('me'); pickPhoto(); }
   else if (g === 'notes') { if (view !== 'me') go('me'); openNotes(); }
   else if (g === 'feed') { const ids = friendNewIds; friendNewIds = []; setPref('feedSeen', String(Date.now())); feedDot(0); openShorts({ newIds: ids }); }
@@ -1920,6 +1925,7 @@ function afterLoad(mine) {
   if (urlPost && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ postId: urlPost }), 1200); }
 }
 initFeed({ store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.classList.remove('open'), sheetExtra, $, hex,
+  join: (why) => joinFirst(view === 'surf' && visiting() ? visiting().id : null, why),
   playBgm: (k) => bgm.play(k), stopBgm: () => bgm.stop(), isFriend: (id) => isFriend(id), bgmName: (k) => (bgm.BGMS[k] || {}).name,
   bgmChoices: () => Object.entries(bgm.BGMS).filter(([k, v]) => k !== 'off' && (!v.shop || state.owned.has(v.shop))).map(([k, v]) => [k, v.name]),
   onPosted: () => { if (postWatch) postWatch.refresh(); refreshCoins(); },
