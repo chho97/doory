@@ -714,6 +714,16 @@ fileIn.addEventListener('change', () => {
 // =============== UI ===============
 const $ = (id) => document.getElementById(id);
 // Day 160: 꾸미기 평면도 보기(위에서 내려다보기)
+// Day 162: 처음 꾸미는 사람에게 3단계 말풍선(방을 가리지 않게 위쪽, 건너뛰기 가능)
+function decoCoach() { if (pref('decoTips') === '1' || document.getElementById('decoCoach')) return;
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+  const steps = [['👆', '가구를 눌러 고른 뒤 끌어서 옮겨요'], ['🔄', isTouch ? '두 손가락으로 비틀면 가구가 돌아가요' : 'Q / E 키로 가구를 조금씩 돌려요'], ['⋯', '⋯ 더보기에 칸 맞추기·여러 개 고르기·평면도·저장 칸이 있어요']];
+  let k = 0; const b = document.createElement('div'); b.id = 'decoCoach'; b.setAttribute('role', 'status');
+  const draw = () => { b.innerHTML = `<span class="ccIc" aria-hidden="true">${steps[k][0]}</span><p>${steps[k][1]}</p><div class="ccRow"><small>${k + 1} / ${steps.length}</small><button type="button" class="linkBtn" data-cc="skip">건너뛰기</button><button type="button" class="btn primary" data-cc="next">${k === steps.length - 1 ? '알겠어요' : '다음'}</button></div>`;
+    b.querySelector('[data-cc=next]').onclick = () => { if (++k >= steps.length) done(); else draw(); }; b.querySelector('[data-cc=skip]').onclick = done; };
+  const done = () => { setPref('decoTips', '1'); b.remove(); };
+  draw(); document.body.appendChild(b);
+}
 var moreOpen = false; // Day 161: 자주 안 쓰는 꾸미기 도구는 ⋯ 안에
 var topView = false, topPhi = null; const topSph = new THREE.Spherical();
 function setTopView(on, quiet) { if (on === topView) return; topView = on; if (on) { topSph.setFromVector3(camera.position.clone().sub(controls.target)); topPhi = topSph.phi; controls.minPolarAngle = 0.01; } if (!quiet) toast(on ? '🗺 위에서 내려다봐요. 가구 놓기가 쉬워요' : '🧊 원래 각도로 돌아왔어요'); if (view === 'decorate') renderUI(); }
@@ -1607,7 +1617,8 @@ async function enterRoom(i) {
 }
 function go(v) { if (v !== 'decorate') { multiOn = false; multiSel.clear(); if (topView) setTopView(false, true); }
   if (v !== 'surf') stopTour();
-  if (v === 'decorate' && state.me) { undoStack = []; lastSnap = snap(); }
+  if (v === 'decorate' && state.me) { undoStack = []; lastSnap = snap(); setTimeout(decoCoach, 700); }
+  if (v !== 'decorate') { const cc = document.getElementById('decoCoach'); if (cc) cc.remove(); }
   const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0';
   if (view === 'onboard' || view === 'loading') return;
   if (!state.me) return;
