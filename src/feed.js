@@ -79,6 +79,12 @@ async function render(startId) {
   list.innerHTML = fd.items.map(itemHTML).join('') + '<div class="fdMore" id="fdMore" aria-hidden="true"></div>';
   for (const t of sub.querySelectorAll('.fdHot [data-tag]')) t.onclick = () => { fd.tag = t.dataset.tag; fd.mode = 'tag'; render(); };
   for (const v of list.querySelectorAll('video')) observer.observe(v);
+  for (const art of list.querySelectorAll('.fdItem')) { let t = null, x0 = 0, y0 = 0; const cancel = () => { clearTimeout(t); t = null; };
+    art.addEventListener('pointerdown', (e) => { if (e.target.closest('button,a,input')) return; x0 = e.clientX; y0 = e.clientY; cancel(); t = setTimeout(() => { t = null; const m = art.querySelector('[data-more]'); if (m) { try { navigator.vibrate && navigator.vibrate(15); } catch (err) {} m.click(); art.dataset.lp = '1'; setTimeout(() => { delete art.dataset.lp; }, 400); } }, 550); });
+    art.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) cancel(); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) art.addEventListener(ev, cancel);
+    art.addEventListener('contextmenu', (e) => { if (!e.target.closest('a')) e.preventDefault(); });
+    art.addEventListener('click', (e) => { if (art.dataset.lp) { e.stopPropagation(); e.preventDefault(); } }, true); }
   for (const a of list.querySelectorAll('.fdItem')) artObs.observe(a);
   bindItems(list); fd.done = fd.items.length < (fd.mode === 'all' ? 40 : 30); fd.oldest = Math.min(...fd.items.map((x) => x.at));
   if (moreObs) moreObs.disconnect(); moreObs = new IntersectionObserver((e) => { if (e[0].isIntersecting) loadMore(); }, { root: list, rootMargin: '0px 0px 600px 0px' }); moreObs.observe(C.$('fdMore'));
