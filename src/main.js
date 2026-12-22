@@ -49,13 +49,13 @@ const CATALOG = [
 const it = (type, x, z, r = 0, color) => (color === undefined ? { type, x, z, r } : { type, x, z, r, color });
 const starterItems = () => [it('bed', -3.3, 2.6), it('desk', -2.2, -4.0), it('chair', -2.5, -2.6, Math.PI), it('shelf', 4.1, -4.35), it('rug', 0.6, 0.9), it('plant', -4.2, -1.4), it('lamp', 4.3, -1.6)];
 const SAMPLES = [
-  { id: 'sample:seoyeon', sample: true, name: '서연', bio: '필름 카메라, 시티팝, 식물 키우기. 주말엔 문 열어둬요.', tags: ['필름사진', '시티팝', '식집사'], wall: 'mint', floor: 'walnut', shirt: 0xffd166, hair: 0x2e2420, base: { today: 48, total: 5210, knock: 128 },
+  { id: 'sample:seoyeon', sample: true, name: '서연', bio: '필름 카메라, 시티팝, 식물 키우기. 주말엔 문 열어둬요.', tags: ['필름사진', '시티팝', '식집사'], wall: 'mint', floor: 'walnut', shirt: 0xffd166, hair: 0x2e2420,
     items: [it('sofa', -3.6, 0.8, Math.PI / 2), it('tv', -1.4, -4.1, 0), it('plant', -4.3, -3.0), it('plant', 4.3, -2.4), it('rug', 0.2, 0.8), it('shelf', 4.1, -4.35), it('cat', 1.4, 2.0, -0.6), it('lamp', -4.2, 3.4), it('turntable', 4.0, 1.8)],
     notes: [{ who: '준호', text: '다음에 같이 출사 가요', c: '#c9f2dd' }] },
-  { id: 'sample:minji', sample: true, name: '민지', bio: '퇴근하면 무조건 빈백. 노을 사진 모으는 중.', tags: ['노을', '빈백', '고양이'], wall: 'pink', floor: 'tile', shirt: 0x7ec8e3, hair: 0x5a3a2a, base: { today: 31, total: 2876, knock: 64 },
+  { id: 'sample:minji', sample: true, name: '민지', bio: '퇴근하면 무조건 빈백. 노을 사진 모으는 중.', tags: ['노을', '빈백', '고양이'], wall: 'pink', floor: 'tile', shirt: 0x7ec8e3, hair: 0x5a3a2a,
     items: [it('bed', -3.3, 1.9, 0), it('beanbag', 1.6, 1.4, 0.6), it('rug', 1.2, 1.0), it('desk', -1.7, -4.0), it('plant', -4.3, -1.7), it('cat', 0.0, 2.6, 0.8), it('lamp', -4.4, -3.4), it('plant', 4.3, -2.6)],
     notes: [{ who: '서연', text: '고양이 이름 뭐야? 너무 귀여워', c: '#ffd1dc' }] },
-  { id: 'sample:junho', sample: true, name: '준호', bio: '개발자 지망생. 책상 셋업에 진심입니다.', tags: ['데스크셋업', '개발', '커피'], wall: 'lav', floor: 'wood', shirt: 0x7dd3a8, hair: 0x6b4a2f, base: { today: 9, total: 902, knock: 21 },
+  { id: 'sample:junho', sample: true, name: '준호', bio: '개발자 지망생. 책상 셋업에 진심입니다.', tags: ['데스크셋업', '개발', '커피'], wall: 'lav', floor: 'wood', shirt: 0x7dd3a8, hair: 0x6b4a2f,
     items: [it('desk', -2.2, -4.0), it('desk', 1.6, -4.0), it('chair', -2.2, -2.6, Math.PI), it('shelf', 4.1, -4.35), it('beanbag', 2.6, 2.2, -0.5), it('plant', -4.2, -1.6), it('bed', -3.3, 2.6), it('lamp', 4.3, 0.2)],
     notes: [] },
 ];
@@ -747,12 +747,13 @@ function setCounter(c) { $('counterT').textContent = `TODAY ${c.today}`; $('coun
 async function refreshCounts() {
   const r = room(); if (!r) return;
   const id = r.id;
-  try { const c = await store.counts(id); if (r.base) { c.today += r.base.today; c.total += r.base.total; c.knock += r.base.knock; } if (room() && room().id === id) { state.counts = c; setCounter(c); renderUI(); } if (state.me && id === state.me.id) checkLevelUp(c.total); } catch (e) {}
+  try { const c = await store.counts(id); if (room() && room().id === id) { state.counts = c; setCounter(c); renderUI(); } if (state.me && id === state.me.id) checkLevelUp(c.total); } catch (e) {}
 }
 function swatches(list, cur, attr) { return list.map((c) => `<button class="dot ${c === cur ? 'sel' : ''}" data-${attr}="${c}" style="background:${hex(c)}" aria-label="색 고르기"></button>`).join(''); }
 function renderUI() {
   const r = room();
   document.body.dataset.view = view;
+  document.body.classList.toggle('sampleRoom', !!(r && r.sample)); // 예시 방엔 방문자 수를 보이지 않아요
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-current', b.dataset.go === view || (b.dataset.go === 'me' && view === 'decorate') ? 'page' : 'false');
   const card = $('card'); const oldDrawer = card.querySelector('.drawer'); const keepScroll = oldDrawer ? oldDrawer.scrollLeft : 0; const keepTab = decoTab;
   if (view === 'loading') { card.innerHTML = '<div class="who"><h1>문 여는 중…</h1><p>방을 불러오고 있어요.</p></div>'; return; }
