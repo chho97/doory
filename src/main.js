@@ -172,6 +172,11 @@ function drawSky(t, dark) {
   if (weatherNow === 'sakura' || weatherNow === 'leaves') { const cols = weatherNow === 'sakura' ? ['#ffb7cf', '#ffd1e0', '#ff9fbf'] : ['#e9873a', '#c9602a', '#f0b33a']; flakes.forEach((f, i) => { if (i % 2) return; const y = (f.y + t * f.v * 0.8) % 270 - 10, x = f.x + Math.sin(t * 1.3 + f.d) * 14; g.save(); g.translate(x, y); g.rotate(t * 2 + f.d); g.fillStyle = cols[i % 3]; g.beginPath(); g.ellipse(0, 0, f.r + 2, (f.r + 2) * 0.55, 0, 0, 7); g.fill(); g.restore(); }); }
   if (weatherNow === 'snow') { g.fillStyle = 'rgba(255,255,255,.92)'; for (const f of flakes) { const y = (f.y + t * f.v) % 270 - 10, x = f.x + Math.sin(t + f.d) * 6; g.beginPath(); g.arc(x, y, f.r, 0, 7); g.fill(); } g.fillStyle = '#fff'; g.fillRect(0, h - 14, w, 14); }
   if (NEWYEAR) { const cols = ['#ff6b9a', '#ffd166', '#7ec8e3', '#b9a8ff', '#7cc576']; for (let k = 0; k < 3; k++) { const ph = ((t * 0.45 + k * 0.37) % 1), cx = 40 + ((k * 97 + Math.floor(t * 0.45 + k * 0.37) * 53) % 180), cy = 50 + k * 22; const rad = ph * 46; g.globalAlpha = Math.max(0, 1 - ph); g.fillStyle = cols[(k + Math.floor(t * 0.45)) % 5]; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; g.beginPath(); g.arc(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad + ph * ph * 10, 2.2, 0, 7); g.fill(); } } g.globalAlpha = 1; }
+  if (weatherNow === 'snow') { // Day 145: 창틀에 쌓인 눈 + 모서리 성에
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 16) g.lineTo(x, h - 16 - Math.sin(x * 0.09) * 6 - (x % 48 === 0 ? 4 : 0)); g.lineTo(w, h); g.closePath(); g.fill();
+    for (const [cx, cy] of [[0, 0], [w, 0], [0, h], [w, h]]) { const rg = g.createRadialGradient(cx, cy, 4, cx, cy, 120); rg.addColorStop(0, 'rgba(255,255,255,.75)'); rg.addColorStop(0.45, 'rgba(235,246,255,.35)'); rg.addColorStop(1, 'rgba(235,246,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, w, h); }
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [w, 0, -1, 1]]) for (let i = 0; i < 6; i++) { const a = 0.25 + i * 0.22, L = 40 + (i * 13) % 30; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + sx * Math.cos(a) * L, cy + sy * Math.sin(a) * L); g.stroke(); }
+  }
   skyTex.needsUpdate = true;
 }
 drawSky(0, false);
