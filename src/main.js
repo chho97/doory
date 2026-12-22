@@ -605,8 +605,8 @@ async function loadNotes(r) {
   return store.getNotes(r.id);
 }
 function openKeys() {
-  const rows = [['파도타기', [['→', '다음 방'], ['←', '이전 방']]], ['피드', [['↓ / J', '다음 글'], ['↑ / K', '이전 글'], ['L', '좋아요'], ['M', '소리 켜기·끄기'], ['Esc', '피드 닫기']]], ['어디서나', [['?', '이 단축키 보기'], ['Esc', '열린 창 닫기']]]];
-  openSheet('⌨️ 단축키', '컴퓨터 키보드로 더 빠르게 써 보세요. 휴대폰은 두 번 톡톡·길게 누르기·밀기를 써요.', rows.map(([t, ks]) => `<p class="bellHead">${t}</p><div class="keyList">${ks.map(([k, d]) => `<div><kbd>${esc(k)}</kbd><span>${esc(d)}</span></div>`).join('')}</div>`).join(''));
+  const rows = [['방 꾸미기(가구 고른 뒤)', [['방향키', '옮기기 (Shift: 크게)'], ['Q / E', '조금씩 돌리기 (Shift: 45°)'], ['R', '90° 돌리기'], ['Ctrl+Z', '되돌리기'], ['Esc', '고르기 풀기']]], ['파도타기', [['→', '다음 방'], ['←', '이전 방']]], ['피드', [['↓ / J', '다음 글'], ['↑ / K', '이전 글'], ['L', '좋아요'], ['M', '소리 켜기·끄기'], ['Esc', '피드 닫기']]], ['어디서나', [['?', '이 단축키 보기'], ['Esc', '열린 창 닫기']]]];
+  openSheet('⌨️ 단축키', '컴퓨터 키보드로 더 빠르게 써 보세요. 휴대폰은 두 번 톡톡·길게 누르기·밀기를 쓰고, 가구는 두 손가락으로 돌려요.', rows.map(([t, ks]) => `<p class="bellHead">${t}</p><div class="keyList">${ks.map(([k, d]) => `<div><kbd>${esc(k)}</kbd><span>${esc(d)}</span></div>`).join('')}</div>`).join(''));
 }
 document.addEventListener('keydown', (e) => { if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; e.preventDefault(); openKeys(); });
 var surfBack = [];
@@ -1658,10 +1658,20 @@ window.addEventListener('keydown', (e) => {
   const d = state.me.items[selected], g = itemMeshes[selected]; if (!d || !g || g.userData.hidden) return;
   const step = e.shiftKey ? 0.5 : 0.2, mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
   if (mv) { e.preventDefault(); const lim = N / 2 - 0.2, rr = Math.min(g.userData.r || 1, 2.2); if (g.userData.wall) wallSnap(g, (g.rotation.y ? -lim : g.position.x) + mv[0], (g.rotation.y ? g.position.z : -lim) + mv[1]); else { g.position.x = THREE.MathUtils.clamp(g.position.x + mv[0], -lim + rr * 0.6, lim - rr * 0.6); g.position.z = THREE.MathUtils.clamp(g.position.z + mv[1], -lim + rr * 0.6, lim - rr * 0.6); } d.x = +g.position.x.toFixed(2); d.z = +g.position.z.toFixed(2); save(); }
+  else if ((e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E') && !g.userData.wall) { e.preventDefault(); const st = (e.shiftKey ? 45 : 15) * Math.PI / 180 * (/q/i.test(e.key) ? 1 : -1); d.r = +((((d.r || 0) + st) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2)).toFixed(4); g.rotation.y = d.r; save(); }
   else if ((e.key === 'r' || e.key === 'R') && !g.userData.wall) { e.preventDefault(); d.r = +(((d.r || 0) + Math.PI / 2) % (Math.PI * 2)).toFixed(4); g.rotation.y = d.r; save(); }
   else if (e.key === 'Escape') { select(-1); }
 });
 renderer.domElement.addEventListener('pointerup', endDrag); renderer.domElement.addEventListener('pointercancel', endDrag);
+// Day 158: 두 손가락으로 고른 가구 돌리기(꾸미기 화면)
+const touchPts = new Map(); let twist = null, twPrev = -1;
+const twAng = () => { const [a, b] = [...touchPts.values()]; return Math.atan2(b.y - a.y, b.x - a.x); };
+renderer.domElement.addEventListener('pointerdown', (e) => { if (view !== 'decorate' || e.pointerType !== 'touch') return; touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touchPts.size === 1) twPrev = selected; else if (touchPts.size === 2 && selected < 0 && twPrev >= 0) { selected = twPrev; renderUI(); }
+  if (touchPts.size === 2 && selected >= 0 && itemMeshes[selected] && !itemMeshes[selected].userData.wall) { e.stopImmediatePropagation(); if (dragging) { const g = itemMeshes[selected], d = state.me.items[selected]; dragging = false; if (d && g) { g.position.set(d.x, g.position.y, d.z); } } controls.enabled = false; twist = { a0: twAng(), r0: state.me.items[selected].r || 0 }; } else if (touchPts.size > 2) e.stopImmediatePropagation(); }, { capture: true });
+renderer.domElement.addEventListener('pointermove', (e) => { if (!touchPts.has(e.pointerId)) return; touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!twist || touchPts.size < 2 || selected < 0) return; e.stopImmediatePropagation();
+  let r = twist.r0 - (twAng() - twist.a0); const sn = Math.PI / 12; if (snapOn) r = Math.round(r / sn) * sn; itemMeshes[selected].rotation.y = r; }, { capture: true });
+const twistEnd = (e) => { touchPts.delete(e.pointerId); if (twist && touchPts.size < 2) { if (selected >= 0 && itemMeshes[selected]) { const d = state.me.items[selected]; d.r = +(((itemMeshes[selected].rotation.y % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)).toFixed(4); itemMeshes[selected].rotation.y = d.r; save(); } twist = null; controls.enabled = true; } };
+renderer.domElement.addEventListener('pointerup', twistEnd, { capture: true }); renderer.domElement.addEventListener('pointercancel', twistEnd, { capture: true });
 
 
 // =============== day / night ===============
