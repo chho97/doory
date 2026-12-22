@@ -771,6 +771,7 @@ function renderUI() {
     if ($('sEx')) $('sEx').onclick = openExplore;
     if ($('sDuo')) $('sDuo').onclick = () => ootdCard('v', true);
     for (const b of card.querySelectorAll('[data-rtag]')) b.onclick = () => openTagRooms(b.dataset.rtag);
+    for (const b of card.querySelectorAll('[data-vibe]')) b.onclick = () => openVibeRooms(b.dataset.vibe);
   } else if (view === 'decorate') {
     const d = selected >= 0 ? state.me.items[selected] : null, cat = d && CATALOG.find((c) => c.type === d.type);
     const tabs = [['items', '가구'], ['theme', '테마'], ['wall', '벽지'], ['floor', '바닥'], ['me', '나']];
@@ -1225,9 +1226,15 @@ function interact(g, d) {
 // Day 165: 따라 놓기 쪽지로 '인기 가구' 찾기(내 방 정보)
 // Day 166: 가구로 방 분위기 태그 자동으로 붙이기(파도타기 카드)
 const VIBES = [['🌿 초록초록', ['plant', 'hangplant', 'aquarium', 'fishbowl']], ['🎵 음악 방', ['piano', 'guitar', 'turntable', 'discoball']], ['📚 책 읽는 방', ['shelf', 'wallshelf', 'lamp']], ['🎮 놀이터', ['arcade', 'tv', 'beanbag', 'neon']], ['❄️ 겨울 감성', ['xtree', 'fireplace', 'cocoa', 'snowman', 'sleigh']], ['🐱 동물 친구', ['cat', 'cushion', 'fishbowl', 'aquarium']], ['🎨 작업실', ['easel', 'desk', 'poster', 'pframe']]];
-function moodChips(r) { const its = (r && r.items || []).filter((d) => d.type && d.type[0] !== '_'); if (its.length < 3) return ''; const cnt = (ts) => its.filter((d) => ts.includes(d.type)).length;
-  const got = VIBES.map(([n, ts]) => [n, cnt(ts)]).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n]) => n); if (its.length >= 15) got.push('🧸 꽉 찬 방'); else if (its.length <= 5) got.push('🤍 미니멀');
-  return got.length ? `<div class="moodRow" aria-label="방 분위기">${got.slice(0, 3).map((n) => `<span>${n}</span>`).join('')}</div>` : ''; }
+function vibesOf(r) { const its = (r && r.items || []).filter((d) => d.type && d.type[0] !== '_'); if (its.length < 3) return []; const cnt = (ts) => its.filter((d) => ts.includes(d.type)).length;
+  const got = VIBES.map(([n, ts]) => [n, cnt(ts)]).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n]) => n); if (its.length >= 15) got.push('🧸 꽉 찬 방'); else if (its.length <= 5) got.push('🤍 미니멀'); return got.slice(0, 3); }
+function moodChips(r) { const got = vibesOf(r); return got.length ? `<div class="moodRow" aria-label="방 분위기">${got.map((n) => `<button type="button" data-vibe="${esc(n)}" aria-label="${esc(n)} 분위기 방 더 보기">${n}</button>`).join('')}</div>` : ''; }
+// Day 167: 분위기 태그를 누르면 같은 분위기 방 모아 보기
+async function openVibeRooms(v) { openSheet(`${v} 방`, '가구로 본 분위기가 같은 방이에요. 눌러서 놀러 가요.', '<p class="muted">찾는 중…</p>');
+  try { await loadOthers(); } catch (e) {} const cur = view === 'surf' ? visiting() : null;
+  const l = state.others.filter((x) => x && (!cur || x.id !== cur.id) && !state.blocked.has(x.id) && vibesOf(x).includes(v)).slice(0, 30);
+  sheetExtra.innerHTML = l.length ? l.map((x) => `<button class="ilRow wrRow" data-vgo="${esc(x.id)}"><div><b>${esc(x.name)}님 방${x.sample ? ' · 예시' : ''}</b>${x.bio ? `<p>${esc(x.bio)}</p>` : ''}<p class="muted small">${vibesOf(x).join(' · ')}</p></div></button>`).join('') : '<p class="muted">아직 같은 분위기 방이 없어요. 내 방을 이 분위기로 꾸며 보는 건 어때요?</p>';
+  for (const b of sheetExtra.querySelectorAll('[data-vgo]')) b.onclick = () => { sheet.classList.remove('open'); const i = state.others.findIndex((x) => x.id === b.dataset.vgo); if (i >= 0 && view === 'surf') enterRoom(i); else enterRoomById(b.dataset.vgo); }; }
 function popularItem(notes) { const c = {}, who = {}; for (const n of (notes || state.myNotes || [])) { const m = /^🛋 (.+?) 너무 예뻐서/.exec(n.text || ''); if (!m) continue; const k = m[1]; (who[k] = who[k] || new Set()).add(n.by || n.who); c[k] = who[k].size; }
   const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return best ? `<p class="popItem">⭐ 인기 가구 <b>${esc(best[0])}</b> · ${best[1]}명이 따라 놓았어요</p>` : ''; }
 function canTellCopy(host) { return !!(host && !host.sample && state.me && host.id !== state.me.id && !wearRaw(host).noCopyNote && !(wearRaw(host).notesFriends && !isFriend(host.id)) && pref('copyNote.' + host.id) !== store.today()); }
