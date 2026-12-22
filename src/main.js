@@ -951,7 +951,8 @@ async function loadOthers(force) {
   let real = [];
   try { real = await store.listRooms(); othersAt = Date.now(); } catch (e) {}
   real = real.filter((r) => Array.isArray(r.items) && r.name && !/^테스트/.test(r.name) && !state.blocked.has(r.id) && !(r.items.find((d) => d.type === '_wear') || {}).hidden && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
-  real.sort((a, b) => (isFriend(b.id) ? 1 : 0) - (isFriend(a.id) ? 1 : 0));
+  { const mix = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }; // 파도타기 순서 매번 섞기(열쇠친구 먼저, 최근 1주 안에 꾸민 방은 앞쪽에 더 자주)
+    const wk = Date.now() - 7 * 864e5, fr = mix(real.filter((r) => isFriend(r.id))), rest = real.filter((r) => !isFriend(r.id)); const fresh = mix(rest.filter((r) => (r.updatedAt || 0) > wk)), old = mix(rest.filter((r) => !((r.updatedAt || 0) > wk))); real = [...fr, ...fresh, ...old]; }
   // 실제 방이 적을 땐 예시 방을 모두, 10개 넘으면 2개만, 30개 넘으면 예시 방 없이
   const nSample = real.length >= 30 ? 0 : real.length >= 10 ? 2 : SAMPLES.length;
   state.others = [...real, ...SAMPLES.slice(0, nSample)];
