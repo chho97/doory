@@ -1019,12 +1019,22 @@ function openAway() {
 }
 const SLOT_KEY = 'doory.slots';
 const readSlots = () => { try { const v = JSON.parse(localStorage.getItem(SLOT_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+function readSets() { try { const a = JSON.parse(pref('sets') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function openSlots() {
   const slots = readSlots();
   const row = (i) => { const s = slots[i]; return `<div class="slotRow"><div><b>${i + 1}번 칸</b><small>${s ? `${esc(s.name || '')} · 가구 ${s.items.filter((d) => d.type[0] !== '_').length}개` : '비어 있어요'}</small></div><div class="row"><button class="btn" data-ssave="${i}">지금 방 저장</button>${s ? `<button class="btn primary" data-sload="${i}">불러오기</button>` : ''}</div></div>`; };
   openSheet('꾸밈 저장 칸', '지금 방 모습을 3칸까지 저장해 두고 언제든 다시 불러올 수 있어요. 이 기기에만 저장돼요.', [0, 1, 2].map(row).join(''));
   for (const b of sheetExtra.querySelectorAll('[data-ssave]')) b.onclick = () => { const i = +b.dataset.ssave; const all = readSlots(); const d = KST(); all[i] = { name: `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`, wall: state.me.wall, floor: state.me.floor, items: state.me.items.filter((x) => x.type && x.type[0] !== '_') }; try { localStorage.setItem(SLOT_KEY, JSON.stringify(all)); toast(`${i + 1}번 칸에 저장했어요`); } catch (e) { toast('이 브라우저에선 저장할 수 없어요'); } openSlots(); };
   for (const b of sheetExtra.querySelectorAll('[data-sload]')) b.onclick = () => { const s = readSlots()[+b.dataset.sload]; if (!s) return; const before = snap(); const mine = state.me.items.filter((d) => d.type && d.type[0] === '_'); state.me.wall = s.wall; state.me.floor = s.floor; state.me.items = [...s.items.map((d) => ({ ...d })), ...mine].slice(0, 24); sheet.classList.remove('open'); undoStack.push(before); lastSnap = snap(); store.saveMyRoom(state.me, true); selected = -1; rebuild(); renderUI(); toast('저장해 둔 방을 불러왔어요 · ↶로 되돌릴 수 있어요'); };
+  // Day 156: 가구 세트(고른 가구 묶음) 3칸 — 이 기기에 저장, 지금 방 가운데에 한 번에 놓기
+  const sets = readSets(), picked = multiOn ? [...multiSel].filter((k) => state.me.items[k] && state.me.items[k].type[0] !== '_') : [];
+  const setRow = (i) => { const t = sets[i]; return `<div class="slotRow"><div><b>🧩 세트 ${i + 1}</b><small>${t ? `${esc(t.name)} · 가구 ${t.items.length}개` : '비어 있어요'}</small></div><div class="row">${picked.length > 1 ? `<button class="btn" data-tsave="${i}">고른 ${picked.length}개 저장</button>` : ''}${t ? `<button class="btn primary" data-tput="${i}">놓기</button>` : ''}</div></div>`; };
+  sheetExtra.insertAdjacentHTML('beforeend', `<h4 class="vowH">🧩 가구 세트</h4><p class="muted">${picked.length > 1 ? '고른 가구 묶음을 세트로 저장해 두면 언제든 한 번에 다시 놓을 수 있어요.' : '꾸미기에서 ☑️로 가구를 여러 개 고르면 세트로 저장할 수 있어요.'}</p>${[0, 1, 2].map(setRow).join('')}`);
+  for (const b of sheetExtra.querySelectorAll('[data-tsave]')) b.onclick = () => { const i = +b.dataset.tsave, its = picked.map((k) => state.me.items[k]); const cx = its.reduce((a, d) => a + d.x, 0) / its.length, cz = its.reduce((a, d) => a + d.z, 0) / its.length;
+    const all = readSets(); const names = its.slice(0, 2).map((d) => (CATALOG.find((c) => c.type === d.type) || { name: d.type }).name); all[i] = { name: names.join('·') + (its.length > 2 ? ` 외 ${its.length - 2}개` : ''), items: its.map((d) => ({ ...d, x: +(d.x - cx).toFixed(2), z: +(d.z - cz).toFixed(2) })) }; setPref('sets', JSON.stringify(all)); toast(`세트 ${i + 1}에 저장했어요`); openSlots(); };
+  for (const b of sheetExtra.querySelectorAll('[data-tput]')) b.onclick = () => { const t = readSets()[+b.dataset.tput]; if (!t) return; if (state.me.items.length + t.items.length > 24) { toast(`가구가 너무 많아요. ${state.me.items.length + t.items.length - 24}개를 먼저 빼 주세요`); return; }
+    const lim = N / 2 - 1; const base = state.me.items.length; state.me.items.push(...t.items.map((d) => ({ ...d, x: +THREE.MathUtils.clamp(d.x, -lim, lim).toFixed(2), z: +THREE.MathUtils.clamp(d.z, -lim, lim).toFixed(2) })));
+    save(); rebuild(); multiOn = true; multiSel = new Set(t.items.map((_, k) => base + k)); selected = base; sheet.classList.remove('open'); renderUI(); toast('세트를 놓았어요! 하나를 끌면 같이 움직여요'); };
 }
 function refreshCoins() { if (!store.supports.shop) return; store.coins().then((c) => { state.coins = c; if (view === 'me') renderUI(); }).catch(() => {}); }
 let postWatch = null, replyWatch = null;
