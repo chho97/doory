@@ -1138,6 +1138,7 @@ function startMine() {
   if (store.watchNoteHearts && !state.heartWatch) state.heartWatch = store.watchNoteHearts((ev) => (buildFeed(), ntoast(ev.kind === 'mine' ? '내가 남긴 쪽지에 누군가 하트를 눌렀어요 💗' : '내 방명록 쪽지에 누군가 하트를 눌렀어요 💗')));
   if (store.supports.feed && !postWatch) postWatch = store.watchMyPosts((ev) => { ntoast(ev.kind === 'like' ? '누군가 내 영상에 좋아요를 눌렀어요 ❤️' : ev.kind === 'reply' ? `↩️ ${ev.who}님이 내 댓글에 답글: ${ev.body}` : `${ev.who}님이 댓글을 남겼어요: ${ev.body}`); buildFeed(); refreshCoins(); });
   rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); loadStreak(); setTimeout(buildFeed, 1500); setTimeout(doorGuests, 2500);
+  setTimeout(inAppNotice, 12000);
   if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
 }
 var othersAt = 0;
@@ -1530,12 +1531,19 @@ function copyLayout(r) {
   };
 }
 function qrSvg(text) { const q = qrcode(0, 'L'); q.addData(text); q.make(); const n = q.getModuleCount(), c = 6, m = 4 * c, sz = n * c + m * 2; let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${m + x * c} ${m + y * c}h${c}v${c}h-${c}z`; return `<svg class="qrBox" viewBox="0 0 ${sz} ${sz}" role="img" aria-label="옮기기 QR 코드"><rect width="${sz}" height="${sz}" fill="#fff"/><path d="${d}" fill="#2b2340"/></svg>`; }
+const inApp = () => /Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(inapp|Line\/|Threads|Barcelona/i.test(navigator.userAgent);
+async function openMove(app) { let link; try { link = await store.moveLink(); } catch (e) { return toast('링크를 만들지 못했어요'); }
+  if (app) openSheet('사파리·크롬에서도 내 방 쓰기', '링크를 복사해서 사파리나 크롬 주소창에 붙여 넣으면 지금 방이 그대로 열려요. 이 링크는 내 방 열쇠라서 다른 사람에게 보내면 안 돼요. 한 번만 쓸 수 있어요.', `<input class="linkBox" readonly value="${esc(link)}"><div class="actions"><button class="btn primary" id="mvCopy">링크 복사</button></div>`);
+  else openSheet('다른 기기로 옮기기', '아래 링크를 새 휴대폰·컴퓨터에서 열면 지금 내 방으로 들어가요. 이 링크는 내 방 열쇠예요. 다른 사람에게 절대 보내지 마세요. 한 번 쓰면 이 링크는 다시 못 써요.', `${qrSvg(link)}<p class="muted small" style="text-align:center">새 휴대폰 카메라로 찍으면 바로 열려요</p><input class="linkBox" readonly value="${esc(link)}"><div class="actions"><button class="btn primary" id="mvCopy">링크 복사</button></div>`);
+  $('mvCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast(app ? '복사했어요. 사파리나 크롬 주소창에 붙여 넣어 주세요' : '복사했어요. 새 기기에서 열어 주세요'); } catch (e) { toast('길게 눌러 복사해 주세요'); } }; }
+// Day 177: 인스타·카톡 앱 안에서 만든 방은 그 앱 안에만 저장돼요 — 하루 한 번, 세 번까지 알려 주기
+function inAppNotice() { if (!inApp() || !state.me || !store.moveLink || !store.supports.feed || document.getElementById('termsBar')) return; const n = +(pref('inappN') || 0), day = store.today(); if (n >= 3 || pref('inappDay') === day) return; setPref('inappN', String(n + 1)); setPref('inappDay', day);
+  const b = document.createElement('div'); b.id = 'termsBar'; b.className = 'inappBar'; b.setAttribute('role', 'status'); b.innerHTML = '<span>📌 지금 방은 이 앱 안에서만 열려요. 사파리·크롬에서도 쓰려면 옮겨 두세요.</span><button data-mv>옮기기</button><button aria-label="안내 닫기">닫기</button>'; document.body.appendChild(b);
+  b.querySelector('[data-mv]').onclick = () => { b.remove(); openMove(true); }; b.lastElementChild.onclick = () => b.remove(); }
 function openLegal() {
   openSheet('약관·개인정보·탈퇴', '도어리는 이메일·전화번호 없이 익명 계정으로 써요.', `<div class="juke"><a class="btn" href="terms.html" target="_blank" rel="noopener">📄 이용약관</a><a class="btn" href="privacy.html" target="_blank" rel="noopener">🔒 개인정보처리방침</a>${store.supports.feed ? '<button class="btn" id="lgMove">📱 다른 기기로 옮기기</button>' : ''}</div><label class="toggleRow"><input type="checkbox" id="lgHide" ${(state.me.items.find((d) => d.type === '_wear') || {}).hidden ? 'checked' : ''}> 파도타기·둘러보기에 내 방 안 보이기 (링크로는 들어올 수 있어요)</label>${store.supports.feed ? '<p class="muted small">탈퇴하면 내 방, 올린 사진·영상·음성, 쪽지·댓글·다이어리, 코인과 산 아이템이 모두 지워지고 되돌릴 수 없어요.</p><div class="actions"><button class="btn" id="lgDel">탈퇴하기</button></div>' : ''}`);
   $('lgHide').onchange = () => { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } w.hidden = $('lgHide').checked; save(true); toast(w.hidden ? '이제 파도타기에 내 방이 안 보여요' : '다시 파도타기에 내 방이 보여요'); };
-  if ($('lgMove')) $('lgMove').onclick = async () => { let link; try { link = await store.moveLink(); } catch (e) { return toast('링크를 만들지 못했어요'); }
-    openSheet('다른 기기로 옮기기', '아래 링크를 새 휴대폰·컴퓨터에서 열면 지금 내 방으로 들어가요. 이 링크는 내 방 열쇠예요. 다른 사람에게 절대 보내지 마세요. 한 번 쓰면 이 링크는 다시 못 써요.', `${qrSvg(link)}<p class="muted small" style="text-align:center">새 휴대폰 카메라로 찍으면 바로 열려요</p><input class="linkBox" readonly value="${esc(link)}"><div class="actions"><button class="btn primary" id="mvCopy">링크 복사</button></div>`);
-    $('mvCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('복사했어요. 새 기기에서 열어 주세요'); } catch (e) { toast('길게 눌러 복사해 주세요'); } }; };
+  if ($('lgMove')) $('lgMove').onclick = () => openMove();
   if ($('lgDel')) $('lgDel').onclick = () => {
     openSheet('정말 탈퇴할까요?', `되돌릴 수 없어요. 확인을 위해 내 방 이름 '${state.me.name}'을(를) 그대로 적어 주세요.`, `<form id="dlF" class="noteForm"><div class="row"><input id="dlIn" autocomplete="off" placeholder="${esc(state.me.name)}"><button class="btn primary" type="submit">탈퇴</button></div></form>`);
     $('dlF').addEventListener('submit', async (e) => { e.preventDefault(); if ($('dlIn').value.trim() !== state.me.name) return toast('방 이름이 달라요'); const b = e.target.querySelector('button'); b.disabled = true; b.textContent = '지우는 중…';
