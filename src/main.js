@@ -1220,6 +1220,14 @@ function interact(g, d) {
   if (d.type === 'cat') { bgm.jingle('meow'); showItemTip(g, '🐱 야옹'); return true; }
   return false;
 }
+// Day 163: 남의 방 가구 눌러 '내 방에도 놓기'
+function offerCopyItem(cat) { let b = document.getElementById('copyItem'); if (b) b.remove(); b = document.createElement('div'); b.id = 'copyItem'; b.setAttribute('role', 'status');
+  const lvLock = cat.lv && levelOf(state.counts.total).lv < cat.lv, shopLock = cat.shop && !state.owned.has(cat.shop);
+  b.innerHTML = `<span class="sw sw-${cat.type}" aria-hidden="true"></span><div><b>${esc(cat.name)}</b><small>${lvLock ? `🔒 Lv.${cat.lv}부터 놓을 수 있어요` : shopLock ? `🔑 상점에서 ${cat.price}코인` : '마음에 들면 내 방에도 놓아 보세요'}</small></div>${lvLock ? '' : shopLock ? '<button class="btn" data-ci="shop">상점 보기</button>' : '<button class="btn primary" data-ci="add">내 방에 놓기</button>'}<button class="ciX" aria-label="닫기">✕</button>`;
+  document.body.appendChild(b); const close = () => b.remove(); const t = setTimeout(close, 6000); b.querySelector('.ciX').onclick = () => { clearTimeout(t); close(); };
+  const add = b.querySelector('[data-ci=add]'); if (add) add.onclick = () => { clearTimeout(t); if (state.me.items.length >= 24) { toast('내 방 가구가 24개로 꽉 찼어요'); return; } state.me.items.push(it(cat.type, +(Math.random() * 2 - 1).toFixed(2), +(Math.random() * 2 - 1).toFixed(2))); pushRecent(cat.type); save(true); close(); toast(`내 방에 ${cat.name}을(를) 놓았어요! 꾸미기에서 자리를 잡아 주세요`); };
+  const sh = b.querySelector('[data-ci=shop]'); if (sh) sh.onclick = () => { clearTimeout(t); close(); openShop(() => refreshCoins()); };
+}
 function showItemTip(g, text) {
   if (g.userData.tip) { g.userData.tip.el.remove(); hotspots = hotspots.filter((h) => h !== g.userData.tip); g.userData.tip = null; } const el = document.createElement('div'); el.className = 'bubble say itemTip'; el.textContent = text; labelLayer.appendChild(el);
   const box = new THREE.Box3().setFromObject(g); const hs = { el, pos: new THREE.Vector3(0, Math.min(5, box.max.y - g.position.y + 0.4), 0), obj: g }; hotspots.push(hs); g.userData.tip = hs;
@@ -1743,7 +1751,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (ray.intersectObjects([sky, ...curtains], false).length && !ray.intersectObjects(itemMeshes, true).length) { toggleCurtain(); return; }
   const hits = ray.intersectObjects(itemMeshes, true);
   if (hits.length) { let o = hits[0].object; while (o && o.userData.index === undefined) o = o.parent; const d = o && room().items[o.userData.index]; const seat = d && SEATS[d.type];
-    if (!seat) { if (d && interact(o, d)) return; const cat = d && CATALOG.find((c) => c.type === d.type); if (cat) { const say = d.type === 'pframe' ? '사진 액자 · 사진첩의 한 장' : `${cat.name}${cat.tag ? ' · ' + cat.tag : ''}`; showItemTip(o, say); } return; } standUp(m); const rr = d.r || 0, lm = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(d.x + Math.sin(rr) * seat.f, -lm, lm), z: THREE.MathUtils.clamp(d.z + Math.cos(rr) * seat.f, -lm, lm), sit: { y: seat.y, ry: rr + (seat.flip ? Math.PI : 0), play: d.type === 'piano', sleep: !!seat.sleep, x: d.x + Math.sin(rr) * seat.o, z: d.z + Math.cos(rr) * seat.o } }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), walk.sit); return; }
+    if (!seat) { if (d && interact(o, d)) return; const cat = d && CATALOG.find((c) => c.type === d.type); if (cat) { const say = d.type === 'pframe' ? '사진 액자 · 사진첩의 한 장' : `${cat.name}${cat.tag ? ' · ' + cat.tag : ''}`; showItemTip(o, say); if (view === 'surf' && state.me && d.type !== 'pframe') offerCopyItem(cat); } return; } standUp(m); const rr = d.r || 0, lm = N / 2 - 0.7; walk = { m, x: THREE.MathUtils.clamp(d.x + Math.sin(rr) * seat.f, -lm, lm), z: THREE.MathUtils.clamp(d.z + Math.cos(rr) * seat.f, -lm, lm), sit: { y: seat.y, ry: rr + (seat.flip ? Math.PI : 0), play: d.type === 'piano', sleep: !!seat.sleep, x: d.x + Math.sin(rr) * seat.o, z: d.z + Math.cos(rr) * seat.o } }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), walk.sit); return; }
   standUp(m);
   if (!ray.ray.intersectPlane(floorPlane, hit)) return;
   const lim = N / 2 - 0.7; walk = { m, run: dbl, x: THREE.MathUtils.clamp(hit.x, -lim, lim), z: THREE.MathUtils.clamp(hit.z, -lim, lim) }; if (live) live.move(+walk.x.toFixed(2), +walk.z.toFixed(2), null);
