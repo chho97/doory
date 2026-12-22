@@ -76,6 +76,7 @@ const MOODS = ['😊 맑음', '🥱 졸려', '🔥 열일', '🌧 꿀꿀', '💗
 const state = { blocked: new Set(), owned: new Set(), extras: { id: null, diaries: [], pyeongs: [] }, me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [], ilchon: { friends: [], incoming: [], outgoing: [] }, ilchonN: 0, returnTo: null };
 const urlPost = (() => { try { return new URLSearchParams(location.search).get('post'); } catch (e) { return null; } })();
 const urlInv = (() => { try { return new URLSearchParams(location.search).get('inv'); } catch (e) { return null; } })();
+const urlSet = (() => { try { return new URLSearchParams(location.search).get('set'); } catch (e) { return null; } })();
 const urlRoom = (() => { try { return new URLSearchParams(location.search).get('room'); } catch (e) { return null; } })();
 let view = 'loading'; // loading | onboard | me | decorate | surf
 const visiting = () => state.others[state.visitIndex % Math.max(1, state.others.length)];
@@ -1019,6 +1020,19 @@ function openAway() {
 }
 const SLOT_KEY = 'doory.slots';
 const readSlots = () => { try { const v = JSON.parse(localStorage.getItem(SLOT_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+// Day 157: 세트를 링크로 보내고 받기(?set=… — 가구 종류·위치·색만, 개인정보 없음)
+const b64u = (str) => btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = (str) => decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/'))));
+function cleanSet(t) { if (!t || !Array.isArray(t.items)) return null; const ok = new Set(CATALOG.map((c) => c.type)); const num = (v, m) => (typeof v === 'number' && isFinite(v) ? Math.max(-m, Math.min(m, v)) : 0);
+  const items = t.items.filter((d) => d && ok.has(d.type)).slice(0, 12).map((d) => { const o = { type: d.type, x: +num(d.x, 5).toFixed(2), z: +num(d.z, 5).toFixed(2), r: +num(d.r, 7).toFixed(4) }; if (Number.isInteger(d.color) && d.color >= 0 && d.color <= 0xffffff) o.color = d.color; if (typeof d.y === 'number' && isFinite(d.y)) o.y = num(d.y, 3); return o; });
+  if (!items.length) return null; return { name: cleanSay(String(t.name || '받은 세트')).slice(0, 30), items }; }
+async function sendSet(t) { if (!t) return; const url = `${location.origin}${location.pathname}?set=${b64u(JSON.stringify({ name: t.name, items: t.items.map(({ type, x, z, r, color, y }) => ({ type, x, z, r, color, y })) }))}`;
+  try { if (navigator.share) { await navigator.share({ title: '도어리 가구 세트', text: `내 가구 세트 "${t.name}" 보낼게! 열면 네 세트 칸에 저장돼`, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('세트 링크를 복사했어요. 친구에게 보내 주세요'); } catch (e) { toast('링크를 복사하지 못했어요'); } }
+function receiveSet(raw, tries = 0) { let t = null; try { t = cleanSet(JSON.parse(unb64u(raw))); } catch (e) {} if (!t) { toast('세트 링크가 올바르지 않아요'); return; }
+  if (!state.me) { if (tries < 24) { setTimeout(() => receiveSet(raw, tries + 1), 500); return; } toast('방을 만들면 받은 세트를 저장할 수 있어요'); return; }
+  const sets = readSets(); openSheet('🧩 친구가 보낸 가구 세트', `"${t.name}" · 가구 ${t.items.length}개. 저장할 칸을 골라 주세요(이 기기에 저장돼요).`, [0, 1, 2].map((i) => `<div class="slotRow"><div><b>세트 ${i + 1}</b><small>${sets[i] ? `${esc(sets[i].name)} (덮어써요)` : '비어 있어요'}</small></div><button class="btn primary" data-trecv="${i}">여기 저장</button></div>`).join(''));
+  for (const b of sheetExtra.querySelectorAll('[data-trecv]')) b.onclick = () => { const all = readSets(); all[+b.dataset.trecv] = t; setPref('sets', JSON.stringify(all)); sheet.classList.remove('open'); toast('세트를 저장했어요! 방 꾸미기 › 💾에서 놓을 수 있어요'); }; }
 function readSets() { try { const a = JSON.parse(pref('sets') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function openSlots() {
   const slots = readSlots();
@@ -1028,10 +1042,11 @@ function openSlots() {
   for (const b of sheetExtra.querySelectorAll('[data-sload]')) b.onclick = () => { const s = readSlots()[+b.dataset.sload]; if (!s) return; const before = snap(); const mine = state.me.items.filter((d) => d.type && d.type[0] === '_'); state.me.wall = s.wall; state.me.floor = s.floor; state.me.items = [...s.items.map((d) => ({ ...d })), ...mine].slice(0, 24); sheet.classList.remove('open'); undoStack.push(before); lastSnap = snap(); store.saveMyRoom(state.me, true); selected = -1; rebuild(); renderUI(); toast('저장해 둔 방을 불러왔어요 · ↶로 되돌릴 수 있어요'); };
   // Day 156: 가구 세트(고른 가구 묶음) 3칸 — 이 기기에 저장, 지금 방 가운데에 한 번에 놓기
   const sets = readSets(), picked = multiOn ? [...multiSel].filter((k) => state.me.items[k] && state.me.items[k].type[0] !== '_') : [];
-  const setRow = (i) => { const t = sets[i]; return `<div class="slotRow"><div><b>🧩 세트 ${i + 1}</b><small>${t ? `${esc(t.name)} · 가구 ${t.items.length}개` : '비어 있어요'}</small></div><div class="row">${picked.length > 1 ? `<button class="btn" data-tsave="${i}">고른 ${picked.length}개 저장</button>` : ''}${t ? `<button class="btn primary" data-tput="${i}">놓기</button>` : ''}</div></div>`; };
+  const setRow = (i) => { const t = sets[i]; return `<div class="slotRow"><div><b>🧩 세트 ${i + 1}</b><small>${t ? `${esc(t.name)} · 가구 ${t.items.length}개` : '비어 있어요'}</small></div><div class="row">${picked.length > 1 ? `<button class="btn" data-tsave="${i}">고른 ${picked.length}개 저장</button>` : ''}${t ? `<button class="btn" data-tsend="${i}" aria-label="세트 ${i + 1} 친구에게 보내기">📨</button><button class="btn primary" data-tput="${i}">놓기</button>` : ''}</div></div>`; };
   sheetExtra.insertAdjacentHTML('beforeend', `<h4 class="vowH">🧩 가구 세트</h4><p class="muted">${picked.length > 1 ? '고른 가구 묶음을 세트로 저장해 두면 언제든 한 번에 다시 놓을 수 있어요.' : '꾸미기에서 ☑️로 가구를 여러 개 고르면 세트로 저장할 수 있어요.'}</p>${[0, 1, 2].map(setRow).join('')}`);
   for (const b of sheetExtra.querySelectorAll('[data-tsave]')) b.onclick = () => { const i = +b.dataset.tsave, its = picked.map((k) => state.me.items[k]); const cx = its.reduce((a, d) => a + d.x, 0) / its.length, cz = its.reduce((a, d) => a + d.z, 0) / its.length;
     const all = readSets(); const names = its.slice(0, 2).map((d) => (CATALOG.find((c) => c.type === d.type) || { name: d.type }).name); all[i] = { name: names.join('·') + (its.length > 2 ? ` 외 ${its.length - 2}개` : ''), items: its.map((d) => ({ ...d, x: +(d.x - cx).toFixed(2), z: +(d.z - cz).toFixed(2) })) }; setPref('sets', JSON.stringify(all)); toast(`세트 ${i + 1}에 저장했어요`); openSlots(); };
+  for (const b of sheetExtra.querySelectorAll('[data-tsend]')) b.onclick = () => sendSet(readSets()[+b.dataset.tsend]);
   for (const b of sheetExtra.querySelectorAll('[data-tput]')) b.onclick = () => { const t = readSets()[+b.dataset.tput]; if (!t) return; if (state.me.items.length + t.items.length > 24) { toast(`가구가 너무 많아요. ${state.me.items.length + t.items.length - 24}개를 먼저 빼 주세요`); return; }
     const lim = N / 2 - 1; const base = state.me.items.length; state.me.items.push(...t.items.map((d) => ({ ...d, x: +THREE.MathUtils.clamp(d.x, -lim, lim).toFixed(2), z: +THREE.MathUtils.clamp(d.z, -lim, lim).toFixed(2) })));
     save(); rebuild(); multiOn = true; multiSel = new Set(t.items.map((_, k) => base + k)); selected = base; sheet.classList.remove('open'); renderUI(); toast('세트를 놓았어요! 하나를 끌면 같이 움직여요'); };
@@ -1790,6 +1805,7 @@ function afterLoad(mine) {
   if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 24) : starterItems() }; state.returnTo = target; startMine(); }
   else if (target) { view = 'surf'; enterRoomById(target); }
   else { view = 'onboard'; obStep = 0; rebuild(); }
+  if (urlSet) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => receiveSet(urlSet), 1500); }
   if (urlPost && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ postId: urlPost }), 1200); }
 }
 initFeed({ store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.classList.remove('open'), sheetExtra, $, hex,
@@ -1817,4 +1833,4 @@ window.addEventListener('online', () => { if (offBar) offBar.hidden = true; toas
 if (!navigator.onLine && offBar) offBar.hidden = false;
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) { sheet.classList.remove('open'); if (lastFocus && lastFocus.focus) lastFocus.focus(); } });
 boot();
-window.__doory = { dbgSel: () => ({ sel: selected, multi: [...multiSel], on: multiOn, view }), itemScreen: () => { const r = renderer.domElement.getBoundingClientRect(); return itemMeshes.map((g, i) => { if (g.userData.wall || g.userData.hidden) return null; const v = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); v.project(camera); return { i, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, type: state.me.items[i] && state.me.items[i].type }; }).filter(Boolean); }, setPrev: (y, z) => { PREV_Y = y; PREV_Z = z; previewK = 0.5; }, serveTea, addBlooms, confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { receiveSet: (r) => receiveSet(r), dbgSel: () => ({ sel: selected, multi: [...multiSel], on: multiOn, view }), itemScreen: () => { const r = renderer.domElement.getBoundingClientRect(); return itemMeshes.map((g, i) => { if (g.userData.wall || g.userData.hidden) return null; const v = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); v.project(camera); return { i, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, type: state.me.items[i] && state.me.items[i].type }; }).filter(Boolean); }, setPrev: (y, z) => { PREV_Y = y; PREV_Z = z; previewK = 0.5; }, serveTea, addBlooms, confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
