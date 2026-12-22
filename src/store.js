@@ -195,3 +195,13 @@ const _salon = []; export async function salonList() { return _salon.slice(); }
 export async function salonSay(text) { _salon.push({ id: _salon.length + 1, by: 'me', who: '나', text, at: Date.now() }); }
 export async function salonDel(id) { const i = _salon.findIndex((m) => m.id === id); if (i >= 0) _salon.splice(i, 1); }
 export function salonWatch() { return () => {}; }
+
+const _dm = [];
+supports.dm = true;
+export async function dmList(o) { return _dm.filter((m) => m.by === o || m.to === o); }
+export async function dmHeads() { const h = {}; for (const m of _dm) { const o = m.by === info().uid ? m.to : m.by; h[o] = { last: m, n: 0 }; } return h; }
+export async function dmSay(o, text) { _dm.push({ id: _dm.length + 1, by: info().uid, to: o, text, at: Date.now(), seen: false }); }
+export async function dmSeen() {}
+export async function dmDel(id) { const i = _dm.findIndex((m) => m.id === id); if (i >= 0) _dm.splice(i, 1); }
+export function dmWatch() {}
+export async function beat() {} export async function beatOff() {} export async function beatsOf() { return []; } export async function salonLast() { return null; }

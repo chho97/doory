@@ -418,3 +418,22 @@ export async function salonDel(id) { must(await sbc().from('salon_msgs').delete(
 export function salonWatch(cb) { const ch = sbc().channel('salon-msgs').on('postgres_changes', { event: '*', schema: 'public', table: 'salon_msgs' }, () => cb()).subscribe(); return () => { try { sbc().removeChannel(ch); } catch (e) {} }; }
 // 들어가지 않고 지금 몇 명 있는지만 보기
 export function salonPeek(cb) { let ch; try { ch = sbc().channel('live:salon'); ch.on('presence', { event: 'sync' }, () => cb(Object.keys(ch.presenceState()).length)).subscribe(); } catch (e) { return () => {}; } return () => { try { sbc().removeChannel(ch); } catch (e) {} }; }
+
+// ───────── Day 181: 열쇠친구 1:1 대화 + 접속 중 표시 ─────────
+supports.dm = true;
+const toDm = (m) => ({ id: m.id, by: m.sender, to: m.target, text: m.body, at: Date.parse(m.created_at), seen: !!m.seen_at });
+export async function dmList(other) { return must(await withTimeout(sbc().from('dms').select('*').or(`and(sender.eq.${uid},target.eq.${other}),and(sender.eq.${other},target.eq.${uid})`).order('id', { ascending: false }).limit(100))).map(toDm).reverse(); }
+// 친구마다 마지막 말과 안 읽은 수
+export async function dmHeads() {
+  const [last, un] = await Promise.all([sbc().from('dms').select('*').order('id', { ascending: false }).limit(200), sbc().from('dms').select('sender').eq('target', uid).is('seen_at', null).limit(500)]);
+  const h = {}; for (const m of must(last).map(toDm)) { const o = m.by === uid ? m.to : m.by; if (!h[o]) h[o] = { last: m, n: 0 }; }
+  for (const x of must(un)) { h[x.sender] = h[x.sender] || { last: null, n: 0 }; h[x.sender].n++; } return h;
+}
+export async function dmSay(other, text) { const r = await sbc().from('dms').insert({ target: other, body: String(text).trim().slice(0, 200) }); if (r.error) throw r.error; }
+export async function dmSeen(other) { must(await sbc().from('dms').update({ seen_at: new Date().toISOString() }).eq('target', uid).eq('sender', other).is('seen_at', null)); }
+export async function dmDel(id) { must(await sbc().from('dms').delete().eq('id', id)); }
+export function dmWatch(cb) { const on = (e, f) => [ 'postgres_changes', { event: e, schema: 'public', table: 'dms', filter: f }, (p) => cb(p.eventType, p.new && p.new.id ? toDm(p.new) : null) ]; sbc().channel('my-dms').on(...on('INSERT', `target=eq.${uid}`)).on(...on('UPDATE', `sender=eq.${uid}`)).subscribe(); }
+export async function beat() { const r = await sbc().from('beats').upsert({ uid }, { onConflict: 'uid' }); if (r.error) throw r.error; }
+export async function beatOff() { must(await sbc().from('beats').delete().eq('uid', uid)); }
+export async function beatsOf(ids) { if (!ids.length) return []; return must(await sbc().from('beats').select('uid').in('uid', ids).gt('at', new Date(Date.now() - 150000).toISOString())).map((r) => r.uid); }
+export async function salonLast() { const r = must(await sbc().from('salon_msgs').select('id,author').order('id', { ascending: false }).limit(1)); return r[0] ? { id: r[0].id, by: r[0].author } : null; }
