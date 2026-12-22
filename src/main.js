@@ -25,7 +25,7 @@ const NEWYEAR = (() => { const d = KST(); return (d.getUTCMonth() === 11 && d.ge
 const XMAS_DAY = (() => { const d = KST(); return d.getUTCMonth() === 11 && (d.getUTCDate() === 24 || d.getUTCDate() === 25); })();
 const CATALOG = [
   ...(XMAS_SEASON ? [{ type: 'sleigh', name: '산타 썰매', tag: '크리스마스 한정' }] : []),
-  { type: 'xtree', name: '크리스마스 트리', tag: '겨울 한정' }, { type: 'snowman', name: '눈사람', tag: '겨울 한정' }, { type: 'gift', name: '선물 상자', tag: '겨울 한정' },
+  { type: 'xtree', name: '크리스마스 트리', tag: '겨울 한정' }, { type: 'fireplace', name: '벽돌 벽난로', tag: '겨울 한정' }, { type: 'cocoa', name: '코코아 테이블', tag: '겨울 한정' }, { type: 'snowman', name: '눈사람', tag: '겨울 한정' }, { type: 'gift', name: '선물 상자', tag: '겨울 한정' },
   { type: 'cake100', name: '도어리 100일 케이크', tag: 'Day 100 기념' },
   { type: 'discoball', name: '미러볼', lv: 2 }, { type: 'trophy', name: '황금 트로피', lv: 3 }, { type: 'rainbow', name: '무지개 아치', lv: 4 },
   { type: 'neon', name: '네온사인', shop: 'furn:neon', price: 35 }, { type: 'arcade', name: '오락기', shop: 'furn:arcade', price: 45 }, { type: 'piano', name: '업라이트 피아노', shop: 'furn:piano', price: 60 }, { type: 'aquarium', name: '대형 수족관', shop: 'furn:aquarium', price: 80 },
@@ -266,6 +266,13 @@ function build(type, color, item) {
       const bulbs = []; const cols = [0xff6b6b, 0xffd166, 0x7ec8e3, 0xffffff, 0xc7a0ff];
       for (let i = 0; i < 22; i++) { const y = 0.95 + (i / 22) * 1.8, rr = 1.05 - (y - 0.95) * 0.48, a = i * 2.4; const b = A(sph(0.07, cols[i % 5], { emissive: cols[i % 5], emissiveIntensity: 0.9 }), Math.cos(a) * rr, y, Math.sin(a) * rr); b.castShadow = false; bulbs.push(b); }
       g.userData.blink = bulbs; g.userData.r = 1.2; break; }
+    case 'fireplace': { A(rbox(2.2, 1.9, 0.8, 0xb5563c, 0.05), 0, 0.95, 0); for (let y = 0.25; y < 1.9; y += 0.32) A(rbox(2.22, 0.03, 0.82, 0xe6d3c2, 0.01), 0, y, 0); A(rbox(2.5, 0.16, 0.95, 0xf3ece2, 0.04), 0, 1.98, 0);
+      A(rbox(1.2, 0.9, 0.1, 0x2a1a16, 0.04), 0, 0.6, 0.38); A(rbox(1.0, 0.12, 0.3, 0x6b4428, 0.04), 0, 0.22, 0.35); const fl = mat(0xffa53a, { emissive: 0xff7a1a, emissiveIntensity: 1.4, roughness: 0.4 });
+      for (const [x, h] of [[-0.22, 0.42], [0, 0.58], [0.22, 0.38]]) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.13, h, 12), fl); f.position.set(x, 0.28 + h / 2, 0.4); g.add(f); }
+      A(rbox(0.25, 0.32, 0.18, 0xd9473b, 0.05), -0.75, 2.22, 0.1); A(rbox(0.25, 0.32, 0.18, 0x3b8fd9, 0.05), 0.75, 2.22, 0.1); g.userData.r = 1.3; break; }
+    case 'cocoa': { A(cyl(0.75, 0.75, 0.1, 0xc99a6b, 32), 0, 0.85, 0); A(cyl(0.08, 0.12, 0.8, 0x8b5e3c, 12), 0, 0.42, 0); A(cyl(0.4, 0.45, 0.06, 0x8b5e3c, 24), 0, 0.03, 0);
+      for (const [x, z, c] of [[-0.28, 0.1, 0xffffff], [0.28, -0.12, 0xff8fab]]) { A(cyl(0.13, 0.11, 0.24, c, 16), x, 1.02, z); A(cyl(0.11, 0.11, 0.02, 0x6b3b22, 16), x, 1.14, z); A(sph(0.05, 0xffffff), x, 1.17, z); }
+      A(rbox(0.3, 0.06, 0.2, 0xf6d36b, 0.02), 0.05, 0.93, 0.35); g.userData.r = 0.85; break; }
     case 'snowman': { A(sph(0.62, 0xffffff, { roughness: 0.9 }), 0, 0.6, 0); A(sph(0.44, 0xffffff, { roughness: 0.9 }), 0, 1.45, 0);
       const nose = A(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.35, 10), mat(0xff8c3a)), 0, 1.45, 0.5); nose.rotation.x = Math.PI / 2;
       for (const sx of [-1, 1]) A(sph(0.05, 0x2b2340), 0.15 * sx, 1.58, 0.38);
