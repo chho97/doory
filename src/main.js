@@ -1605,6 +1605,7 @@ async function checkFriendPosts() {
   const nw = l.filter((p) => fr.has(p.owner) && p.at > seen && !state.blocked.has(p.owner)); friendNewIds = nw.map((p) => String(p.id)); feedDot(nw.length);
 }
 function afterLoad(mine) {
+  if (mine && Date.now() < Date.parse('2027-01-05T00:00:00+09:00') && pref('terms1229') !== '1') setTimeout(() => { if (document.getElementById('termsBar')) return; const b = document.createElement('div'); b.id = 'termsBar'; b.setAttribute('role', 'status'); b.innerHTML = '📄 12월 29일부터 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>·<a href="terms.html" target="_blank" rel="noopener">이용약관</a>이 바뀌어요 (새 기능 내용 추가) <button aria-label="안내 닫기">닫기</button>'; document.body.appendChild(b); const close = () => { setPref('terms1229', '1'); b.remove(); }; b.querySelector('button').onclick = close; for (const l of b.querySelectorAll('a')) l.addEventListener('click', () => setPref('terms1229', '1')); }, 9000);
   if (mine) setTimeout(() => { checkPickedMe().finally(checkNewBadges); }, 6000);
   if (mine) { setTimeout(checkFriendPosts, 8000); setInterval(checkFriendPosts, 120000); }
   setInterval(() => { if (state.me && document.visibilityState === 'visible') checkNewBadges(); }, 60000);
