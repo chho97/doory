@@ -300,6 +300,8 @@ export async function groupMembers(id) { return must(await sbc().from('group_mem
 export async function myBlocks() { if (!uid) return []; return must(await sbc().from('blocks').select('blocked').eq('blocker', uid)).map((r) => r.blocked); }
 export async function block(id) { const r = await sbc().from('blocks').insert({ blocker: uid, blocked: id }); if (r.error && r.error.code !== '23505') throw r.error; }
 export async function unblock(id) { must(await sbc().from('blocks').delete().eq('blocker', uid).eq('blocked', id)); }
+export async function myVows() { return must(await withTimeout(sbc().from('vows').select('year,body,created_at').eq('user_id', uid).order('year', { ascending: false }).limit(10))); }
+export async function saveVow(year, body) { must(await sbc().from('vows').upsert({ user_id: uid, year, body }, { onConflict: 'user_id,year' })); }
 export async function openGift() { const r = await sbc().from('gifts').insert({ user_id: uid }); if (r.error) { if (r.error.code === '23505' || r.error.code === '42501') return false; throw r.error; } return true; }
 export async function checkIn() { const r = await sbc().from('checkins').insert({ user_id: uid }); if (r.error) { if (r.error.code === '23505') return false; throw r.error; } return true; }
 export async function myCheckins() { return must(await sbc().from('checkins').select('day').eq('user_id', uid).order('day', { ascending: false }).limit(60)).map((x) => x.day); }

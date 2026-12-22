@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import * as store from './store_index.js';
 import * as bgm from './bgm.js';
 import qrcode from 'qrcode-generator';
-import { BAD, hasBad, cleanSay } from './badwords.js';
+import { BAD, hasBad, cleanSay, BadWordError } from './badwords.js';
 import { dataSaverNote, initFeed, openFeed as openShorts, openStory, hasStory, askBlock, askReport, openBlockList, openShop } from './feed.js';
 
 // =============== data ===============
@@ -856,6 +856,21 @@ async function bdayNotice() {
     if (!state.others.length) await loadOthers(); const f = state.others.filter((r) => isFriend(r.id) && isBday(r)); if (!f.length) return;
     toast(`🎂 오늘은 ${f[0].name}님${f.length > 1 ? ` 외 ${f.length - 1}명` : ''} 생일이에요! 방명록에 축하를 남겨 보세요`); try { localStorage.setItem(k, '1'); } catch (e) {} } catch (e) {}
 }
+// Day 149: 올해의 다짐 타임캡슐(나만 보기, 12월 31일에 열림)
+async function openVow() {
+  const d = KST(), y = d.getUTCFullYear(), openDay = d.getUTCMonth() === 11 && d.getUTCDate() === 31;
+  openSheet('💌 올해의 다짐', '나만 볼 수 있어요. 봉인해 두면 12월 31일에 열려요.', '<p class="muted">불러오는 중…</p>');
+  let list = []; try { list = await store.myVows(); } catch (e) { sheetExtra.innerHTML = '<p class="muted">다짐을 불러오지 못했어요.</p>'; return; }
+  const cur = list.find((v) => v.year === y), past = list.filter((v) => v.year < y);
+  const left = Math.ceil((Date.parse(`${y}-12-31T00:00:00+09:00`) - Date.now()) / 864e5);
+  const form = `<form id="vowF" class="noteForm"><label for="vowIn">${y}년 나에게 하는 다짐 한 줄 (60자)</label><div class="row"><input id="vowIn" maxlength="60" autocomplete="off" placeholder="예: 매일 10분 산책하기"><button class="btn primary" type="submit">봉인하기</button></div></form>`;
+  const curHtml = !cur ? form : openDay ? `<div class="vowCard open"><small>${y}년 1년 전의 내가 쓴 다짐</small><p>${esc(cur.body)}</p></div>` : `<div class="vowCard"><span aria-hidden="true">💌</span><b>${y}년 다짐이 봉인돼 있어요</b><small>${left > 0 ? `12월 31일까지 D-${left}` : '곧 열려요'}</small><button class="linkBtn" id="vowRe">다시 쓰기</button></div>`;
+  sheetExtra.innerHTML = curHtml + (past.length ? `<h4 class="vowH">지난 다짐</h4>${past.map((v) => `<div class="vowCard open"><small>${v.year}년</small><p>${esc(v.body)}</p></div>`).join('')}` : '');
+  const re = document.getElementById('vowRe'); if (re) re.onclick = () => { re.parentElement.outerHTML = form; bindVow(y); };
+  bindVow(y);
+}
+function bindVow(y) { const f = document.getElementById('vowF'); if (!f) return; f.onsubmit = async (e) => { e.preventDefault(); const v = document.getElementById('vowIn').value.trim(); if (!v) return;
+  const b = f.querySelector('button[type=submit]'); b.disabled = true; try { await store.saveVow(y, v); bgm.jingle('click'); toast('💌 다짐을 봉인했어요! 12월 31일에 열어 봐요'); openVow(); } catch (e) { b.disabled = false; if (!(e instanceof BadWordError)) toast('다짐을 저장하지 못했어요'); } }; }
 // Day 148: 하루 첫 손님(방문 시각 at 기준) + 1월 1일 새해 첫 손님 알림
 function firstGuests(list) { const o = {}, best = {}; for (const v of list) { const t = v.at ? Date.parse(v.at) : NaN; if (!(v.day in o) || (t < best[v.day])) { o[v.day] = v.id; best[v.day] = isNaN(t) ? Infinity : t; } } return o; }
 async function checkNewYearGuest() { const t = store.today(); if (t.slice(5) !== '01-01' || !state.me || pref('nyGuest' + t) === '1' || !store.listVisitors) return;
@@ -1336,7 +1351,7 @@ const reduceSound = () => false;
 function hubRow(r) {
   if (r.sample) return '';
   const ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = view === 'me' ? state.myNotes.length : state.notes.length;
-  const it = [['home', '🏠', '홈', ''], store.supports.gallery && ['gal', '📷', '사진첩', ''], store.supports.diary && ['dia', '📔', '다이어리', ex.diaries.length], ['gb', '✍️', '방명록', notes], store.supports.feed && ['hl', '⭐', '하이라이트', ''], ['q', '❓', '오늘의 질문', qaOf(r) ? '✓' : ''], store.supports.pyeong && ['py', '💬', '친구 한마디', ex.pyeongs.length], voiceOf(r) && ['voice', '🔊', '인사말', ''], ['jb', '🎵', '쥬크박스', ''], store.supports.feed && ['vid', '🎬', '영상·사진', ''], view === 'me' && store.checkIn && store.supports.shop && ['att', '📅', '출석', ''], view === 'me' && store.supports.shop && ['shop', '🔑', '상점', ''], view === 'me' && store.supports.block && ['blk', '🚫', '차단 목록', ''], view === 'me' && ['set', '⚙️', '설정', ''], view === 'me' && ['legal', '📄', '약관·탈퇴', ''], view !== 'me' && store.supports.block && state.me && ['more', '⋯', '더 보기', '']].filter(Boolean);
+  const it = [['home', '🏠', '홈', ''], store.supports.gallery && ['gal', '📷', '사진첩', ''], store.supports.diary && ['dia', '📔', '다이어리', ex.diaries.length], ['gb', '✍️', '방명록', notes], store.supports.feed && ['hl', '⭐', '하이라이트', ''], ['q', '❓', '오늘의 질문', qaOf(r) ? '✓' : ''], store.supports.pyeong && ['py', '💬', '친구 한마디', ex.pyeongs.length], voiceOf(r) && ['voice', '🔊', '인사말', ''], ['jb', '🎵', '쥬크박스', ''], store.supports.feed && ['vid', '🎬', '영상·사진', ''], view === 'me' && store.saveVow && ['vow', '💌', '올해의 다짐', ''], view === 'me' && store.checkIn && store.supports.shop && ['att', '📅', '출석', ''], view === 'me' && store.supports.shop && ['shop', '🔑', '상점', ''], view === 'me' && store.supports.block && ['blk', '🚫', '차단 목록', ''], view === 'me' && ['set', '⚙️', '설정', ''], view === 'me' && ['legal', '📄', '약관·탈퇴', ''], view !== 'me' && store.supports.block && state.me && ['more', '⋯', '더 보기', '']].filter(Boolean);
   return `<nav class="hubRow" aria-label="미니홈피 메뉴">${it.map(([k, ic, n, c]) => `<button data-hub="${k}"><span aria-hidden="true">${ic}</span>${n}${c !== '' ? `<b>${c}</b>` : ''}</button>`).join('')}</nav>`;
 }
 function bindHub(card, r) { for (const b of card.querySelectorAll('[data-hub]')) b.onclick = () => hubGo(b.dataset.hub, r); }
@@ -1364,7 +1379,7 @@ function openLegal() {
       try { await store.deleteAccount(); sheet.classList.remove('open'); $('card').innerHTML = '<div class="who"><h1>탈퇴했어요</h1><p>그동안 도어리에 와 줘서 고마워요. 새로 시작하려면 새로고침해 주세요.</p></div>'; } catch (err) { b.disabled = false; b.textContent = '탈퇴'; toast('탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요'); } });
   };
 }
-function hubGo(k, r) { if (k === 'hl') return openStory(r.id, { hl: true }); if (k === 'set') return openSettings(); if (k === 'att') return openAttend(); if (k === 'q') return openQuestion(r); if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); else if (k === 'voice') playVoice(r); else if (k === 'vid') openShorts({ owner: r.id, name: r.name }); else if (k === 'shop') openShop(() => { refreshCoins(); renderUI(); }); else if (k === 'blk') openBlockList(); else if (k === 'legal') openLegal(); else if (k === 'more') { openSheet(`${r.name}님`, '', '<div class="actions"><button class="btn" id="rmCopy">이 방 배치 따라 하기</button><button class="btn" id="rmBlock">차단하기</button><button class="btn" id="rmReport">신고하기</button></div>'); $('rmReport').onclick = () => askReport('room', r.id, `${r.name}님의 방`); $('rmCopy').onclick = () => copyLayout(r); $('rmBlock').onclick = () => askBlock(r.id, r.name, () => { loadOthers().then(() => enterRoom(state.visitIndex)); }); } }
+function hubGo(k, r) { if (k === 'vow') return openVow(); if (k === 'hl') return openStory(r.id, { hl: true }); if (k === 'set') return openSettings(); if (k === 'att') return openAttend(); if (k === 'q') return openQuestion(r); if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); else if (k === 'voice') playVoice(r); else if (k === 'vid') openShorts({ owner: r.id, name: r.name }); else if (k === 'shop') openShop(() => { refreshCoins(); renderUI(); }); else if (k === 'blk') openBlockList(); else if (k === 'legal') openLegal(); else if (k === 'more') { openSheet(`${r.name}님`, '', '<div class="actions"><button class="btn" id="rmCopy">이 방 배치 따라 하기</button><button class="btn" id="rmBlock">차단하기</button><button class="btn" id="rmReport">신고하기</button></div>'); $('rmReport').onclick = () => askReport('room', r.id, `${r.name}님의 방`); $('rmCopy').onclick = () => copyLayout(r); $('rmBlock').onclick = () => askBlock(r.id, r.name, () => { loadOthers().then(() => enterRoom(state.visitIndex)); }); } }
 async function openTagRooms(tag) {
   openSheet(`#${tag} 방`, '같은 관심사를 적어 둔 방이에요. 눌러서 놀러 가요.', '<p class="muted">찾는 중…</p>'); let l = [];
   try { l = (await store.roomsByTag(tag)).filter((x) => !state.blocked.has(x.id) && !(wearRaw(x).hidden)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">찾지 못했어요. 잠시 뒤 다시 해 주세요.</p>'; return; }
