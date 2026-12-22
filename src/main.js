@@ -268,7 +268,7 @@ function build(type, color, item) {
       g.userData.blink = bulbs; g.userData.r = 1.2; break; }
     case 'fireplace': { A(rbox(2.2, 1.9, 0.8, 0xb5563c, 0.05), 0, 0.95, 0); for (let y = 0.25; y < 1.9; y += 0.32) A(rbox(2.22, 0.03, 0.82, 0xe6d3c2, 0.01), 0, y, 0); A(rbox(2.5, 0.16, 0.95, 0xf3ece2, 0.04), 0, 1.98, 0);
       A(rbox(1.2, 0.9, 0.1, 0x2a1a16, 0.04), 0, 0.6, 0.38); A(rbox(1.0, 0.12, 0.3, 0x6b4428, 0.04), 0, 0.22, 0.35); const fl = mat(0xffa53a, { emissive: 0xff7a1a, emissiveIntensity: 1.4, roughness: 0.4 });
-      for (const [x, h] of [[-0.22, 0.42], [0, 0.58], [0.22, 0.38]]) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.13, h, 12), fl); f.position.set(x, 0.28 + h / 2, 0.4); g.add(f); }
+      g.userData.flames = []; for (const [x, h] of [[-0.22, 0.42], [0, 0.58], [0.22, 0.38]]) { const geo = new THREE.ConeGeometry(0.13, h, 12); geo.translate(0, h / 2, 0); const f = new THREE.Mesh(geo, fl); f.position.set(x, 0.28, 0.4); f.userData.ph = Math.random() * 6; g.add(f); g.userData.flames.push(f); }
       A(rbox(0.25, 0.32, 0.18, 0xd9473b, 0.05), -0.75, 2.22, 0.1); A(rbox(0.25, 0.32, 0.18, 0x3b8fd9, 0.05), 0.75, 2.22, 0.1); g.userData.r = 1.3; break; }
     case 'cocoa': { A(cyl(0.75, 0.75, 0.1, 0xc99a6b, 32), 0, 0.85, 0); A(cyl(0.08, 0.12, 0.8, 0x8b5e3c, 12), 0, 0.42, 0); A(cyl(0.4, 0.45, 0.06, 0x8b5e3c, 24), 0, 0.03, 0);
       for (const [x, z, c] of [[-0.28, 0.1, 0xffffff], [0.28, -0.12, 0xff8fab]]) { A(cyl(0.13, 0.11, 0.24, c, 16), x, 1.02, z); A(cyl(0.11, 0.11, 0.02, 0x6b3b22, 16), x, 1.14, z); A(sph(0.05, 0xffffff), x, 1.17, z); }
@@ -440,7 +440,7 @@ function minimi(shirt, hair, wear, mood) {
 
 // =============== room build ===============
 const roomGroup = new THREE.Group(); scene.add(roomGroup);
-let blinkers = [], swimmers = [];
+let blinkers = [], swimmers = [], flames = [];
 const pref = (k) => { try { return localStorage.getItem('doory.' + k); } catch (e) { return null; } };
 const setPref = (k, v) => { try { localStorage.setItem('doory.' + k, v); } catch (e) {} };
 if (pref('bigtext') === 'on') document.body.classList.add('bigText');
@@ -486,11 +486,11 @@ async function tvVideoFor(r) {
 function rebuild() {
   const r = room();
   for (const c of [...roomGroup.children]) { roomGroup.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-  itemMeshes = []; lamps = []; spinners = []; blinkers = []; swimmers = [];
+  itemMeshes = []; lamps = []; spinners = []; blinkers = []; swimmers = []; flames = [];
   r.items.forEach((d, i) => {
     if (d.type && d.type[0] === '_') { const ph = new THREE.Group(); ph.userData.index = i; ph.userData.hidden = true; itemMeshes.push(ph); return; }
     const g = build(d.type, d.color, d); g.position.set(d.x, LIFTS.includes(d.y) && PROPS.includes(d.type) ? d.y : 0, d.z); g.rotation.y = d.r || 0; if (g.userData.wall) wallSnap(g, d.x, d.z); g.userData.index = i; roomGroup.add(g); itemMeshes.push(g);
-    if (g.userData.lamp) lamps.push(g.userData.lamp); if (g.userData.spin) spinners.push(g.userData.spin); if (g.userData.blink) blinkers.push(...g.userData.blink); if (g.userData.swim) swimmers.push(g.userData.swim); if (g.userData.swimMany) swimmers.push(...g.userData.swimMany);
+    if (g.userData.lamp) lamps.push(g.userData.lamp); if (g.userData.spin) spinners.push(g.userData.spin); if (g.userData.blink) blinkers.push(...g.userData.blink); if (g.userData.swim) swimmers.push(g.userData.swim); if (g.userData.swimMany) swimmers.push(...g.userData.swimMany); if (g.userData.flames) flames.push(...g.userData.flames);
   });
   owner = minimi(r.shirt, r.hair, wearOf(r), r.mood); owner.position.set(0.3, 0, 1.0); owner.rotation.y = 0.35; roomGroup.add(owner); walk = null;
   pets = []; attachPet(owner, petOf(r), petNameOf(r));
@@ -1060,6 +1060,8 @@ function careSpray(g, color, fall, y0) { const grp = new THREE.Group(); for (let
 function interact(g, d) {
   if (d.type === 'plant' || d.type === 'hangplant') { careSpray(g, 0x6bb8ff, true, d.type === 'hangplant' ? 4.2 : 2.6); const s0 = g.scale.y; g.scale.y = s0 * 1.08; setTimeout(() => { g.scale.y = s0; }, 700); showItemTip(g, '💧 물을 줬어요. 쑥쑥 자라라!'); careLog('water'); return true; }
   if (d.type === 'fishbowl' || d.type === 'aquarium') { careSpray(g, 0xffb347, true, d.type === 'aquarium' ? 3.4 : 2.4); showItemTip(g, '🐟 먹이를 줬어요. 냠냠!'); careLog('feed'); return true; }
+  if (d.type === 'fireplace') { bgm.jingle('crackle'); for (const f of (g.userData.flames || [])) { f.scale.y = 1.6; } showItemTip(g, '🔥 타닥타닥… 방이 따뜻해졌어요'); return true; }
+  if (d.type === 'cocoa') { bgm.jingle('click'); showItemTip(g, '☕ 따뜻한 코코아 한 모금, 후~'); return true; }
   if (d.type === 'lamp' && g.userData.lamp) { const L = g.userData.lamp; L.off = !L.off; bgm.jingle('click'); setNight(night); showItemTip(g, L.off ? '💡 스탠드를 껐어요' : '💡 스탠드를 켰어요'); return true; }
   if (d.type === 'tv' && g.userData.screen) { const sc = g.userData.screen; sc.userData.off = !sc.userData.off; sc.material.color.set(sc.userData.off ? 0x111111 : 0xffffff); bgm.jingle('click'); showItemTip(g, sc.userData.off ? '📺 TV를 껐어요' : '📺 TV를 켰어요'); return true; }
   if (d.type === 'piano' || d.type === 'guitar') { bgm.jingle(d.type); showItemTip(g, d.type === 'piano' ? '🎹 띵-동-댕' : '🎸 지잉~'); return true; }
@@ -1606,6 +1608,7 @@ function tick() {
     for (const s of spinners) s.rotation.y = t * 1.5;
     for (const b of balloons) { b.rotation.z = Math.sin(t * 1.2 + b.userData.ph) * 0.06; b.children[0].position.x = Math.sin(t * 1.2 + b.userData.ph) * 0.12; }
     blinkers.forEach((b, i) => { b.material.emissiveIntensity = 0.3 + 0.9 * (0.5 + 0.5 * Math.sin(t * 3 + i * 1.7)); });
+    if (!reduce.matches) flames.forEach((f) => { const p = f.userData.ph; f.scale.y = 0.85 + Math.sin(t * 9 + p) * 0.12 + Math.sin(t * 23 + p * 2) * 0.06; f.scale.x = f.scale.z = 1 + Math.sin(t * 7 + p) * 0.06; });
     swimmers.forEach((f, i) => { f.rotation.y = t * (0.9 + (i % 3) * 0.15) + i; f.position.y = (f.userData.baseY || 1.35) + Math.sin(t * 2 + i) * 0.06; });
     if ((weatherNow !== 'clear' || NEWYEAR || viewNow === 'sea') && Math.floor(t * 20) !== lastSky) { lastSky = Math.floor(t * 20); drawSky(t, night); }
     { const wm = walker(); if (wm && (!walk || walk.m !== wm)) limbs(wm, false, t); }
