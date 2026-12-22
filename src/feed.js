@@ -24,6 +24,14 @@ export function initFeed(ctx) {
   if (C.$('fdAuto')) { syncAuto(); C.$('fdAuto').onclick = () => { try { localStorage.setItem('doory.autoplay', autoPlay() ? 'off' : 'on'); } catch (e) {} syncAuto(); C.toast(autoPlay() ? '영상이 저절로 재생돼요' : '영상 자동 재생을 껐어요. 영상을 누르면 재생돼요 (데이터 아끼기)'); if (!autoPlay()) for (const v of document.querySelectorAll('#fdList video')) v.pause(); }; }
   fi.addEventListener('change', onPick);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sv.hidden) closeStory(); });
+  document.addEventListener('keydown', (e) => { // Day 138: 컴퓨터에서 피드 키보드 — ↓/J 다음, ↑/K 이전, L 좋아요, M 소리, Esc 닫기
+    if (!fd.open || e.altKey || e.ctrlKey || e.metaKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; if (document.getElementById('sheet').classList.contains('open') || !sv.hidden || document.querySelector('.pvOv')) return;
+    const L = C.$('fdList'), items = [...L.querySelectorAll('.fdItem')]; if (!items.length) return; const h = L.clientHeight || 1; const cur = Math.max(0, Math.min(items.length - 1, Math.round(L.scrollTop / h))); const k = e.key.toLowerCase();
+    if (k === 'arrowdown' || k === 'j') { e.preventDefault(); items[Math.min(items.length - 1, cur + 1)].scrollIntoView({ behavior: 'smooth' }); }
+    else if (k === 'arrowup' || k === 'k') { e.preventDefault(); items[Math.max(0, cur - 1)].scrollIntoView({ behavior: 'smooth' }); }
+    else if (k === 'l') { const b = items[cur].querySelector('[data-like]'); if (b) b.click(); }
+    else if (k === 'm') { const b = items[cur].querySelector('[data-snd]'); if (b) b.click(); }
+    else if (k === 'escape') closeFeed(); });
   artObs = new IntersectionObserver((ents) => { for (const en of ents) { if (!en.isIntersecting || en.intersectionRatio < 0.6) continue; const p = fd.items.find((x) => x.id === en.target.dataset.pid); const v = en.target.querySelector('video'); setBgm(p && p.bgm && (!v || v.muted) ? p.bgm : ''); } }, { threshold: [0, 0.6, 1] });
   observer = new IntersectionObserver((ents) => { for (const en of ents) { const v = en.target; if (en.isIntersecting && en.intersectionRatio > 0.6) { { const nx = v.closest('.fdItem') && v.closest('.fdItem').nextElementSibling; const nv = nx && nx.querySelector('video'); if (nv && nv.preload === 'none') nv.preload = 'metadata'; } if (autoPlay()) v.play().catch(() => {}); else if (!v.dataset.tapHint) { v.dataset.tapHint = '1'; } } else v.pause(); } }, { threshold: [0, 0.6, 1] });
 }
