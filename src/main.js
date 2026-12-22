@@ -952,7 +952,10 @@ async function loadOthers(force) {
   try { real = await store.listRooms(); othersAt = Date.now(); } catch (e) {}
   real = real.filter((r) => Array.isArray(r.items) && r.name && !/^테스트/.test(r.name) && !state.blocked.has(r.id) && !(r.items.find((d) => d.type === '_wear') || {}).hidden && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
   real.sort((a, b) => (isFriend(b.id) ? 1 : 0) - (isFriend(a.id) ? 1 : 0));
-  state.others = [...real, ...SAMPLES];
+  // 실제 방이 적을 땐 예시 방을 모두, 10개 넘으면 2개만, 30개 넘으면 예시 방 없이
+  const nSample = real.length >= 30 ? 0 : real.length >= 10 ? 2 : SAMPLES.length;
+  state.others = [...real, ...SAMPLES.slice(0, nSample)];
+  if (!state.others.length) state.others = [...SAMPLES];
 }
 async function enterRoomById(id) {
   const known = state.others.some((r) => r.id === id); const pr = known ? null : store.getRoom(id).catch(() => null); // 목록 기다리는 동안 그 방도 같이 불러와요
