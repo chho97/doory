@@ -1100,13 +1100,20 @@ async function buildFeed() {
   feed = items.sort((a, b) => b.at - a.at).slice(0, 40); renderBell();
 }
 function renderBell() { const b = $('bellBtn'); if (!b) return; const seen = getSeen(); const n = feed.filter((f) => f.at > seen).length; b.innerHTML = `🔔${n ? `<i class="badge">${n > 9 ? '9+' : n}</i>` : ''}`; b.hidden = !state.me || !store.supports.explore; }
-function openFeed() {
-  const seen = getSeen();
-  openSheet('새 소식', '내 방에 생긴 일들이에요.', feed.length ? feed.map((f, i) => `<button class="feedRow ${f.at > seen ? 'new' : ''}" data-f="${i}"><span>${f.icon}</span><div><p>${esc(f.text)}</p><small>${esc(f.label || ago(f.at))}</small></div></button>`).join('') : '<p class="muted">아직 새 소식이 없어요.</p>');
+var bellFilter = 'all';
+const BELL_KINDS = { all: ['전체', () => true], heart: ['💗 하트·좋아요', (f) => /💗|❤️/.test(f.icon)], talk: ['💬 쪽지·댓글', (f) => /📝|💬|↩️/.test(f.icon)], friend: ['🔑 친구', (f) => /💌|🎉|👣/.test(f.icon)] };
+function openFeed(keepSeen) {
+  const seen = keepSeen || getSeen(); const fil = BELL_KINDS[bellFilter] ? bellFilter : 'all'; const rows = feed.map((f, i) => [f, i]).filter(([f]) => BELL_KINDS[fil][1](f));
+  const nNew = feed.filter((f) => f.at > seen).length; const fresh = rows.filter(([f]) => f.at > seen), old = rows.filter(([f]) => f.at <= seen);
+  const row = ([f, i]) => `<button class="feedRow ${f.at > seen ? 'new' : ''}" data-f="${i}"><span>${f.icon}</span><div><p>${esc(f.text)}</p><small>${esc(f.label || ago(f.at))}</small></div></button>`;
+  const chips = `<div class="chips bellChips" role="group" aria-label="알림 종류">${Object.entries(BELL_KINDS).map(([k, [n]]) => `<button class="tagChip ${k === fil ? 'on' : ''}" data-bf="${k}" aria-pressed="${k === fil}">${n}</button>`).join('')}</div>`;
+  const body = !feed.length ? '<p class="muted">아직 새 소식이 없어요.</p>' : chips + (fresh.length ? `<p class="bellHead">새 소식 ${fresh.length}</p>${fresh.map(row).join('')}` : '') + (old.length ? `<p class="bellHead">지난 소식</p>${old.map(row).join('')}` : '') + (!rows.length ? '<p class="muted">이 종류의 소식은 아직 없어요.</p>' : '');
+  openSheet('새 소식', nNew ? `안 읽은 소식 ${nNew}개가 있어요. 열어 봤으니 모두 읽음으로 바뀌어요.` : '내 방에 생긴 일들이에요.', body);
   try { localStorage.setItem(seenKey, String(Date.now())); } catch (e) {} renderBell();
+  for (const b of sheetExtra.querySelectorAll('[data-bf]')) b.onclick = () => { bellFilter = b.dataset.bf; openFeed(seen); };
   for (const b of sheetExtra.querySelectorAll('[data-f]')) b.onclick = () => { const f = feed[+b.dataset.f]; if (f.act === 'ilchon') return openIlchons(); if (f.act === 'post') { sheet.classList.remove('open'); return openShorts({ owner: f.owner || state.me.id, name: f.owner && f.owner !== state.me.id ? '친구' : state.me.name, startId: f.post }); } if (f.go && f.go !== state.me.id) { sheet.classList.remove('open'); enterRoomById(f.go); } };
 }
-$('bellBtn').addEventListener('click', () => { buildFeed().then(openFeed); });
+$('bellBtn').addEventListener('click', () => { buildFeed().then(() => openFeed()); });
 // ───── 발자국 · 방 사진 ─────
 async function openFootprints() {
   openSheet('발자국', '내 방에 다녀간 사람들이에요. 하루에 한 번씩 남아요.', '<p class="muted">불러오는 중…</p>');
