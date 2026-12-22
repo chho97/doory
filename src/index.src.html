@@ -70,6 +70,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #2a66cc;outline-offse
 .tabs button{flex:1;min-height:48px;border:none;background:none;border-radius:14px;font-family:Jua,sans-serif;font-size:14px;color:#6b6485;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .tabs button[aria-current=page]{background:#eef4ff;color:#2a66cc}
 .tabs svg{width:22px;height:22px}
+@media (max-width:400px){.tabs button{font-size:11px!important;white-space:nowrap;letter-spacing:-.3px}}
 #sheet{position:fixed;left:50%;bottom:-100%;transform:translateX(-50%);width:min(560px,calc(100% - 20px));max-height:70vh;overflow:auto;background:#fff;border-radius:24px;padding:18px 20px 20px;box-shadow:0 -8px 30px rgba(43,35,64,.22);transition:bottom .35s cubic-bezier(.2,.9,.3,1.2);z-index:5}
 #sheet.open{bottom:12px}
 #sheet h2{margin:0;font-family:Jua,sans-serif;font-weight:400;font-size:21px}

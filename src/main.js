@@ -775,12 +775,13 @@ function renderUI() {
     for (const b of card.querySelectorAll('[data-vadd]')) b.onclick = () => { const c = CATALOG.find((x) => x.type === b.dataset.vadd); if (!c) return; if (state.me.items.length >= 24) { toast('가구가 24개로 꽉 찼어요'); return; } state.me.items.push(it(c.type, +(Math.random() * 2 - 1).toFixed(2), +(Math.random() * 2 - 1).toFixed(2))); pushRecent(c.type); save(true); rebuild(); renderUI(); toast(`${c.name}을(를) 놓았어요! 꾸미기에서 자리를 잡아 주세요`); };
     if ($('aAway')) $('aAway').onclick = openAway;
   } else if (view === 'surf') {
-    card.innerHTML = `<div class="who">${r.sample ? '<div class="match smp">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">열쇠친구</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${state.me ? `<button class="exBtn" id="sTour" aria-pressed="${!!tourT}" aria-label="${tourT ? '방 투어 멈추기' : '방 투어: 8초마다 다음 방으로'}">${tourT ? '⏸ 투어' : '▶ 투어'}</button>` : ''}${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}${ageBadge(r)}${waterChip(r)}</h1><p>${esc(r.bio || '')}</p>${awayOf(r) ? `<p class="awayNote">🚪 자리 비움 · ${esc(awayOf(r))}</p>` : ''}${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => r.sample || !store.roomsByTag ? `<span>#${esc(t)}</span>` : `<button class="tagChip" data-rtag="${esc(t)}" aria-label="#${esc(t)} 방 더 찾기">#${esc(t)}</button>`).join('')}</div>` : ''}${moodChips(r)}${popularItem(state.notes)}</div>
-      ${hubRow(r)}<div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${state.me && !r.sample ? '<button class="btn" id="sDuo" aria-label="같이 찍기">📸</button>' : ''}${ilchonBtn(r)}${state.me && surfBack.length ? '<button class="btn" id="sPrev" aria-label="방금 본 방으로">← 이전</button>' : ''}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
-    $('sKnock').onclick = async () => { if (!state.me) return joinFirst(r.id); try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
+    card.innerHTML = `<div class="who">${r.sample ? '<div class="match smp">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">열쇠친구</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} <button class="exBtn" id="sTour" aria-pressed="${!!tourT}" aria-label="${tourT ? '방 투어 멈추기' : '방 투어: 8초마다 다음 방으로'}">${tourT ? '⏸ 투어' : '▶ 투어'}</button>${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}${ageBadge(r)}${waterChip(r)}</h1><p>${esc(r.bio || '')}</p>${awayOf(r) ? `<p class="awayNote">🚪 자리 비움 · ${esc(awayOf(r))}</p>` : ''}${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => r.sample || !store.roomsByTag ? `<span>#${esc(t)}</span>` : `<button class="tagChip" data-rtag="${esc(t)}" aria-label="#${esc(t)} 방 더 찾기">#${esc(t)}</button>`).join('')}</div>` : ''}${moodChips(r)}${popularItem(state.notes)}</div>
+      ${hubRow(r)}<div class="actions">${state.me ? `<button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button>` : ''}<button class="btn" id="sNote">쪽지</button>${state.me && !r.sample ? '<button class="btn" id="sDuo" aria-label="같이 찍기">📸</button>' : ''}${state.me ? ilchonBtn(r) : ''}${surfBack.length ? '<button class="btn" id="sPrev" aria-label="방금 본 방으로">← 이전</button>' : ''}<button class="btn ${state.me ? 'primary' : ''}" id="sNext">다음 방</button>${state.me ? '' : '<button class="btn primary" id="sMake">내 방 만들기</button>'}</div>`;
+    if ($('sMake')) $('sMake').onclick = () => joinFirst(r.id);
+    if ($('sKnock')) $('sKnock').onclick = async () => { try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
     if ($('npBtn')) $('npBtn').onclick = toggleMusic; bindHub(card, r);
     if ($('sTour')) $('sTour').onclick = () => (tourT ? stopTour('방 투어를 멈췄어요') : startTour());
-    $('sNote').onclick = openNotes; $('sNext').onclick = () => { if (!state.me) return joinFirst(r.id); surfBack.push(r.id); if (surfBack.length > 20) surfBack.shift(); enterRoom(state.visitIndex + 1); };
+    $('sNote').onclick = openNotes; $('sNext').onclick = () => { surfBack.push(r.id); if (surfBack.length > 20) surfBack.shift(); enterRoom(state.visitIndex + 1); };
     if ($('sPrev')) $('sPrev').onclick = () => { const id = surfBack.pop(); if (id) enterRoomById(id); };
     if ($('sIl')) $('sIl').onclick = () => ilchonAction(r);
     if ($('sPy')) $('sPy').onclick = () => openPyeongs(r);
@@ -876,7 +877,8 @@ function renderOnboard(card) {
   const d = state.draft;
   const dots = `<div class="steps">${[0, 1, 2, 3].map((i) => `<i class="${i <= obStep ? 'on' : ''}"></i>`).join('')}</div>`;
   if (obStep === 0) {
-    card.innerHTML = `<div class="ob">${dots}<h1>문 열고, 내 방에 놀러 와.</h1><p>도어리는 내 방 하나로 시작하는 SNS예요. 방을 꾸미고, 오늘의 한 장을 걸고, 친구 방 문에 쪽지를 붙여요.</p><div class="actions"><button class="btn primary" id="obNext">내 방 만들기</button></div></div>`;
+    card.innerHTML = `<div class="ob">${dots}<h1>문 열고, 내 방에 놀러 와.</h1><p>도어리는 내 방 하나로 시작하는 SNS예요. 방을 꾸미고, 오늘의 한 장을 걸고, 친구 방 문에 쪽지를 붙여요.</p><div class="actions"><button class="btn" id="obLook">먼저 구경할래요</button><button class="btn primary" id="obNext">내 방 만들기</button></div></div>`;
+    $('obLook').onclick = guestLook;
   } else if (obStep === 1) {
     card.innerHTML = `<div class="ob">${dots}<h1>방 문패에 뭐라고 적을까요?</h1><label class="lab" for="obName">이름 (10자까지)</label><input id="obName" maxlength="10" value="${esc(d.name)}" placeholder="예: 춘호" autocomplete="nickname"><label class="lab" for="obBio">한 줄 소개 (40자까지)</label><input id="obBio" maxlength="40" value="${esc(d.bio)}" placeholder="예: 오늘 기분 맑음. 편하게 놀다 가요."><p class="err" id="obErr" role="alert"></p><div class="actions"><button class="btn" id="obBack">이전</button><button class="btn primary" id="obNext">다음</button></div></div>`;
     const nm = $('obName'); nm.addEventListener('input', () => { d.name = nm.value.trim().slice(0, 10); drawSign(d.name || '내 방'); });
@@ -1141,7 +1143,7 @@ async function loadOthers(force) {
   if (!force && state.others.length && Date.now() - othersAt < 60000) return; // 1분 안에 불러온 목록은 다시 쓰기
   let real = [];
   try { real = await store.listRooms(); othersAt = Date.now(); } catch (e) {}
-  real = real.filter((r) => Array.isArray(r.items) && r.name && !/^테스트/.test(r.name) && !state.blocked.has(r.id) && !(r.items.find((d) => d.type === '_wear') || {}).hidden && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
+  real = real.filter((r) => Array.isArray(r.items) && r.name && !/^(테스트|질문시험|바뀐이름)/.test(r.name) && !state.blocked.has(r.id) && !(r.items.find((d) => d.type === '_wear') || {}).hidden && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
   { const mix = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }; // 파도타기 순서 매번 섞기(열쇠친구 먼저, 최근 1주 안에 꾸민 방은 앞쪽에 더 자주)
     const wk = Date.now() - 7 * 864e5, fr = mix(real.filter((r) => isFriend(r.id))), rest = real.filter((r) => !isFriend(r.id)); const wv = weekVibe()[0], ch = mix(rest.filter((r) => vibesOf(r).includes(wv))), rest2 = rest.filter((r) => !vibesOf(r).includes(wv)); const fresh = mix(rest2.filter((r) => (r.updatedAt || 0) > wk)), old = mix(rest2.filter((r) => !((r.updatedAt || 0) > wk))); real = [...fr, ...ch, ...fresh, ...old]; }
   // 실제 방이 적을 땐 예시 방을 모두, 10개 넘으면 2개만, 30개 넘으면 예시 방 없이
@@ -1490,7 +1492,7 @@ async function openExplore() {
     for (const b of sheetExtra.querySelectorAll('[data-ex]')) b.onclick = () => { exTab = b.dataset.ex; draw(); };
     for (const b of sheetExtra.querySelectorAll('[data-rtag]')) b.onclick = () => openTagRooms(b.dataset.rtag);
     for (const b of sheetExtra.querySelectorAll('[data-pickgo]')) b.onclick = () => { sheet.classList.remove('open'); enterRoomById(b.dataset.pickgo); };
-    $('exSearch').addEventListener('submit', async (e) => { e.preventDefault(); exQuery = $('exQ').value; if (!exQuery.trim()) { draw(); return; } try { exFound = (await store.searchRooms(exQuery)).filter((r) => r.name && !/^테스트/.test(r.name)); } catch (err) { exFound = []; } draw(); });
+    $('exSearch').addEventListener('submit', async (e) => { e.preventDefault(); exQuery = $('exQ').value; if (!exQuery.trim()) { draw(); return; } try { exFound = (await store.searchRooms(exQuery)).filter((r) => r.name && !/^(테스트|질문시험|바뀐이름)/.test(r.name)); } catch (err) { exFound = []; } draw(); });
     if ($('exClear')) $('exClear').onclick = () => { exQuery = ''; exFound = []; draw(); };
     for (const b of sheetExtra.querySelectorAll('[data-go]')) b.onclick = () => { sheet.classList.remove('open'); enterRoomById(b.dataset.go); };
   };
@@ -1647,6 +1649,21 @@ async function shareMyRoom() {
   try { await navigator.clipboard.writeText(url); toast('내 방 링크를 복사했어요'); }
   catch (e) { openSheet('내 방 링크', '아래 주소를 길게 눌러 복사해 친구에게 보내 주세요.', `<input class="linkBox" readonly value="${esc(url)}">`); }
 }
+// 방 없이 먼저 구경하기: 만들기 화면에서 왔다면 보던 방으로 돌아가요
+let guestSeen = new Set(), guestNudged = false;
+async function guestLook() {
+  const b = $('obLook'); if (b) { b.disabled = true; b.textContent = '문 여는 중…'; }
+  const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0';
+  const id = state.returnTo; state.returnTo = null; await loadOthers();
+  if (view !== 'onboard') return;
+  if (id) enterRoomById(id); else enterRoom(0);
+}
+function guestCount(r) {
+  if (state.me || !r) return; const all = guestSeen.has(r.id) && guestSeen.size >= state.others.length; guestSeen.add(r.id);
+  if (guestNudged || !(all || guestSeen.size >= 4)) return; guestNudged = true;
+  const msg = all ? '열린 방을 다 둘러봤어요! 이제 내 방도 하나 열어 볼까요?' : '벌써 네 집째예요! 내 방도 금방 만들 수 있어요';
+  setTimeout(() => { if (!state.me && view === 'surf') toast(msg); }, 1800);
+}
 function joinFirst(returnTo) {
   state.returnTo = returnTo || null; sheet.classList.remove('open');
   view = 'onboard'; obStep = 1; rebuild(); toast('먼저 내 방을 만들어요');
@@ -1671,7 +1688,7 @@ async function enterRoom(i) {
   { const vr = visiting(); if (vr && !vr.sample && isBday(vr)) setTimeout(() => toast(`🎂 오늘은 ${vr.name}님 생일이에요! 방명록에 축하를 남겨 보세요`), 1200); }
   requestAnimationFrame(() => requestAnimationFrame(doorFx));
   { const rv = visiting(); const w = rv && Array.isArray(rv.items) ? rv.items.find((d) => d.type === '_wear') : null; if (w && w.voiceAuto && voiceOf(rv)) setTimeout(() => { if (visiting() && visiting().id === rv.id && view === 'surf') playVoice(visiting()); }, 900); }
-  const r = visiting();
+  const r = visiting(); guestCount(r);
   store.visit(r.id).then(refreshCounts);
   loadNotes(r).then((n) => { if (visiting() === r) { state.notes = n; buildHotspots(); } }).catch(() => {});
   loadExtras(r); syncMusic(); joinLiveFor(r); setTimeout(prefetchNext, 1500);
