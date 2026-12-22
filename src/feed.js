@@ -44,8 +44,10 @@ export async function openFeed(opts = {}) {
   if (C.store.myHiddenPosts && C.state.me) { try { fd.hiddenMine = new Set(await C.store.myHiddenPosts()); } catch (e) { fd.hiddenMine = new Set(); } }
   await render(opts.startId);
 }
+let lastBurstAt = 0;
 function heartBurst(art, x, y) {
-  const r = art.getBoundingClientRect(), h = document.createElement('div'); h.className = 'fdBurst'; h.setAttribute('aria-hidden', 'true'); h.textContent = '♥'; h.style.left = (x - r.left) + 'px'; h.style.top = (y - r.top) + 'px'; h.style.setProperty('--rot', (Math.random() * 30 - 15).toFixed(0) + 'deg'); art.appendChild(h); setTimeout(() => h.remove(), 900);
+  const now = Date.now(); if (now - lastBurstAt < 250) return; lastBurstAt = now;
+  const r = art.getBoundingClientRect(), h = document.createElement('div'); h.className = 'fdBurst2'; h.setAttribute('aria-hidden', 'true'); h.textContent = '♥'; h.style.left = (x - r.left) + 'px'; h.style.top = (y - r.top) + 'px'; h.style.setProperty('--rot', (Math.random() * 30 - 15).toFixed(0) + 'deg'); art.appendChild(h); setTimeout(() => h.remove(), 900);
   try { navigator.vibrate && navigator.vibrate(10); } catch (e) {}
 }
 let newPoll = null;
@@ -123,7 +125,7 @@ function bindItems(list, onlyNew) {
     art.querySelector('[data-room]').onclick = () => { closeFeed(); C.goRoom(p.owner); };
     const lb = art.querySelector('[data-like]');
     lb.onclick = async () => { if (!C.state.me) return C.toast('내 방을 만들면 좋아요를 누를 수 있어요'); const on = !p.liked; p.liked = on; p.likes += on ? 1 : -1; lb.classList.toggle('on', on); lb.setAttribute('aria-pressed', on); lb.querySelector('span').textContent = on ? '❤️' : '🤍'; lb.querySelector('b').textContent = p.likes; if (on) burst(art); try { await C.store.like(p.id, on); } catch (e) { p.liked = !on; p.likes += on ? -1 : 1; lb.classList.toggle('on', !on); lb.querySelector('span').textContent = !on ? '❤️' : '🤍'; lb.querySelector('b').textContent = p.likes; C.toast('좋아요를 누르지 못했어요'); } };
-    let lastTap = 0, tapT = null; art.addEventListener('pointerup', (e) => { if (e.target.closest('button')) return; const now = Date.now(); clearTimeout(tapT); if (now - lastTap < 300) { if (!p.liked) lb.click(); heartBurst(art, e.clientX, e.clientY); lastTap = 0; return; } lastTap = now; if (p.kind !== 'video' && e.target.tagName === 'IMG') tapT = setTimeout(() => openViewer(p), 320); });
+    let lastTap = 0, tapT = null; art.addEventListener('pointerup', (e) => { if (e.target.closest('button')) return; const now = Date.now(); clearTimeout(tapT); if (now - lastTap < 300) { if (!p.liked) { art._dt = true; lb.click(); art._dt = false; } heartBurst(art, e.clientX, e.clientY); lastTap = 0; return; } lastTap = now; if (p.kind !== 'video' && e.target.tagName === 'IMG') tapT = setTimeout(() => openViewer(p), 320); });
     for (const t of art.querySelectorAll('[data-at]')) t.onclick = () => goAt(t.dataset.at);
     art.querySelector('[data-cm]').onclick = () => openComments(p, art);
     for (const t of art.querySelectorAll('[data-tag]')) t.onclick = () => { fd.tag = t.dataset.tag; fd.mode = 'tag'; fd.owner = null; fd.group = null; render(); };
@@ -155,7 +157,7 @@ function onCell() { const c = navigator.connection || navigator.mozConnection ||
 function sortMode() { try { return localStorage.getItem('doory.feedSort') === 'new' ? 'new' : 'hot'; } catch (e) { return 'hot'; } }
 function autoPlay() { try { if (localStorage.getItem('doory.autoplay') === 'off') return false; if (localStorage.getItem('doory.saver') === 'on' && onCell()) return false; return true; } catch (e) { return true; } }
 export function dataSaverNote() { const c = navigator.connection; return c ? (onCell() ? '지금 모바일 데이터(또는 절약 모드)로 연결돼 있어요' : '지금 와이파이 같은 빠른 연결이에요') : '이 브라우저는 연결 종류를 알려 주지 않아요 (켜면 절약 모드일 때만 동작)'; }
-function burst(art) { const h = document.createElement('span'); h.className = 'fdBurst'; h.textContent = '❤️'; art.appendChild(h); setTimeout(() => h.remove(), 900); }
+function burst(art) { if (art._dt) return; const h = document.createElement('span'); h.className = 'fdBurst'; h.textContent = '❤️'; art.appendChild(h); setTimeout(() => h.remove(), 900); }
 
 let cmSort = 'old';
 async function openComments(p, art) {
