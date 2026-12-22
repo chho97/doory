@@ -44,6 +44,10 @@ export async function openFeed(opts = {}) {
   if (C.store.myHiddenPosts && C.state.me) { try { fd.hiddenMine = new Set(await C.store.myHiddenPosts()); } catch (e) { fd.hiddenMine = new Set(); } }
   await render(opts.startId);
 }
+function heartBurst(art, x, y) {
+  const r = art.getBoundingClientRect(), h = document.createElement('div'); h.className = 'fdBurst'; h.setAttribute('aria-hidden', 'true'); h.textContent = '♥'; h.style.left = (x - r.left) + 'px'; h.style.top = (y - r.top) + 'px'; h.style.setProperty('--rot', (Math.random() * 30 - 15).toFixed(0) + 'deg'); art.appendChild(h); setTimeout(() => h.remove(), 900);
+  try { navigator.vibrate && navigator.vibrate(10); } catch (e) {}
+}
 let newPoll = null;
 function startNewPoll() {
   clearInterval(newPoll); const pill = C.$('fdNewPill'); if (pill) pill.hidden = true;
@@ -119,7 +123,7 @@ function bindItems(list, onlyNew) {
     art.querySelector('[data-room]').onclick = () => { closeFeed(); C.goRoom(p.owner); };
     const lb = art.querySelector('[data-like]');
     lb.onclick = async () => { if (!C.state.me) return C.toast('내 방을 만들면 좋아요를 누를 수 있어요'); const on = !p.liked; p.liked = on; p.likes += on ? 1 : -1; lb.classList.toggle('on', on); lb.setAttribute('aria-pressed', on); lb.querySelector('span').textContent = on ? '❤️' : '🤍'; lb.querySelector('b').textContent = p.likes; if (on) burst(art); try { await C.store.like(p.id, on); } catch (e) { p.liked = !on; p.likes += on ? -1 : 1; lb.classList.toggle('on', !on); lb.querySelector('span').textContent = !on ? '❤️' : '🤍'; lb.querySelector('b').textContent = p.likes; C.toast('좋아요를 누르지 못했어요'); } };
-    let lastTap = 0, tapT = null; art.addEventListener('pointerup', (e) => { if (e.target.closest('button')) return; const now = Date.now(); clearTimeout(tapT); if (now - lastTap < 300) { if (!p.liked) lb.click(); lastTap = 0; return; } lastTap = now; if (p.kind !== 'video' && e.target.tagName === 'IMG') tapT = setTimeout(() => openViewer(p), 320); });
+    let lastTap = 0, tapT = null; art.addEventListener('pointerup', (e) => { if (e.target.closest('button')) return; const now = Date.now(); clearTimeout(tapT); if (now - lastTap < 300) { if (!p.liked) lb.click(); heartBurst(art, e.clientX, e.clientY); lastTap = 0; return; } lastTap = now; if (p.kind !== 'video' && e.target.tagName === 'IMG') tapT = setTimeout(() => openViewer(p), 320); });
     for (const t of art.querySelectorAll('[data-at]')) t.onclick = () => goAt(t.dataset.at);
     art.querySelector('[data-cm]').onclick = () => openComments(p, art);
     for (const t of art.querySelectorAll('[data-tag]')) t.onclick = () => { fd.tag = t.dataset.tag; fd.mode = 'tag'; fd.owner = null; fd.group = null; render(); };
