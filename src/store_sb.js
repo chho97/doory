@@ -313,7 +313,12 @@ export async function yearStats(year) {
     cnt(h('checkins').eq('user_id', uid).gte('day', day0)),
     cnt(h('notes').eq('author', uid).neq('room', uid).gte('created_at', from)),
     ilchonCount(uid).catch(() => 0)]);
-  return { visits, notes, photos, posts, checkins, written, friends };
+  let hearts = 0, top = [];
+  try { hearts = await cnt(sbc().from('post_likes').select('post_id,posts!inner(owner)', { count: 'exact', head: true }).eq('posts.owner', uid).neq('liker', uid).gte('created_at', from)); } catch (e) {}
+  try { const rows = must(await withTimeout(sbc().from('visits').select('visitor').eq('room', uid).neq('visitor', uid).gte('day', day0).limit(5000)));
+    const c = {}; for (const r of rows) c[r.visitor] = (c[r.visitor] || 0) + 1; const ids = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (ids.length) { const rs = must(await sbc().from('rooms').select('user_id,name').in('user_id', ids.map((x) => x[0]))); const by = Object.fromEntries(rs.map((r) => [r.user_id, r.name])); top = ids.filter((x) => by[x[0]]).map(([id, n]) => ({ id, name: by[id], n })); } } catch (e) {}
+  return { visits, notes, photos, posts, checkins, written, friends, hearts, top };
 }
 export async function myVows() { return must(await withTimeout(sbc().from('vows').select('year,body,created_at').eq('user_id', uid).order('year', { ascending: false }).limit(10))); }
 export async function saveVow(year, body) { must(await sbc().from('vows').upsert({ user_id: uid, year, body }, { onConflict: 'user_id,year' })); }

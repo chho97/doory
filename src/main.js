@@ -866,17 +866,20 @@ async function openRecap() {
   const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#2b2148'); gr.addColorStop(1, '#5b3f8f'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 60; i++) { g.beginPath(); g.arc((i * 173) % W, (i * 311) % H, 2 + (i % 3), 0, 7); g.fill(); }
   g.textAlign = 'center'; g.fillStyle = '#ffd166'; g.font = '700 44px sans-serif'; g.fillText(`${y} DOORY RECAP`, W / 2, 150);
-  g.fillStyle = '#fff'; g.font = '800 76px sans-serif'; g.fillText(`${state.me.name}의 방`, W / 2, 250);
+  g.fillStyle = '#fff'; g.font = '800 76px sans-serif'; g.fillText(`${state.me.name}의 방`, W / 2, 240);
   const items = [['👣', '다녀간 손님', st.visits, '명'], ['📝', '받은 쪽지', st.notes, '장'], ['✉️', '남긴 쪽지', st.written, '장'], ['📷', '찍은 사진', st.photos, '장'], ['🎬', '올린 글', st.posts, '개'], ['📅', '출석한 날', st.checkins, '일']];
-  items.forEach(([ic, lb, n, u], i) => { const x = 90 + (i % 2) * 470, yy = 330 + Math.floor(i / 2) * 250; g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(x, yy, 430, 220, 36); g.fill();
-    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '64px sans-serif'; g.fillText(ic, x + 34, yy + 86); g.fillStyle = '#e6defa'; g.font = '600 36px sans-serif'; g.fillText(lb, x + 120, yy + 76);
-    g.fillStyle = '#fff'; g.font = '800 88px sans-serif'; g.fillText(String(n), x + 34, yy + 188); const nw = g.measureText(String(n)).width; g.font = '600 40px sans-serif'; g.fillText(u, x + 46 + nw, yy + 188); });
+  items.forEach(([ic, lb, n, u], i) => { const x = 90 + (i % 2) * 470, yy = 290 + Math.floor(i / 2) * 200; g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(x, yy, 430, 180, 36); g.fill();
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '64px sans-serif'; g.fillText(ic, x + 34, yy + 76); g.fillStyle = '#e6defa'; g.font = '600 36px sans-serif'; g.fillText(lb, x + 120, yy + 66);
+    g.fillStyle = '#fff'; g.font = '800 88px sans-serif'; g.fillText(String(n), x + 34, yy + 160); const nw = g.measureText(String(n)).width; g.font = '600 40px sans-serif'; g.fillText(u, x + 46 + nw, yy + 160); });
+  g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(90, 900, 900, 210, 36); g.fill(); g.textAlign = 'left'; g.fillStyle = '#ffb3c7'; g.font = '700 38px sans-serif'; g.fillText(`💗 받은 하트 ${st.hearts || 0}개`, 130, 960);
+  g.fillStyle = '#e6defa'; g.font = '600 34px sans-serif'; g.fillText('🏆 자주 온 손님', 130, 1020); g.fillStyle = '#fff'; g.font = '700 36px sans-serif'; const tops = (st.top || []).map((t, i) => `${['🥇', '🥈', '🥉'][i]} ${t.name} ${t.n}번`); g.fillText(tops.length ? tops.join('   ') : '아직 없어요 — 내년엔 친구를 초대해 봐요', 130, 1076, 820);
   const top = st.visits >= st.notes ? (st.visits ? '손님이 북적인 방' : '조용히 쉬어 가는 방') : '쪽지가 가득한 방';
-  g.textAlign = 'center'; g.fillStyle = '#ffd166'; g.font = '800 54px sans-serif'; g.fillText(`올해 내 방은 "${top}"`, W / 2, 1150);
-  g.fillStyle = '#cfc4ef'; g.font = '500 34px sans-serif'; g.fillText(`열쇠친구 ${st.friends}명과 함께 · doory`, W / 2, 1230);
+  g.textAlign = 'center'; g.fillStyle = '#ffd166'; g.font = '800 54px sans-serif'; g.fillText(`올해 내 방은 "${top}"`, W / 2, 1185);
+  g.fillStyle = '#cfc4ef'; g.font = '500 34px sans-serif'; g.fillText(`열쇠친구 ${st.friends}명과 함께 · doory`, W / 2, 1260);
   const url = c.toDataURL('image/png'); const blob = await new Promise((res) => c.toBlob(res, 'image/png')); const file = new File([blob], `doory_${y}_recap.png`, { type: 'image/png' });
   const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
-  sheetExtra.innerHTML = `<img class="snap" src="${url}" alt="${y}년 ${esc(state.me.name)}의 방 돌아보기: 손님 ${st.visits}명, 받은 쪽지 ${st.notes}장, 남긴 쪽지 ${st.written}장, 사진 ${st.photos}장, 글 ${st.posts}개, 출석 ${st.checkins}일"><div class="actions">${canShare ? '<button class="btn primary" id="rcShare">공유</button>' : ''}<a class="btn dl" href="${url}" download="doory_${y}_recap.png">저장</a></div>`;
+  sheetExtra.innerHTML = `<img class="snap" src="${url}" alt="${y}년 ${esc(state.me.name)}의 방 돌아보기: 손님 ${st.visits}명, 받은 쪽지 ${st.notes}장, 남긴 쪽지 ${st.written}장, 사진 ${st.photos}장, 글 ${st.posts}개, 출석 ${st.checkins}일, 하트 ${st.hearts || 0}개"><div class="actions">${store.supports.feed ? '<button class="btn primary" id="rcPost">📤 피드에 올리기</button>' : ''}${canShare ? '<button class="btn" id="rcShare">공유</button>' : ''}<a class="btn dl" href="${url}" download="doory_${y}_recap.png">저장</a></div>`;
+  const pb = document.getElementById('rcPost'); if (pb) pb.onclick = async () => { pb.disabled = true; pb.textContent = '올리는 중…'; try { const jpg = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.88)); const path = await store.uploadMedia(jpg, 'photo'); await store.createPost({ kind: 'photo', path, caption: `${y}년 내 방 돌아보기 📊 손님 ${st.visits}명 · 쪽지 ${st.notes}장 #올해돌아보기 #도어리` }); sheet.classList.remove('open'); toast('피드에 올렸어요! 📊'); } catch (e) { pb.disabled = false; pb.textContent = '📤 피드에 올리기'; toast('올리지 못했어요. 잠시 뒤 다시 해 봐요'); } };
   const sb = document.getElementById('rcShare'); if (sb) sb.onclick = async () => { try { await navigator.share({ files: [file], title: '도어리 올해 돌아보기' }); } catch (e) {} };
 }
 // Day 149: 올해의 다짐 타임캡슐(나만 보기, 12월 31일에 열림)
