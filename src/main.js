@@ -82,7 +82,8 @@ const urlInv = (() => { try { return new URLSearchParams(location.search).get('i
 const urlSet = (() => { try { return new URLSearchParams(location.search).get('set'); } catch (e) { return null; } })();
 const urlRoom = (() => { try { return new URLSearchParams(location.search).get('room'); } catch (e) { return null; } })();
 let view = 'loading'; // loading | onboard | me | decorate | surf
-const visiting = () => state.others[state.visitIndex % Math.max(1, state.others.length)];
+const SALON = { id: 'salon', sample: true, salon: true, name: '사랑방', bio: '', tags: [], wall: 'lav', floor: 'walnut', shirt: 0xff9a52, hair: 0x8a8f9c, notes: [], items: [{ type: 'fireplace', x: 0.4, z: -4.2, r: 0 }, { type: 'sofa', x: -3.9, z: 0.3, r: 1.57 }, { type: 'rug', x: 0.2, z: 0.6, r: 0 }, { type: 'cocoa', x: 0.2, z: 0.5, r: 0 }, { type: 'beanbag', x: 3.2, z: 2.6, r: -0.6 }, { type: 'beanbag', x: -2.6, z: 3.6, r: 0.5, color: 0xff8fab }, { type: 'xtree', x: 4.0, z: -1.4, r: 0 }, { type: 'piano', x: -3.4, z: -4.0, r: 0 }, { type: 'plant', x: 4.3, z: 4.1, r: 0 }, { type: 'garland', x: -2.6, z: -5, r: 0 }, { type: '_wear', x: 0, z: 0, r: 0, hat: 'cap', top: 'coat', shoes: 'boots', hairStyle: 'short', eyes: 'smile' }] };
+const visiting = () => state.salon ? SALON : state.others[state.visitIndex % Math.max(1, state.others.length)];
 const room = () => (view === 'surf' ? visiting() : view === 'onboard' || view === 'loading' ? state.draft : state.me);
 const snap = () => JSON.stringify({ items: state.me.items, wall: state.me.wall, floor: state.me.floor, shirt: state.me.shirt, hair: state.me.hair });
 let undoStack = [], lastSnap = null;
@@ -419,31 +420,59 @@ function petMesh(kind) {
 let pets = [];
 function attachPet(m, kind, name) { if (!m || !kind || kind === 'none') return; const p = petMesh(kind); p.userData.petName = name || PETS[kind]; p.position.set(m.position.x + 0.9, 0, m.position.z + 0.6); roomGroup.add(p); pets.push({ p, m, kind }); }
 function patPet(pt) { const el = document.createElement('div'); el.className = 'emoteFx'; el.textContent = '💗'; labelLayer.appendChild(el); emotes.push({ m: pt.p, el, t0: clock.getElapsedTime() }); toast(`${pt.p.userData.petName}${/[가-힣]$/.test(pt.p.userData.petName) && (pt.p.userData.petName.charCodeAt(pt.p.userData.petName.length - 1) - 0xac00) % 28 ? '이가' : '가'} 좋아해요 💗`); }
+// Day 180: 미니미 새 모델 — 회전체 옷, 볼살 있는 얼굴, 결이 있는 머리카락
+const _geo = {}; const once = (k, f) => _geo[k] || (_geo[k] = f());
+function lathe(pts) { return once('l' + JSON.stringify(pts), () => { const c = new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))); const g = new THREE.LatheGeometry(c.getPoints(pts.length * 5).map((p) => new THREE.Vector2(Math.max(0.0005, p.x), p.y)).reverse(), 40); g.computeVertexNormals(); return g; }); }
+function headGeo() { return once('head', () => { const g = new THREE.SphereGeometry(0.62, 48, 36), p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const cheek = Math.exp(-Math.pow((y + 0.2) / 0.24, 2)); x *= 1 + 0.055 * cheek; if (z > 0) z *= 1 + 0.015 * cheek; if (y < -0.3) y = -0.3 + (y + 0.3) * 0.82; p.setXYZ(i, x, y, z); } g.computeVertexNormals(); return g; }); }
+const HSHAPE = { bowl: [69, 104, 116, 1.5, 11], short: [58, 88, 108, 6, 7], long: [66, 116, 128, 4.5, 6], pony: [61, 93, 112, 5, 5], bun: [57, 91, 110, 3, 4], twin: [65, 98, 114, 4.5, 7] };
+function hairGeo(hs) { return once('hair' + hs, () => { const [f, sd, bk, sc, nb] = HSHAPE[hs] || HSHAPE.bowl, U = 120, V = 34, pos = [], idx = [], D = Math.PI / 180; const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const th = i / U * Math.PI * 2 - Math.PI, a = Math.abs(th) / D; let e = f + (sd - f) * sm(44, 66, a) + (bk - sd) * sm(95, 150, a);
+      const fr = 1 - sm(46, 62, a); const w = ((th / D + 60) / 120 * nb % 1 + 1) % 1, tooth = Math.pow(Math.sin(w * Math.PI), 0.7); e += fr * (tooth * sc - sc * 0.4) + (1 - fr) * Math.sin(th * 13) * 1.6 + (hs === 'bowl' ? 0 : fr * 5 * Math.sin(th * 1.3 + 0.5));
+      const v = j / V, k = v < 0.88 ? v / 0.88 : 1, ph = (v < 0.88 ? e * k : e - (v - 0.88) / 0.12 * 3) * D, lip = v < 0.88 ? 0 : (v - 0.88) / 0.12;
+      const groove = fr * Math.pow(1 - tooth, 2) * 0.03 + (1 - fr) * (0.5 - 0.5 * Math.cos(th * 26)) * 0.01; const R = 0.667 + 0.038 * Math.sin(Math.min(1, k * 1.05) * Math.PI * 0.8) - groove * sm(0.25, 0.95, k) - lip * 0.085 - (k > 0.86 ? (k - 0.86) * 0.07 : 0);
+      const x = Math.sin(ph) * Math.sin(th) * R * 1.02, y = Math.cos(ph) * R * 1.02 + 0.02, z = Math.sin(ph) * Math.cos(th) * R - 0.012; pos.push(x, y, z); }
+  for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = j * (U + 1) + i, b = a + 1, c = a + U + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const n = g.attributes.normal; for (let j = 0; j <= V; j++) { const a = j * (U + 1), b = a + U; const m = new THREE.Vector3(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, m.x, m.y, m.z); n.setXYZ(b, m.x, m.y, m.z); } return g; }); }
+function backHair() { return once('back', () => { const U = 60, V = 20, pos = [], idx = []; for (const s of [0, 1]) for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const a = (i / U * 230 - 115) * Math.PI / 180, v = j / V; const r = (s ? 0.56 : 0.69) + Math.sin(v * Math.PI) * 0.05 - v * v * 0.08 - (s ? 0 : (0.5 - 0.5 * Math.cos(a * 16)) * 0.02), y = 0.12 - v * (0.95 + 0.05 * Math.cos(a * 5)); pos.push(-Math.sin(a) * r, y, -Math.cos(a) * r * 0.95); }
+  const n1 = (U + 1) * (V + 1); for (const s of [0, 1]) for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = s * n1 + j * (U + 1) + i, b = a + 1, c = a + U + 1, d = c + 1; s ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d); } const ed = (a, b) => { idx.push(a, b, a + n1, b, b + n1, a + n1); }; for (let i = 0; i < U; i++) ed(V * (U + 1) + i, V * (U + 1) + i + 1); for (let j = 0; j < V; j++) { ed(j * (U + 1), (j + 1) * (U + 1)); ed((j + 1) * (U + 1) + U, j * (U + 1) + U); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }); }
+function tailGeo(r, len) { return once('tail' + r + len, () => { const g = new THREE.LatheGeometry(new THREE.SplineCurve([[0, 0], [r * 0.5, -0.015], [r * 0.88, -len * 0.16], [r, -len * 0.4], [r * 0.84, -len * 0.68], [r * 0.42, -len * 0.92], [0, -len]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(28).map((q) => new THREE.Vector2(Math.max(0.0005, q.x), q.y)).reverse(), 45), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), k = 1 - (0.5 - 0.5 * Math.cos(a * 9)) * 0.1; p.setXYZ(i, x * k, y, z * k - Math.pow(-y / len, 2) * 0.08); } g.computeVertexNormals(); return g; }); }
+function bunGeo() { return once('bun', () => { const g = new THREE.SphereGeometry(0.25, 40, 24), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), k = 1 - (0.5 - 0.5 * Math.cos(a * 7 + y * 14)) * 0.07; p.setXYZ(i, x * k, y * 0.86, z * k); } g.computeVertexNormals(); return g; }); }
+function blushTex() { return once('blush', () => canvasTex(96, 64, (c, w, h) => { const q = c.createRadialGradient(48, 32, 2, 48, 32, 32); q.addColorStop(0, 'rgba(255,120,140,.85)'); q.addColorStop(0.55, 'rgba(255,130,150,.45)'); q.addColorStop(1, 'rgba(255,140,160,0)'); c.save(); c.translate(48, 32); c.scale(1.45, 1); c.translate(-48, -32); c.fillStyle = q; c.fillRect(0, 0, w, h); c.restore(); })); }
 function minimi(shirt, hair, wear, mood) {
   const g = new THREE.Group();
   const sh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ color: 0x3a2a20, transparent: true, opacity: 0.22, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.045; g.add(sh);
   const body = new THREE.Group(); g.add(body); g.userData.body = body;
   const top = (wear && wear.top) || 'tee', shoes = (wear && wear.shoes) || 'sneaker';
-  const legs = []; for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(0.17 * sx, 0.55, 0); body.add(piv); add(new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.35, 6, 12), mat(top === 'dress' || top === 'hanbok' ? 0xffe0c7 : top === 'coat' ? 0x3a3550 : 0x5b6ee1)), 0, -0.25, 0, piv); legs.push(piv); }
-  const arms = []; for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(0.44 * sx, 1.2, 0); body.add(piv); add(new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.32, 6, 10), mat(shirt)), 0, -0.22, 0, piv); add(sph(0.09, 0xffe0c7), 0, -0.47, 0, piv); piv.rotation.z = 0.12 * sx; arms.push(piv); }
+  const SKIN = 0xffdcc2, skin = mat(SKIN, { roughness: 0.62 }), long = top === 'coat' || top === 'hood' || top === 'padding' || top === 'shirt' || top === 'hanbok', bare = top === 'dress' || top === 'hanbok';
+  const pantC = top === 'coat' ? 0x3a3550 : 0x4f64c4, legs = []; for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(0.165 * sx, 0.58, 0); body.add(piv);
+    if (bare) add(new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.36, 8, 16), skin), 0, -0.26, 0, piv);
+    else { add(new THREE.Mesh(lathe([[0.001, 0.08], [0.165, 0.06], [0.172, -0.1], [0.158, -0.36], [0.165, -0.4], [0.15, -0.425], [0.001, -0.425]]), mat(pantC, { roughness: 0.9 })), 0, 0, 0, piv); add(new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.1, 6, 12), skin), 0, -0.44, 0, piv); } legs.push(piv); }
+  const arms = []; for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(0.36 * sx, 1.22, 0); body.add(piv); const thick = top === 'padding' ? 1.35 : top === 'coat' || top === 'hood' ? 1.15 : 1, sm = mat(shirt, { roughness: 0.88 });
+    if (long) { const sl = add(new THREE.Mesh(lathe([[0.001, 0.09], [0.07, 0.075], [0.105, 0.0], [0.1, -0.2], [0.108, -0.36], [0.112, -0.4], [0.092, -0.415], [0.001, -0.4]]), sm), 0, 0, 0, piv); sl.scale.set(thick, 1, thick); }
+    else { add(new THREE.Mesh(lathe([[0.001, 0.09], [0.075, 0.07], [0.115, -0.02], [0.13, -0.17], [0.12, -0.185], [0.001, -0.17]]), sm), 0, 0, 0, piv); add(new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.26, 8, 14), skin), 0, -0.22, 0, piv); }
+    const hd = add(new THREE.Mesh(new THREE.SphereGeometry(0.092, 20, 16), skin), 0, -0.455, 0, piv); hd.scale.set(0.92, 1.08, 1); add(new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), skin), -0.055 * sx, -0.43, 0.058, piv); piv.rotation.z = 0.16 * sx; arms.push(piv); }
   g.userData.legs = legs; g.userData.arms = arms;
   if (top === 'dress') { add(rbox(0.7, 0.5, 0.46, shirt, 0.2), 0, 1.08, 0, body); add(cyl(0.34, 0.56, 0.6, shirt, 28), 0, 0.62, 0, body); }
-  else if (top === 'hanbok') { const chima = new THREE.Color(shirt).offsetHSL(0.5, 0, -0.08).getHex(); add(rbox(0.72, 0.36, 0.48, shirt, 0.16), 0, 1.16, 0, body); add(cyl(0.36, 0.62, 0.78, chima, 28), 0, 0.6, 0, body); add(cyl(0.37, 0.37, 0.06, 0xffffff, 28), 0, 1.0, 0, body); const gr = new THREE.Color(shirt).offsetHSL(0, 0.1, -0.2).getHex(); add(rbox(0.12, 0.08, 0.05, gr, 0.03), 0.06, 1.08, 0.26, body); add(rbox(0.06, 0.34, 0.03, gr, 0.02), 0.04, 0.88, 0.27, body); add(rbox(0.06, 0.28, 0.03, gr, 0.02), 0.11, 0.9, 0.27, body); add(rbox(0.2, 0.05, 0.03, 0xffffff, 0.02), -0.06, 1.3, 0.25, body); }
+  else if (top === 'hanbok') { const chima = new THREE.Color(shirt).offsetHSL(0.5, 0, -0.08).getHex(); add(rbox(0.72, 0.36, 0.48, shirt, 0.16), 0, 1.16, 0, body); add(cyl(0.36, 0.62, 0.78, chima, 28), 0, 0.6, 0, body); add(cyl(0.37, 0.37, 0.06, 0xffffff, 28), 0, 1.0, 0, body); const gr = new THREE.Color(shirt).offsetHSL(0, -0.15, -0.14).getHex(); add(rbox(0.12, 0.08, 0.05, gr, 0.03), 0.06, 1.08, 0.3, body); add(rbox(0.06, 0.34, 0.03, gr, 0.02), 0.04, 0.88, 0.4, body); add(rbox(0.06, 0.28, 0.03, gr, 0.02), 0.11, 0.9, 0.4, body); add(rbox(0.2, 0.05, 0.03, 0xffffff, 0.02), -0.06, 1.3, 0.25, body); }
   else if (top === 'coat') { add(rbox(0.8, 1.0, 0.54, shirt, 0.22), 0, 0.82, 0, body); for (const sx of [-1, 1]) { for (const y of [1.0, 0.8, 0.6]) add(sph(0.032, 0x2b2340), 0.12 * sx, y, 0.28, body); const lp = add(rbox(0.16, 0.32, 0.04, new THREE.Color(shirt).offsetHSL(0, 0, -0.08).getHex(), 0.03), 0.13 * sx, 1.16, 0.27, body); lp.rotation.z = 0.35 * sx; } add(rbox(0.82, 0.07, 0.56, 0x3a2a20, 0.03), 0, 0.72, 0, body); }
   else if (top === 'padding') { add(rbox(0.8, 0.82, 0.56, shirt, 0.26), 0, 0.92, 0, body); const sh2 = new THREE.Color(shirt).offsetHSL(0, 0, -0.06).getHex(); for (const y of [0.7, 0.92, 1.14]) add(new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.66, 4, 8), mat(sh2)), 0, y, 0.27, body).rotation.z = Math.PI / 2; add(cyl(0.3, 0.3, 0.14, sh2, 20), 0, 1.36, 0, body); add(rbox(0.03, 0.7, 0.03, 0xd9d3ea, 0.01), 0, 0.92, 0.29, body); }
-  else add(rbox(0.75, 0.7, 0.5, shirt, 0.22), 0, 0.95, 0, body);
+  else { const tm = mat(shirt, { roughness: 0.9 }), t = add(new THREE.Mesh(lathe([[0.001, 1.4], [0.14, 1.395], [0.25, 1.345], [0.325, 1.24], [0.352, 1.05], [0.372, 0.8], [0.385, 0.62], [0.378, 0.59], [0.35, 0.6], [0.001, 0.62]]), tm), 0, 0, 0, body); t.scale.z = 0.8;
+    if (top === 'tee') { const nk = add(new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.024, 10, 32), mat(new THREE.Color(shirt).lerp(new THREE.Color(0xffffff), 0.45).getHex())), 0, 1.39, 0, body); nk.rotation.x = Math.PI / 2; nk.scale.y = 0.85; } }
   const lighter = new THREE.Color(shirt).lerp(new THREE.Color(0xffffff), 0.35).getHex();
-  if (top === 'hood') { const hd = add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.11, 10, 24), mat(shirt)), 0, 1.33, -0.12, body); hd.rotation.x = Math.PI / 2 - 0.4; add(rbox(0.42, 0.18, 0.05, lighter, 0.05), 0, 0.78, 0.26, body); for (const sx of [-1, 1]) add(cyl(0.015, 0.015, 0.22, 0xffffff), 0.08 * sx, 1.15, 0.27, body); }
-  if (top === 'shirt') { for (const sx of [-1, 1]) { const c = add(new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 3), mat(0xffffff)), 0.1 * sx, 1.24, 0.24, body); c.rotation.x = Math.PI / 2; c.rotation.z = Math.PI + 0.5 * sx; } for (const y of [1.08, 0.92, 0.76]) add(sph(0.03, 0xffffff), 0, y, 0.26, body); }
-  if (shoes !== 'none') { const sc = shoes === 'boots' ? 0x7a4a2a : shoes === 'slipper' ? 0xffb3c6 : 0xffffff; legs.forEach((lg) => { add(rbox(0.26, shoes === 'boots' ? 0.32 : 0.14, 0.36, sc, 0.06), 0, (shoes === 'boots' ? 0.16 : 0.07) - 0.55, 0.05, lg); if (shoes === 'sneaker') add(rbox(0.27, 0.04, 0.37, 0xff6b6b, 0.02), 0, 0.02 - 0.55, 0.05, lg); }); }
+  if (top === 'hood') { const hd = add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.11, 10, 24), mat(shirt)), 0, 1.33, -0.12, body); hd.rotation.x = Math.PI / 2 - 0.4; { const pk = add(rbox(0.4, 0.2, 0.12, lighter, 0.055), 0, 0.8, 0.255, body); } for (const sx of [-1, 1]) { const cd = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.18, 4, 8), mat(0xffffff)), 0.075 * sx, 1.14, 0.275, body); cd.rotation.x = -0.12; } }
+  if (top === 'shirt') { const w = mat(0xffffff, { roughness: 0.85 }), nk = add(new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.04, 10, 32), w), 0, 1.37, 0.01, body); nk.rotation.x = Math.PI / 2 + 0.12; nk.scale.y = 0.9; for (const sx of [-1, 1]) { const c = add(rbox(0.15, 0.1, 0.035, 0xffffff, 0.016), 0.085 * sx, 1.315, 0.2, body); c.rotation.set(-0.55, 0.25 * sx, -0.6 * sx); } const pl = add(rbox(0.07, 0.58, 0.03, lighter, 0.012), 0, 0.93, 0.283, body); for (const y of [1.14, 0.98, 0.82, 0.68]) add(new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 8), w), 0, y, 0.302, body); }
+  if (shoes !== 'none') { const sc = shoes === 'boots' ? 0x7a4a2a : shoes === 'slipper' ? 0xffb3c6 : 0xfbfaf7; legs.forEach((lg) => { const sm = mat(sc, { roughness: 0.6 }); const toe = add(new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), sm), 0, -0.49, 0.075, lg); toe.scale.set(0.95, 0.62, 1.25); const so = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.125, 0.12, 6, 20), mat(shoes === 'boots' ? 0x4a2c1a : shoes === 'slipper' ? 0xfff3ee : 0xffffff)), 0, -0.545, 0.06, lg); so.rotation.x = Math.PI / 2; so.scale.set(1.12, 1.08, 0.3);
+    if (shoes === 'boots') add(new THREE.Mesh(lathe([[0.001, 0.2], [0.15, 0.2], [0.16, 0.17], [0.145, 0.0], [0.15, -0.12], [0.001, -0.12]]), sm), 0, -0.4, 0, lg); if (shoes === 'sneaker') { const st = add(new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.018, 8, 20, Math.PI), mat(0xff6b6b)), 0, -0.47, 0.03, lg); st.scale.set(1.15, 0.7, 1); } if (shoes === 'slipper') add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), mat(0xffffff)), 0, -0.39, 0.14, lg); }); }
   const head = new THREE.Group(); head.position.set(0, 1.85, 0); body.add(head);
-  add(sph(0.62, 0xffe0c7, { roughness: 0.55 }), 0, 0, 0, head);
-  const hs = (wear && wear.hairStyle) || 'bowl', hmat = mat(hair, { roughness: 0.5 });
-  const hm = add(new THREE.Mesh(new THREE.SphereGeometry(0.66, 32, 24, 0, Math.PI * 2, 0, Math.PI * (hs === 'short' ? 0.42 : 0.55)), hmat), 0, 0.04, -0.03, head); hm.rotation.x = hs === 'short' ? -0.15 : -0.25;
-  if (hs === 'long') { const bk = add(rbox(1.18, 1.0, 0.36, hair, 0.2), 0, -0.35, -0.34, head); bk.material = hmat; for (const sx of [-1, 1]) add(rbox(0.22, 0.75, 0.3, hair, 0.1), 0.56 * sx, -0.25, -0.02, head).material = hmat; }
-  if (hs === 'pony') { add(sph(0.2, hair), 0, 0.2, -0.66, head).material = hmat; const tl = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.5, 6, 10), hmat), 0, -0.2, -0.82, head); tl.rotation.x = 0.35; add(new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 8, 16), mat(0xff6b9a)), 0, 0.1, -0.74, head).rotation.x = 1.2; }
-  if (hs === 'bun') { add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 14), hmat), 0, 0.72, -0.15, head); }
-  if (hs === 'twin') { for (const sx of [-1, 1]) add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), hmat), 0.55 * sx, 0.35, -0.2, head); }
+  add(new THREE.Mesh(headGeo(), skin), 0, 0, 0, head); for (const sx of [-1, 1]) { const er = add(new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 14), skin), 0.61 * sx, -0.06, -0.02, head); er.scale.set(0.55, 1, 0.8); }
+  const ns = add(new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10), mat(0xf6bfa2, { roughness: 0.6 })), 0, -0.075, 0.622, head); ns.scale.set(1.25, 0.8, 0.6); ns.castShadow = false;
+  const hs = (wear && wear.hairStyle) || 'bowl', hmat = mat(hair, { roughness: 0.58 });
+  add(new THREE.Mesh(hairGeo(hs), hmat), 0, 0, 0, head);
+  if (hs === 'long') add(new THREE.Mesh(backHair(), mat(hair, { roughness: 0.58, side: THREE.DoubleSide })), 0, 0, 0, head);
+  if (hs === 'pony') { const tl = add(new THREE.Mesh(tailGeo(0.17, 0.95), hmat), 0, 0.28, -0.66, head); tl.rotation.x = 0.42; add(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.042, 10, 20), mat(0xff6b9a)), 0, 0.27, -0.68, head).rotation.x = 1.9; }
+  if (hs === 'bun') { const bn = add(new THREE.Mesh(bunGeo(), hmat), 0, 0.74, -0.16, head); add(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 20), mat(0xff6b9a)), 0, 0.6, -0.14, head).rotation.x = Math.PI / 2 - 0.2; }
+  if (hs === 'twin') for (const sx of [-1, 1]) { const tl = add(new THREE.Mesh(tailGeo(0.15, 0.62), hmat), 0.6 * sx, 0.3, -0.16, head); tl.rotation.z = 0.5 * sx; add(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.035, 8, 18), mat(0xff6b9a)), 0.6 * sx, 0.31, -0.16, head).rotation.y = Math.PI / 2; }
   const face = faceOf(mood); const ink = mat(0x2b2340);
   for (const sx of [-1, 1]) {
     if (face === 'sleepy') { const e = add(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI), ink), 0.21 * sx, 0.0, 0.6, head); e.rotation.z = Math.PI; }
@@ -451,10 +480,10 @@ function minimi(shirt, hair, wear, mood) {
     else if (face === 'focus') { add(sph(0.08, 0x2b2340, { roughness: 0.2 }), 0.21 * sx, 0.0, 0.56, head); const br = add(rbox(0.18, 0.035, 0.03, 0x2b2340, 0.01), 0.21 * sx, 0.15, 0.6, head); br.rotation.z = -0.35 * sx; }
     else { const ey = (wear && wear.eyes) || 'dot';
       if (face !== 'sad' && (ey === 'smile' || (ey === 'wink' && sx < 0))) add(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.02, 8, 16, Math.PI), ink), 0.21 * sx, 0.0, 0.6, head);
-      else if (ey === 'big') { add(sph(0.12, 0x2b2340, { roughness: 0.15 }), 0.21 * sx, 0.01, 0.54, head); add(sph(0.04, 0xffffff), 0.24 * sx, 0.06, 0.65, head); add(sph(0.018, 0xffffff), 0.18 * sx, -0.04, 0.65, head); }
-      else { add(sph(0.09, 0x2b2340, { roughness: 0.2 }), 0.21 * sx, 0.02, 0.56, head); add(sph(0.03, 0xffffff), 0.23 * sx, 0.06, 0.64, head); if (ey === 'lash') for (const k of [-1, 0, 1]) { const l = add(rbox(0.015, 0.07, 0.015, 0x2b2340, 0.005), (0.21 + 0.06 * k) * sx, 0.13, 0.58, head); l.rotation.z = -0.4 * k * sx; } }
+      else if (ey === 'big') { { const e = add(sph(0.12, 0x2b2028, { roughness: 0.12 }), 0.215 * sx, 0.0, 0.55, head); e.scale.set(0.86, 1.18, 0.55); } add(sph(0.04, 0xffffff), 0.24 * sx, 0.06, 0.65, head); add(sph(0.018, 0xffffff), 0.18 * sx, -0.04, 0.65, head); }
+      else { const e = add(sph(0.088, 0x2b2028, { roughness: 0.14 }), 0.215 * sx, 0.0, 0.572, head); e.scale.set(0.82, 1.22, 0.55); e.castShadow = false; const hl = add(new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff })), 0.215 * sx + 0.022, 0.045, 0.617, head); hl.castShadow = false; hl.scale.z = 0.5; if (face !== 'sad') { const br = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.075, 4, 8), mat(new THREE.Color(hair).lerp(new THREE.Color(0x2b2028), 0.35).getHex())), 0.22 * sx, 0.165, 0.595, head); br.rotation.z = Math.PI / 2 - 0.05 * sx; br.castShadow = false; } if (ey === 'lash') for (const k of [-1, 0, 1]) { const l = add(rbox(0.015, 0.07, 0.015, 0x2b2340, 0.005), (0.21 + 0.06 * k) * sx, 0.13, 0.58, head); l.rotation.z = -0.4 * k * sx; } }
       if (face === 'sad') { const br = add(rbox(0.16, 0.03, 0.03, 0x2b2340, 0.01), 0.21 * sx, 0.17, 0.6, head); br.rotation.z = 0.35 * sx; } }
-    const bl = add(new THREE.Mesh(new THREE.CircleGeometry(0.1, 24), new THREE.MeshBasicMaterial({ color: 0xff9bb0, transparent: true, opacity: face === 'love' ? 1 : 0.75 })), 0.36 * sx, -0.14, 0.52, head); bl.rotation.y = 0.5 * sx;
+    const bl = add(new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.2), new THREE.MeshBasicMaterial({ map: blushTex(), transparent: true, depthWrite: false, opacity: face === 'love' ? 1 : 0.8 })), 0.375 * sx, -0.15, 0.548, head); bl.rotation.y = 0.62 * sx; bl.castShadow = false; bl.receiveShadow = false;
   }
   if (face === 'sad') { const m2 = add(new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI), ink), 0, -0.22, 0.6, head); }
   else if (face === 'hungry' || face === 'sleepy') { const o = add(new THREE.Mesh(new THREE.CircleGeometry(face === 'hungry' ? 0.07 : 0.045, 20), mat(0x8a2d3b, { side: THREE.DoubleSide })), 0, -0.19, 0.615, head); o.scale.y = 1.2; }
@@ -546,8 +575,10 @@ function rebuild() {
 // =============== hotspots ===============
 const labelLayer = document.getElementById('labels');
 let hotspots = [];
+function nameTag(m, name, cls) { const r = room(); if (!r || !r.salon) return; const el = document.createElement('div'); el.className = 'nameTag' + (cls ? ' ' + cls : ''); el.textContent = name; labelLayer.appendChild(el); hotspots.push({ el, pos: new THREE.Vector3(0, 2.95, 0), obj: m }); }
 function buildHotspots() {
   labelLayer.innerHTML = ''; hotspots = [];
+  if (view === 'surf' && room() && room().salon) { if (owner) nameTag(owner, '문지기', 'host'); if (visitor) nameTag(visitor, state.me ? state.me.name : '손님(나)', 'mine'); for (const gm of ghosts.values()) nameTag(gm.mesh, gm.name || '이웃'); return; }
   if (view !== 'me' && view !== 'surf') return;
   const r = room(); if (!r) return;
   const pin = (icon, label, n, pos, fn, on) => { const b = document.createElement('button'); b.className = 'pin' + (on ? ' on' : ''); b.setAttribute('aria-label', label); b.innerHTML = `${ic(icon)}${n ? `<i>${n > 99 ? '99+' : n}</i>` : ''}<span>${esc(label)}</span>`; b.addEventListener('click', fn); labelLayer.appendChild(b); hotspots.push({ el: b, pos }); };
@@ -761,7 +792,7 @@ function renderUI() {
   const r = room();
   document.body.dataset.view = view;
   document.body.classList.toggle('sampleRoom', !!(r && r.sample)); // 예시 방엔 방문자 수를 보이지 않아요
-  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-current', b.dataset.go === view || (b.dataset.go === 'me' && view === 'decorate') ? 'page' : 'false');
+  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-current', (b.dataset.go === 'salon' ? view === 'surf' && state.salon : b.dataset.go === view && !(view === 'surf' && state.salon)) || (b.dataset.go === 'me' && view === 'decorate') ? 'page' : 'false');
   const card = $('card'); const oldDrawer = card.querySelector('.drawer'); const keepScroll = oldDrawer ? oldDrawer.scrollLeft : 0; const keepTab = decoTab;
   if (view === 'loading') { card.innerHTML = '<div class="who"><h1>문 여는 중…</h1><p>방을 불러오고 있어요.</p></div>'; return; }
   if (view === 'onboard') return renderOnboard(card);
@@ -783,6 +814,7 @@ function renderUI() {
     if ($('chPost')) $('chPost').onclick = postChallenge;
     for (const b of card.querySelectorAll('[data-vadd]')) b.onclick = () => { const c = CATALOG.find((x) => x.type === b.dataset.vadd); if (!c) return; if (state.me.items.length >= 24) { toast('가구가 24개로 꽉 찼어요'); return; } state.me.items.push(it(c.type, +(Math.random() * 2 - 1).toFixed(2), +(Math.random() * 2 - 1).toFixed(2))); pushRecent(c.type); save(true); rebuild(); renderUI(); toast(`${c.name}을(를) 놓았어요! 꾸미기에서 자리를 잡아 주세요`); };
     if ($('aAway')) $('aAway').onclick = openAway;
+  } else if (view === 'surf' && r.salon) { renderSalon(card);
   } else if (view === 'surf') {
     card.innerHTML = `<div class="who">${r.sample ? '<div class="match smp">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">열쇠친구</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} <button class="exBtn" id="sTour" aria-pressed="${!!tourT}" aria-label="${tourT ? '방 투어 멈추기' : '방 투어: 8초마다 다음 방으로'}">${ic(tourT ? 'pause' : 'play')}투어</button>${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}${ageBadge(r)}${waterChip(r)}</h1><p>${esc(r.bio || '')}</p>${awayOf(r) ? `<p class="awayNote">자리 비움 · ${esc(awayOf(r))}</p>` : ''}${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => r.sample || !store.roomsByTag ? `<span>#${esc(t)}</span>` : `<button class="tagChip" data-rtag="${esc(t)}" aria-label="#${esc(t)} 방 더 찾기">#${esc(t)}</button>`).join('')}</div>` : ''}${moodChips(r)}${popularItem(state.notes)}${!state.me && urlInv && urlInv === r.id && store.claimInvite ? `<p class="invNote">지금 내 방을 만들면 ${esc(r.name)}님도 나도 열쇠코인 10개!</p>` : ''}</div>
       ${hubRow(r)}<div class="actions">${state.me ? `<button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button>` : ''}<button class="btn" id="sNote">쪽지</button>${state.me && !r.sample ? '<button class="btn" id="sDuo" aria-label="같이 찍기">📸</button>' : ''}${state.me ? ilchonBtn(r) : ''}${surfBack.length ? '<button class="btn" id="sPrev" aria-label="방금 본 방으로">← 이전</button>' : ''}<button class="btn ${state.me ? 'primary' : ''}" id="sNext">다음 방</button>${state.me ? '' : '<button class="btn primary" id="sMake">내 방 만들기</button>'}</div>`;
@@ -1146,7 +1178,7 @@ function startMine() {
   if (store.supports.feed && !postWatch) postWatch = store.watchMyPosts((ev) => { ntoast(ev.kind === 'like' ? '누군가 내 영상에 좋아요를 눌렀어요 ❤️' : ev.kind === 'reply' ? `↩️ ${ev.who}님이 내 댓글에 답글: ${ev.body}` : `${ev.who}님이 댓글을 남겼어요: ${ev.body}`); buildFeed(); refreshCoins(); });
   rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); loadStreak(); setTimeout(buildFeed, 1500); setTimeout(doorGuests, 2500);
   setTimeout(inAppNotice, 12000);
-  if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
+  if (state.toSalon) { state.toSalon = false; enterSalon(); } else if (state.returnTo) { const id = state.returnTo; state.returnTo = null; enterRoomById(id); }
 }
 var othersAt = 0;
 async function loadOthers(force) {
@@ -1175,18 +1207,19 @@ const EMO = { five: '🙌', hi: '👋', heart: '💗', jump: '⭐', laugh: '😆
 const FACES = ['laugh', 'wow', 'cry', 'angry', 'love'];
 function myActor() { return view === 'surf' ? visitor : owner; }
 function joinLiveFor(r) {
-  const id = r && !r.sample ? r.id : null;
+  const id = r && (!r.sample || r.salon) ? r.id : null;
   if (id === liveRoom && live) { applyLive(); return; }
   if (live) { live.leave(); live = null; } liveRoom = id; liveState = {}; clearGhosts(); renderLiveCount();
-  if (!id || !state.me) return;
-  const a = myActor(); const me = { name: state.me.name, shirt: state.me.shirt, hair: state.me.hair, wear: wearOf(state.me), x: a ? a.position.x : 0, z: a ? a.position.z : 0 };
+  if (!id || (!state.me && !r.salon)) return; const sf = state.me || { ...state.draft, name: '손님' };
+  const a = myActor(); const me = { name: sf.name, shirt: sf.shirt, hair: sf.hair, wear: wearOf(sf), x: a ? a.position.x : 0, z: a ? a.position.z : 0 };
   liveAt = Date.now();
   live = store.joinLive(id, me, {
     sync: (ps) => { const before = new Set(Object.keys(liveState)); liveState = ps; applyLive();
+      if (state.salon) { salonHead(); setTimeout(salonSettle, 900); }
       if (Date.now() - liveAt < 2500) return; const myId = store.info().uid, cur = room();
       for (const k of Object.keys(ps)) { if (before.has(k) || k === myId || state.blocked.has(k)) continue; const nm = ((ps[k] || [])[0] || {}).name || '이웃';
         if (view === 'me') { ntoast(`${nm}님이 내 방에 들어왔어요 🚪`); const a = myActor(); if (a) setTimeout(() => showEmote(a, 'hi'), 400); }
-        else if (cur && k === cur.id) ntoast(`방 주인 ${nm}님이 돌아왔어요`); else ntoast(`${nm}님도 이 방에 왔어요`); } },
+        else if (cur && k === cur.id) ntoast(`방 주인 ${nm}님이 돌아왔어요`); else ntoast(cur && cur.salon ? `${nm}님이 사랑방에 왔어요` : `${nm}님도 이 방에 왔어요`); } if (cur && cur.salon) { salonHead(); setTimeout(salonSettle, 600); } },
     move: (p) => { const gm = ghosts.get(p.id); if (gm) { if (gm.mesh.userData.sit) standUp(gm.mesh); gm.tx = p.x; gm.tz = p.z; gm.pose = p.pose || null; } },
     emote: (p) => { const gm = ghosts.get(p.id); if (gm && EMO[p.e]) showEmote(gm.mesh, p.e); },
     say: (p) => { const gm = ghosts.get(p.id); if (gm && !state.blocked.has(p.id) && typeof p.text === 'string') { showSay(gm.mesh, p.text); logSay(((liveState[p.id] || [])[0] || {}).name || '이웃', p.text, false); } },
@@ -1201,7 +1234,7 @@ function applyLive() {
   for (const k of keys) {
     if (ghosts.has(k)) continue; const meta = (liveState[k] || [])[0] || {};
     if (k === r.id && owner) { ghosts.set(k, { mesh: owner, isOwner: true, tx: meta.x ?? owner.position.x, tz: meta.z ?? owner.position.z, pose: meta.pose || null }); continue; }
-    const m = minimi(meta.shirt ?? 0xc7a0ff, meta.hair ?? 0x3b2a24, meta.wear); m.position.set(meta.x ?? 2.6, 0, meta.z ?? -3); roomGroup.add(m);
+    const m = minimi(meta.shirt ?? 0xc7a0ff, meta.hair ?? 0x3b2a24, meta.wear); m.position.set(meta.x ?? 2.6, 0, meta.z ?? -3); roomGroup.add(m); nameTag(m, meta.name || '이웃');
     ghosts.set(k, { mesh: m, tx: m.position.x, tz: m.position.z, name: meta.name, pose: meta.pose || null });
   }
   renderLiveCount();
@@ -1211,12 +1244,12 @@ var pokeIn = {}, pokeOut = {};
 function openLivePeople() {
   const myId = store.info().uid, r = room(); const keys = Object.keys(liveState).filter((k) => k !== myId && !state.blocked.has(k));
   const rows = keys.map((k) => { const m = (liveState[k] || [])[0] || {}; return `<div class="liveRow"><i class="liveDot" aria-hidden="true"></i><b>${esc(m.name || '이웃')}${r && k === r.id ? ' (방 주인)' : ''}</b><button class="btn" data-poke="${esc(k)}">손 흔들기</button>${r && k === r.id && view === 'surf' && owner ? '<button class="btn" data-duo="1">같이 찍기</button>' : ''}${r && k !== r.id ? `<button class="btn" data-go="${esc(k)}">방 가기</button>` : ''}</div>`; }).join('');
-  openSheet(`지금 같이 있는 사람 ${keys.length + 1}명`, '나를 포함해 지금 이 방에 있는 사람이에요. 손을 흔들면 상대에게 알림이 가요.', rows || '<p class="muted">지금은 나 혼자예요.</p>');
+  openSheet(`지금 같이 있는 사람 ${keys.length + 1}명`, state.salon ? '나를 포함해 지금 사랑방에 있는 사람이에요. 손을 흔들면 상대에게 알림이 가요.' : '나를 포함해 지금 이 방에 있는 사람이에요. 손을 흔들면 상대에게 알림이 가요.', rows || '<p class="muted">지금은 나 혼자예요.</p>');
   for (const b of sheetExtra.querySelectorAll('[data-poke]')) b.onclick = () => { const k = b.dataset.poke, now = Date.now(); if (pokeOut[k] && now - pokeOut[k] < 10000) return toast('조금 있다가 다시 흔들어 주세요'); pokeOut[k] = now; if (live && live.poke) live.poke(k); doEmote('hi'); const m = (liveState[k] || [])[0] || {}; toast(`${m.name || '이웃'}님에게 손을 흔들었어요`); b.disabled = true; setTimeout(() => { b.disabled = false; }, 10000); };
   for (const b of sheetExtra.querySelectorAll('[data-go]')) b.onclick = () => { sheet.classList.remove('open'); enterRoomById(b.dataset.go); };
   for (const b of sheetExtra.querySelectorAll('[data-duo]')) b.onclick = () => { sheet.classList.remove('open'); ootdCard('v', true); };
 }
-function renderLiveCount() { const el = $('liveCount'); if (!el) return; if (!el.onclick) el.onclick = openLivePeople; const n = Object.keys(liveState).length; el.hidden = n < 2; el.textContent = `👥 ${n}명`; el.setAttribute('aria-label', `지금 ${n}명이 이 방에 같이 있어요`); el.title = `지금 ${n}명 같이 있어요`; }
+function renderLiveCount() { const el = $('liveCount'); if (!el) return; if (!el.onclick) el.onclick = openLivePeople; const n = Object.keys(liveState).length; el.hidden = n < 2 || state.salon; el.textContent = `${n}명`; el.setAttribute('aria-label', `지금 ${n}명이 이 방에 같이 있어요`); el.title = `지금 ${n}명 같이 있어요`; }
 function showEmote(m, kind) {
   const el = document.createElement('div'); el.className = 'emoteFx'; el.textContent = EMO[kind]; labelLayer.appendChild(el);
   emotes.push({ m, el, t0: clock.getElapsedTime(), jump: kind === 'jump', wave: kind === 'hi' || kind === 'five' });
@@ -1305,6 +1338,7 @@ function showSay(mesh, text) {
   setTimeout(() => { el.remove(); hotspots = hotspots.filter((h) => h !== hs); if (mesh.userData.say === hs) mesh.userData.say = null; }, 5000);
 }
 function openSay() {
+  if (state.salon && view === 'surf') { const i = $('salIn'); return i ? i.focus() : joinFirst('salon', '이야기하려면 내 방부터 만들어요'); }
   if (!state.me) { const v = visiting(); openSheet('말풍선으로 말하기', '내 방을 만들면 이름을 걸고 말할 수 있어요. 인사·하트·점프는 지금도 해 볼 수 있어요.', '<div class="actions"><button class="btn primary" id="sayJoin">내 방 만들기</button></div>'); $('sayJoin').onclick = () => joinFirst(v && v.id); return; }
   const r = room(); if (!r || r.id !== sayLogRoom) { sayLog = []; sayLogRoom = r ? r.id : null; }
   const logH = sayLog.length ? `<div class="sayLog" aria-label="최근 말풍선">${sayLog.map((x) => `<p class="${x.mine ? 'me' : ''}"><b>${esc(x.mine ? '나' : x.who)}</b> ${esc(x.text)} <span>${esc(ago(x.at))}</span></p>`).join('')}</div>` : '';
@@ -1684,7 +1718,7 @@ function guestCount(r) {
 }
 const JOIN_WHY = { me: '이름만 적으면 내 방이 생겨요', photo: '오늘의 한 장을 걸 내 방부터 만들어요', notes: '쪽지를 받을 내 방부터 만들어요' };
 function joinFirst(returnTo, why) {
-  state.returnTo = returnTo || null; sheet.classList.remove('open');
+  state.returnTo = returnTo === 'salon' ? null : returnTo || null; state.toSalon = returnTo === 'salon'; state.salon = false; sheet.classList.remove('open');
   view = 'onboard'; obStep = 1; rebuild(); toast(why || '먼저 내 방을 만들어요');
 }
 function doorFx() {
@@ -1693,13 +1727,38 @@ function doorFx() {
   let el = $('doorFx'); if (!el) { el = document.createElement('div'); el.id = 'doorFx'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><i></i>'; document.body.appendChild(el); }
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
+// Day 180: 사랑방 — 모두가 모이는 방. 말은 3일 남고, 지금 있는 사람은 미니미로 보여요
+const SAL_SPOTS = [[1.9, 1.9], [-1.3, 2.4], [2.2, -0.6], [-1.9, 0.9], [0.4, 3.1], [3.6, 0.6], [-3.4, 2.4], [1.7, 3.9], [2.4, -2.6], [-0.6, 4.3]];
+// 다른 사람과 겹쳐 서면 아이디가 뒤인 쪽이 가장 빈 자리로 옮겨요
+function salonSettle() { if (!state.salon || !visitor || walk || visitor.userData.sit) return; const my = String(store.info().uid), ot = [...ghosts].map(([k, g]) => [String(k), g.tx, g.tz]); const hit = ot.some(([k, x, z]) => k < my && Math.hypot(x - visitor.position.x, z - visitor.position.z) < 0.95); if (!hit) return; const best = SAL_SPOTS.map(([x, z]) => [x, z, Math.min(...ot.map(([, a, b]) => Math.hypot(a - x, b - z)))]).sort((a, b) => b[2] - a[2])[0]; walk = { m: visitor, x: best[0], z: best[1] }; if (live) live.move(best[0], best[1]); }
+let salMsgs = [], salOff = null, salT = null;
+async function enterSalon() {
+  if (view === 'loading') return; stopTour(); state.salon = true; view = 'surf'; state.notes = []; state.counts = { today: 0, total: 0, knock: 0 };
+  rebuild(); if (visitor) { const spots = SAL_SPOTS; const h = [...String(store.info().uid || Math.random())].reduce((q, c) => (q * 31 + c.charCodeAt(0)) >>> 0, 7), sp = spots[h % spots.length], jx = ((h >> 5) % 10 - 5) * 0.05, jz = ((h >> 9) % 10 - 5) * 0.05; visitor.position.set(sp[0] + jx, 0, sp[1] + jz); visitor.rotation.y = Math.atan2(0.2 - sp[0], 0.5 - sp[1]) * 0.5 + 0.35; } if (owner) { owner.position.set(-1.7, 0, -2.4); owner.rotation.y = 0.5; owner.userData.npc = { next: 1e9, to: null }; }
+  requestAnimationFrame(() => requestAnimationFrame(doorFx)); syncMusic(); joinLiveFor(SALON); setTimeout(() => { if (state.salon && owner) showSay(owner, state.me ? `${state.me.name}님, 어서 와요!` : '어서 와요! 편하게 둘러봐요'); }, 1100);
+  await loadSalon(); if (salOff) salOff(); salOff = store.salonWatch ? store.salonWatch(() => { clearTimeout(salT); salT = setTimeout(loadSalon, 150); }) : null;
+}
+async function loadSalon() { if (!state.salon || view !== 'surf') { if (salOff) { salOff(); salOff = null; } return; } try { salMsgs = (await store.salonList()).filter((m) => !state.blocked.has(m.by)); } catch (e) { salMsgs = null; } drawSalon(); }
+function salonHead() { const n = Math.max(1, Object.keys(liveState).filter((k) => !state.blocked.has(k)).length), el = $('salN'); if (el) el.textContent = `지금 ${n}명`; }
+function drawSalon() { const box = $('salList'); if (!box) return; const me = store.info().uid, stick = box.scrollHeight - box.scrollTop - box.clientHeight < 60 || !box.dataset.on; box.dataset.on = '1';
+  if (!salMsgs) { box.innerHTML = '<p class="salEmpty">대화를 불러오지 못했어요. 잠시 뒤 다시 들어와 주세요.</p>'; return; }
+  let prev = null; box.innerHTML = salMsgs.length ? salMsgs.map((m) => { const mine = m.by === me, same = prev && prev.by === m.by && m.at - prev.at < 180000; prev = m; return `<div class="sal${mine ? ' mine' : ''}${same ? ' same' : ''}">${same || mine ? '' : `<button class="salWho" data-sgo="${esc(m.by)}"><i style="background:${hex(m.shirt || 0xc7a0ff)}"></i>${esc(m.who)}</button>`}<button class="salTx" data-sm="${esc(m.id)}">${esc(m.text)}</button><time>${esc(ago(m.at))}</time></div>`; }).join('') : '<p class="salEmpty">아직 조용해요. 첫마디를 건네 보세요.</p>';
+  for (const b of box.querySelectorAll('[data-sgo]')) b.onclick = () => { if (b.dataset.sgo === me) return go('me'); enterRoomById(b.dataset.sgo); };
+  for (const b of box.querySelectorAll('[data-sm]')) b.onclick = () => { const m = salMsgs.find((x) => String(x.id) === b.dataset.sm); if (!m) return; const mine = m.by === me; openSheet(mine ? '내가 한 말' : `${m.who}님이 한 말`, `“${m.text}”`, `<div class="actions">${mine ? '<button class="btn" id="smDel">지우기</button>' : `<button class="btn primary" id="smGo">방에 놀러 가기</button><button class="btn" id="smRep">신고</button><button class="btn" id="smBlk">차단</button>`}</div>`);
+    if ($('smDel')) $('smDel').onclick = async () => { try { await store.salonDel(m.id); sheet.classList.remove('open'); loadSalon(); } catch (e) { toast('지우지 못했어요'); } }; if ($('smGo')) $('smGo').onclick = () => { sheet.classList.remove('open'); enterRoomById(m.by); }; if ($('smRep')) $('smRep').onclick = () => askReport('salon', m.id, '이 말'); if ($('smBlk')) $('smBlk').onclick = () => { if (!state.me) return toast('내 방을 만들면 차단할 수 있어요'); askBlock(m.by, m.who, () => loadSalon()); }; };
+  if (stick) box.scrollTop = box.scrollHeight; }
+function renderSalon(card) { if ($('salList')) { salonHead(); return; } card.dataset.theme = 'basic';
+  card.innerHTML = `<div class="salon"><header><h1>사랑방</h1><button id="salN" type="button">지금 1명</button><small>말은 3일 동안 남아요</small></header><div class="salList" id="salList" role="log" aria-live="polite" aria-label="사랑방 대화"><p class="salEmpty">대화를 불러오는 중…</p></div>${state.me ? '<form id="salF"><input id="salIn" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="같이 있는 사람에게 말 걸기" aria-label="사랑방에 할 말"><button class="btn primary" type="submit">보내기</button></form>' : '<button class="btn primary" id="salJoin">내 방 만들고 이야기하기</button>'}</div>`;
+  if ($('salJoin')) $('salJoin').onclick = () => joinFirst('salon', '이름만 정하면 바로 이야기할 수 있어요');
+  if ($('salF')) $('salF').onsubmit = async (e) => { e.preventDefault(); const i = $('salIn'), v = i.value.trim(); if (!v || i.dataset.busy) return; if (Date.now() - lastSayAt < 2100) return toast('조금 천천히 말해 주세요'); i.dataset.busy = '1'; i.value = ''; try { await store.salonSay(v); lastSayAt = Date.now(); const a = myActor(); if (a) showSay(a, v); if (live) live.say(v.slice(0, 40)); await loadSalon(); const bx = $('salList'); if (bx) bx.scrollTop = bx.scrollHeight; } catch (er) { i.value = v; if (!(er && er.code === 'BAD_WORDS')) toast(/too_fast/.test(String(er && er.message)) ? '조금 천천히 말해 주세요' : '보내지 못했어요. 다시 눌러 주세요'); } finally { delete i.dataset.busy; i.focus({ preventScroll: true }); } };
+  $('salN').onclick = openLivePeople; salonHead(); if (salMsgs && salMsgs.length) drawSalon(); }
 let tourT = null;
 function startTour() { stopTour(); toast('8초마다 다음 방으로 넘어가요. 화면을 누르면 멈춰요'); tourT = setInterval(() => { if (view !== 'surf' || sheet.classList.contains('open') || document.hidden) return; enterRoom(state.visitIndex + 1); }, 8000); renderUI(); }
 function stopTour(msg) { if (!tourT) return; clearInterval(tourT); tourT = null; if (msg) toast(msg); if (view === 'surf') renderUI(); }
 renderer.domElement.addEventListener('pointerdown', () => stopTour('방 투어를 멈췄어요'));
 async function enterRoom(i) {
   if (!state.others.length) await loadOthers();
-  state.visitIndex = ((i % state.others.length) + state.others.length) % state.others.length;
+  state.salon = false; state.visitIndex = ((i % state.others.length) + state.others.length) % state.others.length;
   view = 'surf'; state.notes = []; state.counts = { today: 0, total: 0, knock: 0 };
   rebuild();
   clearTimeout(state.teaT); { const rid = visiting() && visiting().id; state.teaT = setTimeout(() => serveTea(rid), 45000); }
@@ -1721,12 +1780,14 @@ function go(v) { if (v !== 'decorate') { multiOn = false; multiSel.clear(); if (
   if (!state.me) return;
   const prev = view; selected = -1; sheet.classList.remove('open');
   if (v === 'surf') { if (prev !== 'surf') loadOthers().then(() => enterRoom(0)); return; }
-  view = v;
+  view = v; state.salon = false;
   if (prev === 'surf') { rebuild(); refreshCounts(); loadExtras(state.me); syncMusic(); joinLiveFor(state.me); } else { buildHotspots(); renderUI(); }
 }
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
   const g = b.dataset.go;
   if (view === 'onboard' || view === 'loading') return;
+  if (g === 'salon') { sheet.classList.remove('open'); return state.salon && view === 'surf' ? undefined : enterSalon(); }
+  if (g === 'surf' && state.salon && state.me) { state.salon = false; return loadOthers().then(() => enterRoom(0)); }
   if (!state.me && g === 'surf') { sheet.classList.remove('open'); if (view === 'surf' && visiting()) { surfBack.push(visiting().id); return enterRoom(state.visitIndex + 1); } return guestLook(); }
   if (!state.me && g === 'feed') { stopTour(); return openShorts({}); }
   if (!state.me) return joinFirst(view === 'surf' && visiting() ? visiting().id : null, JOIN_WHY[g]);
@@ -1967,9 +2028,11 @@ if (!navigator.onLine && offBar) offBar.hidden = false;
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) { sheet.classList.remove('open'); if (lastFocus && lastFocus.focus) lastFocus.focus(); } });
 boot();
 // 가구 목록 그림(furn.webp)을 만드는 도구 — thumbs.py가 부름
+function shootMini(list, w = 420, h = 560) { const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(w, h); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; const sc = new THREE.Scene(); sc.background = new THREE.Color(0xdfeefb); sc.environment = scene.environment; sc.environmentIntensity = scene.environmentIntensity; sc.add(new THREE.HemisphereLight(0xeaf4ff, 0xc9a27a, 1.25)); const l = new THREE.DirectionalLight(0xfff3e0, 2.1); l.position.set(4, 8, 6); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.02; l.shadow.camera.left = l.shadow.camera.bottom = -3; l.shadow.camera.right = l.shadow.camera.top = 3; sc.add(l); const out = []; const cam = new THREE.PerspectiveCamera(26, w / h, 0.1, 50);
+  for (const [sh, ha, we, mo, ang] of list) { const m = minimi(sh, ha, we, mo); m.rotation.y = ang || 0; sc.add(m); cam.position.set(0, 1.9, 6.6); cam.lookAt(0, 1.28, 0); r.render(sc, cam); out.push(r.domElement.toDataURL('image/jpeg', 0.92)); sc.remove(m); } r.dispose(); r.forceContextLoss(); return out; }
 function shootThumbs(px = 160) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(px, px); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; const sc = new THREE.Scene(); sc.environment = scene.environment; sc.environmentIntensity = scene.environmentIntensity; sc.add(new THREE.HemisphereLight(0xeaf4ff, 0xc9a27a, 1.5)); const l = new THREE.DirectionalLight(0xfff3e0, 2.3); l.position.set(5, 9, 6); sc.add(l); const out = {};
   for (const c of CATALOG) { const g = build(c.type, undefined, { type: c.type }); if (!g) continue; const w = WALL_TYPES.includes(c.type); sc.add(g); g.updateMatrixWorld(true); const b = new THREE.Box3(), t = new THREE.Box3(); g.traverse((o) => { if (o.isMesh && o.visible && !(o.material && o.material.transparent && o.material.opacity < 0.2)) { t.setFromObject(o); b.union(t); } }); const m = b.getCenter(new THREE.Vector3());
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100), dir = w ? new THREE.Vector3(0.25, 0.12, 1) : new THREE.Vector3(1, 0.78, 1); cam.position.copy(m).add(dir.normalize().multiplyScalar(30)); cam.lookAt(m); cam.updateMatrixWorld(); let e = 0; const v = new THREE.Vector3(); for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { v.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); e = Math.max(e, Math.abs(v.x), Math.abs(v.y)); }
     e *= 1.04; cam.left = -e; cam.right = e; cam.top = e; cam.bottom = -e; cam.updateProjectionMatrix(); r.render(sc, cam); out[c.type] = r.domElement.toDataURL('image/png'); sc.remove(g); }
   r.dispose(); r.forceContextLoss(); return out; }
-window.__doory = { shootThumbs, lift: () => ({ lift, liftWant, m: measureLift(), previewK, view }), receiveSet: (r) => receiveSet(r), dbgSel: () => ({ sel: selected, multi: [...multiSel], on: multiOn, view }), itemScreen: () => { const r = renderer.domElement.getBoundingClientRect(); return itemMeshes.map((g, i) => { if (g.userData.wall || g.userData.hidden) return null; const v = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); v.project(camera); return { i, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, type: state.me.items[i] && state.me.items[i].type }; }).filter(Boolean); }, setPrev: (y, z) => { PREV_Y = y; PREV_Z = z; previewK = 0.5; }, serveTea, addBlooms, confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { enterSalon, shootThumbs, shootMini, lift: () => ({ lift, liftWant, m: measureLift(), previewK, view }), receiveSet: (r) => receiveSet(r), dbgSel: () => ({ sel: selected, multi: [...multiSel], on: multiOn, view }), itemScreen: () => { const r = renderer.domElement.getBoundingClientRect(); return itemMeshes.map((g, i) => { if (g.userData.wall || g.userData.hidden) return null; const v = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); v.project(camera); return { i, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, type: state.me.items[i] && state.me.items[i].type }; }).filter(Boolean); }, setPrev: (y, z) => { PREV_Y = y; PREV_Z = z; previewK = 0.5; }, serveTea, addBlooms, confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };

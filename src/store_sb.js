@@ -408,3 +408,13 @@ export async function deleteAccount() {
   try { localStorage.clear(); } catch (e) {}
 }
 export async function moveLink() { const { data } = await sbc().auth.getSession(); const t = data.session && data.session.refresh_token; if (!t) throw new Error('no session'); return location.origin + location.pathname + '?move=' + encodeURIComponent(t); }
+
+// ───────── Day 180: 사랑방(모두가 모이는 방) ─────────
+supports.salon = true;
+const toSay = (m) => ({ id: m.id, by: m.author, who: m.name, text: m.body, shirt: m.shirt, at: Date.parse(m.created_at) });
+export async function salonList() { return must(await withTimeout(sbc().from('salon_msgs').select('*').order('id', { ascending: false }).limit(60))).map(toSay).reverse(); }
+export async function salonSay(text) { const r = await sbc().from('salon_msgs').insert({ body: String(text).trim().slice(0, 80) }); if (r.error) throw r.error; }
+export async function salonDel(id) { must(await sbc().from('salon_msgs').delete().eq('id', id)); }
+export function salonWatch(cb) { const ch = sbc().channel('salon-msgs').on('postgres_changes', { event: '*', schema: 'public', table: 'salon_msgs' }, () => cb()).subscribe(); return () => { try { sbc().removeChannel(ch); } catch (e) {} }; }
+// 들어가지 않고 지금 몇 명 있는지만 보기
+export function salonPeek(cb) { let ch; try { ch = sbc().channel('live:salon'); ch.on('presence', { event: 'sync' }, () => cb(Object.keys(ch.presenceState()).length)).subscribe(); } catch (e) { return () => {}; } return () => { try { sbc().removeChannel(ch); } catch (e) {} }; }

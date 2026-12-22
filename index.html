@@ -439,6 +439,13 @@ body.feedOpen #sheet{z-index:10}body.feedOpen #toast{z-index:11}
 .fdTabs button{white-space:nowrap}
 #termsBar.inappBar button{margin-left:0}#termsBar.inappBar [data-mv]{margin-left:auto;background:#2a66cc;color:#fff;min-height:36px;padding:6px 16px}#termsBar.inappBar button:last-child{min-height:36px}
 body.sampleRoom .counter{visibility:hidden}
+.nameTag{position:absolute;left:0;top:0;pointer-events:none;font-size:12px;font-weight:700;color:#26213a;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}.nameTag.mine{color:#2a66cc}.nameTag.host{color:#a34a12}.night .nameTag{color:#fff;text-shadow:0 0 3px #14172b,0 0 4px #14172b,0 0 6px #14172b}.night .nameTag.mine{color:#9fd0ff}.night .nameTag.host{color:#ffc79b}
+.salon{width:100%;display:flex;flex-direction:column;gap:10px}.salon header{display:flex;align-items:baseline;gap:8px}.salon header button{border:0;background:none;padding:6px 4px;margin:-6px 0;font:700 13px 'Noto Sans KR',system-ui,sans-serif;color:#167050;cursor:pointer}.salon header small{margin-left:auto;font-size:12px;color:#7d778f}
+.salList{height:min(27vh,230px);overflow-y:auto;overscroll-behavior:contain;margin:0 -18px;padding:2px 18px;display:flex;flex-direction:column;gap:3px;scrollbar-width:thin}.salList::before{content:'';flex:1}
+.sal{display:grid;grid-template-columns:auto auto 1fr;align-items:end;gap:2px 6px;margin-top:8px}.sal.same{margin-top:0}.sal.mine{grid-template-columns:1fr auto}.salWho{grid-column:1/-1;border:0;background:none;font:700 12.5px 'Noto Sans KR',system-ui,sans-serif;color:#26213a;display:flex;align-items:center;gap:5px;padding:0;justify-self:start;cursor:pointer}.salWho i{width:14px;height:14px;border-radius:5px}
+.salTx{border:0;background:#f1eff5;color:#26213a;font:500 14.5px/1.45 'Noto Sans KR',system-ui,sans-serif;text-align:left;padding:8px 12px;border-radius:4px 14px 14px 14px;overflow-wrap:anywhere;cursor:pointer;max-width:min(270px,70vw);justify-self:start}.sal.same .salTx{border-radius:14px}.sal.mine .salTx{background:#2a66cc;color:#fff;border-radius:14px 4px 14px 14px;grid-column:2;grid-row:1}.sal time{font-size:11px;color:#8c869c;padding-bottom:3px;white-space:nowrap}.sal.mine time{grid-column:1;grid-row:1;justify-self:end}
+.salEmpty{color:#7d778f;font-size:14px;text-align:center;margin:auto 0 24px!important}
+#salF{display:flex;gap:8px}#salF input{flex:1;height:46px;border:1px solid #d5d0e0;border-radius:12px;padding:0 14px;font:inherit;font-size:16px;color:#26213a}#salF input:focus{border-color:#2a66cc;outline:2px solid rgba(42,102,204,.2)}#salF .btn{padding:0 16px}
 .invNote{margin:6px 0 0;padding:7px 10px;border-radius:12px;background:#fff4d6;color:#7a4b00;font-size:14px}
 body[data-view=onboard] #toast{bottom:auto;top:100px}
 body[data-view=onboard] .tabs,body[data-view=onboard] .hint{display:none}
@@ -566,7 +573,7 @@ body[data-view=decorate] .counter{visibility:hidden}
 .decoGrip>span{align-self:center}
 .juke button{border:0!important}
 </style>
-<link rel="preload" href="app.b20f21ad0e.js" as="script">
+<link rel="preload" href="app.6d391424a6.js" as="script">
 <link rel="preconnect" href="https://orhxhtiioobkvqvvmuoc.supabase.co" crossorigin>
 </head>
 <body data-view="me">
@@ -591,7 +598,7 @@ body[data-view=decorate] .counter{visibility:hidden}
   <nav class="tabs" aria-label="도어리 메뉴">
     <button data-go="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M10 20v-6h4v6"/></svg>내 방</button>
     <button data-go="surf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 15c3 0 3-3 6-3s3 3 6 3 3-3 6-3"/><path d="M2 19c3 0 3-3 6-3s3 3 6 3 3-3 6-3"/></svg>파도타기</button>
-    <button data-go="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/></svg>오늘의 한 장</button>
+    <button data-go="salon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5h12v8H9l-3 3v-3H3z"/><path d="M18 9h3v8h-2v3l-3-3h-5"/></svg>사랑방</button>
     <button data-go="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>피드</button>
     <button data-go="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4"/></svg>쪽지</button>
   </nav>
@@ -606,6 +613,6 @@ body[data-view=decorate] .counter{visibility:hidden}
 </div>
 <script>window.DOORY_CONFIG={"supabaseUrl": "https://orhxhtiioobkvqvvmuoc.supabase.co", "supabaseKey": "sb_publishable_Lf5nuTA6b_LI6lF7wz1F3g_4Xm6AwSB"};</script>
 <script>if ('serviceWorker' in navigator && /github\.io$|doory\.kr$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(function(){});</script>
-<script src="app.b20f21ad0e.js"></script>
+<script src="app.6d391424a6.js"></script>
 </body>
 </html>

@@ -190,3 +190,8 @@ export async function myWrittenNotes() { return []; }
 export function watchRoomNotes() { return () => {}; }
 export async function myHiddenPosts() { return []; }
 export async function roomsByTag() { return []; }
+
+const _salon = []; export async function salonList() { return _salon.slice(); }
+export async function salonSay(text) { _salon.push({ id: _salon.length + 1, by: 'me', who: '나', text, at: Date.now() }); }
+export async function salonDel(id) { const i = _salon.findIndex((m) => m.id === id); if (i >= 0) _salon.splice(i, 1); }
+export function salonWatch() { return () => {}; }
