@@ -25,7 +25,7 @@ const NEWYEAR = (() => { const d = KST(); return (d.getUTCMonth() === 11 && d.ge
 const XMAS_DAY = (() => { const d = KST(); return d.getUTCMonth() === 11 && (d.getUTCDate() === 24 || d.getUTCDate() === 25); })();
 const CATALOG = [
   ...(XMAS_SEASON ? [{ type: 'sleigh', name: '산타 썰매', tag: '크리스마스 한정' }] : []),
-  { type: 'xtree', name: '크리스마스 트리', tag: '겨울 한정' }, { type: 'fireplace', name: '벽돌 벽난로', tag: '겨울 한정' }, { type: 'cocoa', name: '코코아 테이블', tag: '겨울 한정' }, { type: 'snowman', name: '눈사람', tag: '겨울 한정' }, { type: 'gift', name: '선물 상자', tag: '겨울 한정' },
+  { type: 'xtree', name: '크리스마스 트리', tag: '겨울 한정' }, { type: 'fireplace', name: '벽돌 벽난로', tag: '겨울 한정' }, { type: 'cocoa', name: '코코아 테이블', tag: '겨울 한정' }, { type: 'snowman', name: '눈사람', tag: '겨울 한정' }, { type: 'gift', name: '선물 상자', tag: '겨울 한정' }, { type: 'pouch', name: '복주머니', tag: '새해 한정' }, { type: 'tteokguk', name: '떡국 상', tag: '새해 한정' }, { type: 'sunrise', name: '해돋이 액자', tag: '새해 한정' },
   { type: 'cake100', name: '도어리 100일 케이크', tag: 'Day 100 기념' },
   { type: 'discoball', name: '미러볼', lv: 2 }, { type: 'trophy', name: '황금 트로피', lv: 3 }, { type: 'rainbow', name: '무지개 아치', lv: 4 },
   { type: 'neon', name: '네온사인', shop: 'furn:neon', price: 35 }, { type: 'arcade', name: '오락기', shop: 'furn:arcade', price: 45 }, { type: 'piano', name: '업라이트 피아노', shop: 'furn:piano', price: 60 }, { type: 'aquarium', name: '대형 수족관', shop: 'furn:aquarium', price: 80 },
@@ -55,7 +55,7 @@ const PRESETS = {
   camp: { name: '캠핑', wall: 'mint', floor: 'walnut', items: [it('beanbag', 0.6, 1.2, 0.4, 0x7cc576), it('guitar', -1.2, 2.0, 0.8), it('plant', -4.3, -3.0), it('plant', -4.3, 3.6), it('plant', 4.3, -2.4), it('fishbowl', -1.6, -4.1), it('lamp', 4.3, 1.6), it('rug', 0.4, 0.8, 0, 0xe9a35b), it('bed', -3.3, 0.2, 0, 0x7cc576)] },
   winter: { name: '겨울밤', wall: 'sky', floor: 'wood', items: [it('xtree', 3.6, 2.8), it('snowman', 1.4, 3.6, 0.3), it('gift', 2.4, 1.4, 0.4), it('sofa', -3.6, 0.8, Math.PI / 2, 0x8ec5ff), it('rug', 0.4, 0.8, 0, 0xff6b6b), it('lamp', -4.2, 3.4), it('bed', -3.3, -2.4, 0), it('shelf', 4.1, -4.35)] },
 };
-const WALL_TYPES = ['poster', 'wallshelf', 'garland', 'neon'];
+const WALL_TYPES = ['poster', 'wallshelf', 'garland', 'neon', 'sunrise'];
 const COLORABLE = ['poster', 'garland', 'bed', 'chair', 'rug', 'sofa', 'beanbag', 'cat', 'gift', 'fridge', 'cushion', 'starrug'];
 const ITEM_COLORS = [0xff8fab, 0xffb3c6, 0xff6b6b, 0xff9f5a, 0xffd166, 0xfff1a8, 0x7cc576, 0x3fae8a, 0x7ec8e3, 0x8ec5ff, 0x4a6fd8, 0xc7a0ff, 0x9b6bd6, 0xe9a35b, 0x8a5a3c, 0x5a4d6b, 0x2b2340, 0xbfc5d2, 0xfff7ef, 0xffffff];
 const awayOf = (r) => { const w = r && Array.isArray(r.items) ? r.items.find((d) => d.type === '_wear') : null; return w && typeof w.away === 'string' ? w.away.slice(0, 30) : ''; };
@@ -284,6 +284,19 @@ function build(type, color, item) {
       for (const sx of [-1, 1]) A(sph(0.05, 0x2b2340), 0.15 * sx, 1.58, 0.38);
       A(cyl(0.3, 0.3, 0.06, 0x2b2340), 0, 1.86, 0); A(cyl(0.2, 0.2, 0.36, 0x2b2340), 0, 2.06, 0);
       const sc = A(new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.07, 8, 24), mat(0xe0457a)), 0, 1.15, 0); sc.rotation.x = Math.PI / 2; g.userData.r = 0.7; break; }
+    case 'pouch': { const c = color ?? 0xe0384f; const b = A(sph(0.42, c), 0, 0.42, 0); b.scale.set(1, 0.95, 1); const nk = A(cyl(0.16, 0.26, 0.22, c, 20), 0, 0.85, 0);
+      A(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 20), mat(0xffd166)), 0, 0.8, 0).rotation.x = Math.PI / 2; for (const sx of [-1, 1]) { const t = A(cyl(0.025, 0.025, 0.3, 0xffd166, 8), 0.1 * sx, 0.68, 0.17); t.rotation.z = 0.5 * sx; A(sph(0.05, 0xffd166), 0.17 * sx, 0.55, 0.18); }
+      const tex = canvasTex(128, 128, (gg, w, h) => { gg.fillStyle = '#ffd166'; gg.beginPath(); gg.arc(w / 2, h / 2, 54, 0, 7); gg.fill(); gg.fillStyle = '#b01e35'; gg.font = '800 66px sans-serif'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText('福', w / 2, h / 2 + 4); });
+      const fp = A(new THREE.Mesh(new THREE.CircleGeometry(0.17, 24), new THREE.MeshStandardMaterial({ map: tex, transparent: true })), 0, 0.45, 0.41); g.userData.r = 0.55; break; }
+    case 'tteokguk': { A(rbox(1.5, 0.1, 1.0, 0x8b3a2a, 0.04), 0, 0.5, 0); for (const [x, z] of [[-0.6, -0.38], [0.6, -0.38], [-0.6, 0.38], [0.6, 0.38]]) A(rbox(0.1, 0.45, 0.1, 0x6b2a1e, 0.02), x, 0.23, z);
+      A(cyl(0.3, 0.2, 0.2, 0xffffff, 24), -0.25, 0.65, 0); A(cyl(0.27, 0.27, 0.02, 0xf3ead8, 24), -0.25, 0.74, 0); for (let i = 0; i < 6; i++) { const e = A(cyl(0.06, 0.06, 0.02, 0xffffff, 10), -0.25 + Math.cos(i) * 0.14, 0.76, Math.sin(i) * 0.14); e.scale.set(1.4, 1, 0.8); }
+      A(rbox(0.12, 0.02, 0.05, 0xffd166, 0.01), -0.2, 0.77, 0.05); A(rbox(0.1, 0.02, 0.04, 0x7cc576, 0.01), -0.32, 0.77, -0.05);
+      A(cyl(0.16, 0.12, 0.12, 0xffffff, 20), 0.35, 0.61, -0.15); A(cyl(0.14, 0.14, 0.02, 0xd9534f, 20), 0.35, 0.67, -0.15); A(rbox(0.04, 0.02, 0.6, 0x3b2a24, 0.01), 0.45, 0.57, 0.25).rotation.y = 0.15; A(rbox(0.04, 0.02, 0.6, 0x3b2a24, 0.01), 0.52, 0.57, 0.25).rotation.y = 0.15;
+      g.userData.r = 0.95; break; }
+    case 'sunrise': { A(rbox(2.0, 1.4, 0.08, 0x8b5e3c, 0.03), 0, 3.5, 0.06); const tex = canvasTex(320, 220, (gg, w, h) => { const sk = gg.createLinearGradient(0, 0, 0, h); sk.addColorStop(0, '#3d2a6b'); sk.addColorStop(0.55, '#ff8a5c'); sk.addColorStop(1, '#ffd166'); gg.fillStyle = sk; gg.fillRect(0, 0, w, h);
+        gg.fillStyle = '#ff5d3a'; gg.beginPath(); gg.arc(w / 2, h * 0.72, 46, Math.PI, 0); gg.fill(); gg.fillStyle = '#2a4f7a'; gg.fillRect(0, h * 0.72, w, h); gg.strokeStyle = 'rgba(255,209,102,.8)'; gg.lineWidth = 3; for (let i = 0; i < 4; i++) { gg.beginPath(); gg.moveTo(w / 2 - 50 + i * 8, h * 0.78 + i * 10); gg.lineTo(w / 2 + 50 - i * 8, h * 0.78 + i * 10); gg.stroke(); }
+        gg.fillStyle = '#fff'; gg.font = '700 22px sans-serif'; gg.textAlign = 'center'; gg.fillText('새해 복 많이 받으세요', w / 2, 30); });
+      const pl = A(new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 })), 0, 3.5, 0.105); g.userData.r = 1.1; g.userData.wall = true; break; }
     case 'gift': { const c = color ?? 0xff6b6b; A(rbox(0.9, 0.7, 0.9, c, 0.06), 0, 0.35, 0); A(rbox(0.96, 0.16, 0.96, c, 0.05), 0, 0.76, 0);
       A(rbox(0.16, 0.74, 0.92, 0xffd166, 0.02), 0, 0.37, 0); A(rbox(0.92, 0.74, 0.16, 0xffd166, 0.02), 0, 0.37, 0);
       for (const sx of [-1, 1]) { const b = A(new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.05, 8, 16), mat(0xffd166)), 0.12 * sx, 0.95, 0); b.rotation.y = Math.PI / 2; b.rotation.x = 0.6 * sx; }
@@ -1141,6 +1154,8 @@ function interact(g, d) {
   if (d.type === 'plant' || d.type === 'hangplant') { careSpray(g, 0x6bb8ff, true, d.type === 'hangplant' ? 4.2 : 2.6); const s0 = g.scale.y; g.scale.y = s0 * 1.08; setTimeout(() => { g.scale.y = s0; }, 700); showItemTip(g, '💧 물을 줬어요. 쑥쑥 자라라!'); careLog('water'); return true; }
   if (d.type === 'fishbowl' || d.type === 'aquarium') { careSpray(g, 0xffb347, true, d.type === 'aquarium' ? 3.4 : 2.4); showItemTip(g, '🐟 먹이를 줬어요. 냠냠!'); careLog('feed'); return true; }
   if (d.type === 'fireplace') { bgm.jingle('crackle'); for (const f of (g.userData.flames || [])) { f.scale.y = 1.6; } showItemTip(g, '🔥 타닥타닥… 방이 따뜻해졌어요'); return true; }
+  if (d.type === 'pouch') { bgm.jingle('bells'); showItemTip(g, '🧧 복 많이 받으세요! 올해도 좋은 일만 가득'); return true; }
+  if (d.type === 'tteokguk') { bgm.jingle('click'); showItemTip(g, '🥣 떡국 한 그릇 먹고 한 살 더!'); return true; }
   if (d.type === 'cocoa') { bgm.jingle('click'); showItemTip(g, '☕ 따뜻한 코코아 한 모금, 후~'); return true; }
   if (d.type === 'lamp' && g.userData.lamp) { const L = g.userData.lamp; L.off = !L.off; bgm.jingle('click'); setNight(night); showItemTip(g, L.off ? '💡 스탠드를 껐어요' : '💡 스탠드를 켰어요'); return true; }
   if (d.type === 'tv' && g.userData.screen) { const sc = g.userData.screen; sc.userData.off = !sc.userData.off; sc.material.color.set(sc.userData.off ? 0x111111 : 0xffffff); bgm.jingle('click'); showItemTip(g, sc.userData.off ? '📺 TV를 껐어요' : '📺 TV를 켰어요'); return true; }
