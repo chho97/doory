@@ -748,7 +748,7 @@ function renderUI() {
   card.dataset.theme = (view === 'me' || view === 'surf') && r ? cardOf(r) : 'basic';
   if (view === 'me') {
     const L = levelOf(state.counts.total);
-    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방 <span class="lv" title="다녀간 사람 ${L.next ? L.next + '명이면 다음 레벨' : '최고 레벨'}">Lv.${L.lv} ${esc(L.title)}</span>${streak >= 2 ? `<span class="streak">📷 ${streak}일 연속</span>` : ''}${ageBadge(r)}${waterChip(r)}${store.supports.shop && state.coins != null ? `<button class="coinChip" id="aCoin" aria-label="열쇠코인 ${state.coins}개, 상점 열기">🔑 ${state.coins}</button>` : ''}</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p>${store.supports.explore ? `<button class="awayNote me" id="aAway">${awayOf(r) ? `🚪 자리 비움 · ${esc(awayOf(r))}` : '🚪 자리 비움 메모 남기기'}</button>` : ''}${nowPlaying(r)}${popularItem()}${moodChips(r)}${vibeTips(r)}<div class="stats">${store.supports.explore ? `<button class="statBtn" id="aFoot"><b>${state.counts.total}</b> 발자국</button>` : `<span><b>${state.counts.total}</b> 다녀감</span>`}<span><b>${state.counts.knock}</b> 똑똑</span>${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 열쇠친구${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
+    card.innerHTML = `<div class="who"><h1>${esc(r.name)}의 방 <span class="lv" title="다녀간 사람 ${L.next ? L.next + '명이면 다음 레벨' : '최고 레벨'}">Lv.${L.lv} ${esc(L.title)}</span>${streak >= 2 ? `<span class="streak">📷 ${streak}일 연속</span>` : ''}${ageBadge(r)}${waterChip(r)}${store.supports.shop && state.coins != null ? `<button class="coinChip" id="aCoin" aria-label="열쇠코인 ${state.coins}개, 상점 열기">🔑 ${state.coins}</button>` : ''}</h1><p>${esc(r.bio || '한 줄 소개를 적어 보세요.')}</p>${store.supports.explore ? `<button class="awayNote me" id="aAway">${awayOf(r) ? `🚪 자리 비움 · ${esc(awayOf(r))}` : '🚪 자리 비움 메모 남기기'}</button>` : ''}${nowPlaying(r)}${popularItem()}${challengeBar(r)}${moodChips(r)}${vibeTips(r)}<div class="stats">${store.supports.explore ? `<button class="statBtn" id="aFoot"><b>${state.counts.total}</b> 발자국</button>` : `<span><b>${state.counts.total}</b> 다녀감</span>`}<span><b>${state.counts.knock}</b> 똑똑</span>${store.supports.ilchon ? `<button class="statBtn" id="aIl"><b>${state.ilchon.friends.length}</b> 열쇠친구${state.ilchon.incoming.length ? `<i class="badge">${state.ilchon.incoming.length}</i>` : ''}</button>` : ''}</div></div>
       ${hubRow(r)}<div class="actions"><button class="btn primary" id="aPhoto">${r.photoDay === store.today() ? '한 장 바꾸기' : '오늘의 한 장'}</button><button class="btn" id="aDeco">방 꾸미기</button>${store.supports.share ? '<button class="btn" id="aShare">내 방 링크</button>' : ''}</div>`;
     if ($('npBtn')) $('npBtn').onclick = toggleMusic; bindHub(card, r);
     if ($('aCoin')) $('aCoin').onclick = () => openShop(() => { refreshCoins(); renderUI(); });
@@ -1129,7 +1129,7 @@ async function loadOthers(force) {
   try { real = await store.listRooms(); othersAt = Date.now(); } catch (e) {}
   real = real.filter((r) => Array.isArray(r.items) && r.name && !/^테스트/.test(r.name) && !state.blocked.has(r.id) && !(r.items.find((d) => d.type === '_wear') || {}).hidden && (!state.me || r.id !== state.me.id)).map((r) => ({ ...r, items: r.items.slice(0, 24) }));
   { const mix = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }; // 파도타기 순서 매번 섞기(열쇠친구 먼저, 최근 1주 안에 꾸민 방은 앞쪽에 더 자주)
-    const wk = Date.now() - 7 * 864e5, fr = mix(real.filter((r) => isFriend(r.id))), rest = real.filter((r) => !isFriend(r.id)); const fresh = mix(rest.filter((r) => (r.updatedAt || 0) > wk)), old = mix(rest.filter((r) => !((r.updatedAt || 0) > wk))); real = [...fr, ...fresh, ...old]; }
+    const wk = Date.now() - 7 * 864e5, fr = mix(real.filter((r) => isFriend(r.id))), rest = real.filter((r) => !isFriend(r.id)); const wv = weekVibe()[0], ch = mix(rest.filter((r) => vibesOf(r).includes(wv))), rest2 = rest.filter((r) => !vibesOf(r).includes(wv)); const fresh = mix(rest2.filter((r) => (r.updatedAt || 0) > wk)), old = mix(rest2.filter((r) => !((r.updatedAt || 0) > wk))); real = [...fr, ...ch, ...fresh, ...old]; }
   // 실제 방이 적을 땐 예시 방을 모두, 10개 넘으면 2개만, 30개 넘으면 예시 방 없이
   const nSample = real.length >= 30 ? 0 : real.length >= 10 ? 2 : SAMPLES.length;
   state.others = [...real, ...SAMPLES.slice(0, nSample)];
@@ -1231,6 +1231,13 @@ const VIBES = [['🌿 초록초록', ['plant', 'hangplant', 'aquarium', 'fishbow
 function vibesOf(r) { const its = (r && r.items || []).filter((d) => d.type && d.type[0] !== '_'); if (its.length < 3) return []; const cnt = (ts) => its.filter((d) => ts.includes(d.type)).length;
   const got = VIBES.map(([n, ts]) => [n, cnt(ts)]).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n]) => n); if (its.length >= 15) got.push('🧸 꽉 찬 방'); else if (its.length <= 5) got.push('🤍 미니멀'); return got.slice(0, 3); }
 function moodChips(r) { const got = vibesOf(r); return got.length ? `<div class="moodRow" aria-label="방 분위기">${got.map((n) => `<button type="button" data-vibe="${esc(n)}" aria-label="${esc(n)} 분위기 방 더 보기">${n}</button>`).join('')}</div>` : ''; }
+// Day 169: 주간 분위기 챌린지(한국 시간 월요일마다 주제 바뀜) — 달성하면 배지, 파도타기에서 친구 다음 앞쪽
+function weekKey() { const d = KST(); const mon = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7))); return mon.toISOString().slice(0, 10); }
+function weekVibe() { const n = Math.floor(Date.parse(weekKey()) / (7 * 864e5)); return VIBES[((n % VIBES.length) + VIBES.length) % VIBES.length]; }
+function challengeBar(r) { const [v, ts] = weekVibe(), ok = vibesOf(r).includes(v), wk = weekKey(), w = wearRaw(r);
+  if (ok && !(Array.isArray(w.ch) && w.ch.includes(wk)) && r === state.me) { let ww = state.me.items.find((d) => d.type === '_wear'); if (!ww) { ww = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(ww); } ww.ch = [...(Array.isArray(ww.ch) ? ww.ch : []), wk].slice(-52); setTimeout(() => { save(true); toast(`🏆 이번 주 챌린지 ${v} 달성! 파도타기에서 앞쪽에 보여요`); }, 300); }
+  const need = ts.map((t) => CATALOG.find((c) => c.type === t)).filter(Boolean).slice(0, 3).map((c) => c.name).join('·');
+  return `<p class="chBar ${ok ? 'done' : ''}">${ok ? `🏆 이번 주 챌린지 <b>${v}</b> 달성!` : `🎯 이번 주 챌린지 <b>${v}</b> — ${esc(need)} 중 2개를 놓아 보세요`}</p>`; }
 // Day 168: 내 방 분위기 + 그 분위기 가구 추천(안 놓은 것, 잠금 아닌 것 3개)
 function canPlace(c) { return !(c.lv && levelOf(state.counts.total).lv < c.lv) && !(c.shop && !state.owned.has(c.shop)); }
 function vibeTips(r) { const v = vibesOf(r).find((n) => VIBES.some(([m]) => m === n)); const have = new Set((r.items || []).map((d) => d.type));
@@ -1521,6 +1528,7 @@ function badgeList(r, L) {
   if (r.sample) return []; const w = wearRaw(r), out = [];
   out.push(['lv' + L.lv, '⭐', `Lv.${L.lv} ${L.title}`, '방 레벨(다녀간 사람 수)']);
   const d = roomAge(r), a = AGES.find(([n]) => d >= n); if (a) out.push(['age' + a[0], a[1], `${a[2]} 된 방`, `방을 만든 지 ${d}일째`]);
+  if (Array.isArray(w.ch) && w.ch.length) out.push(['chal', '🏆', `챌린지 ${w.ch.length}회`, '주간 분위기 챌린지를 달성한 횟수']);
   if (Array.isArray(w.picks) && w.picks.length) out.push(['pick', '🏅', `추천 ${w.picks.length}회`, '오늘의 추천 방에 뽑힌 횟수']);
   if (w.bday && !String(w.bday).includes('?')) out.push(['bday', '🎂', '생일 등록', `생일 ${w.bday.replace('-', '월 ')}일`]);
   const fr = view === 'me' || (state.me && r.id === state.me.id) ? (state.ilchon.friends || []).length : 0; if (fr >= 1) out.push(['friend', '🔑', `열쇠친구 ${fr}명`, '서로 열쇠를 나눈 친구']);
