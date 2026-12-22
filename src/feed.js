@@ -40,11 +40,20 @@ const ava = (name, shirt) => `<span class="fdAva" style="background:${C.hex(shir
 export async function openFeed(opts = {}) {
   if (!C.store.supports.feed) { C.toast('피드는 정식 사이트에서 쓸 수 있어요'); return; }
   fd.open = true; fd.newIds = new Set(opts.newIds || []); fd.postId = opts.postId || null; fd.tag = opts.tag || null; fd.mode = opts.postId ? 'one' : opts.tag ? 'tag' : opts.group ? 'group' : opts.owner ? 'owner' : 'all'; fd.owner = opts.owner || null; fd.group = opts.group || null; fd.ownerName = opts.name || '';
-  C.$('feed').hidden = false; document.body.classList.add('feedOpen'); C.onFeed(true);
+  C.$('feed').hidden = false; document.body.classList.add('feedOpen'); C.onFeed(true); startNewPoll();
   if (C.store.myHiddenPosts && C.state.me) { try { fd.hiddenMine = new Set(await C.store.myHiddenPosts()); } catch (e) { fd.hiddenMine = new Set(); } }
   await render(opts.startId);
 }
-export function closeFeed() { bgmOn = ''; fd.open = false; C.$('feed').hidden = true; document.body.classList.remove('feedOpen'); for (const v of document.querySelectorAll('#fdList video')) v.pause(); C.onFeed(false); }
+let newPoll = null;
+function startNewPoll() {
+  clearInterval(newPoll); const pill = C.$('fdNewPill'); if (pill) pill.hidden = true;
+  newPoll = setInterval(async () => { if (!fd.open || document.visibilityState !== 'visible' || !(fd.mode === 'all' || fd.mode === 'friends')) return;
+    const top = Math.max(0, ...(fd.items || []).map((p) => p.at || 0)); let l = []; try { l = vis(await C.store.listFeed({ owners: fd.mode === 'friends' ? friendsList().map((f) => f.other) : undefined, limit: 10 })); } catch (e) { return; }
+    const n = l.filter((p) => p.at > top && !(fd.items || []).some((x) => x.id === p.id) && p.owner !== C.store.info().uid).length; let el = C.$('fdNewPill');
+    if (!el) { el = document.createElement('button'); el.id = 'fdNewPill'; el.className = 'fdNewPill'; C.$('fdList').before(el); el.onclick = () => { el.hidden = true; try { localStorage.setItem('doory.feedSort', 'new'); } catch (e) {} render().then(() => { C.$('fdList').scrollTop = 0; }); }; }
+    if (n) { el.textContent = `새 글 ${n}개 ↑`; el.hidden = false; } else el.hidden = true; }, window.__dooryPollMs || 45000);
+}
+export function closeFeed() { clearInterval(newPoll); bgmOn = ''; fd.open = false; C.$('feed').hidden = true; document.body.classList.remove('feedOpen'); for (const v of document.querySelectorAll('#fdList video')) v.pause(); C.onFeed(false); }
 
 async function render(startId) {
   const list = C.$('fdList'), sub = C.$('fdSub'), st = C.$('fdStories');
