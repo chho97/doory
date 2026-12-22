@@ -856,6 +856,11 @@ async function bdayNotice() {
     if (!state.others.length) await loadOthers(); const f = state.others.filter((r) => isFriend(r.id) && isBday(r)); if (!f.length) return;
     toast(`🎂 오늘은 ${f[0].name}님${f.length > 1 ? ` 외 ${f.length - 1}명` : ''} 생일이에요! 방명록에 축하를 남겨 보세요`); try { localStorage.setItem(k, '1'); } catch (e) {} } catch (e) {}
 }
+// Day 148: 하루 첫 손님(방문 시각 at 기준) + 1월 1일 새해 첫 손님 알림
+function firstGuests(list) { const o = {}, best = {}; for (const v of list) { const t = v.at ? Date.parse(v.at) : NaN; if (!(v.day in o) || (t < best[v.day])) { o[v.day] = v.id; best[v.day] = isNaN(t) ? Infinity : t; } } return o; }
+async function checkNewYearGuest() { const t = store.today(); if (t.slice(5) !== '01-01' || !state.me || pref('nyGuest' + t) === '1' || !store.listVisitors) return;
+  try { const vs = (await store.listVisitors(state.me.id)).filter((v) => v.day === t); if (!vs.length) return; const f = firstGuests(vs)[t], v = vs.find((x) => x.id === f);
+    setPref('nyGuest' + t, '1'); toast(`🎍 올해 내 방 첫 손님은 ${v.name}님이에요! 답방 가서 새해 인사해 보세요`); } catch (e) {} }
 // Day 147: 새해·성탄 인사 도장 + 12/31 밤 카운트다운
 function greetStamp() { const d = KST(), m = d.getUTCMonth(), day = d.getUTCDate();
   if ((m === 11 && day === 31) || (m === 0 && day <= 2)) return ['🎆 새해 인사 도장 쾅', '🎆 새해 복 많이 받으세요! 올해도 자주 놀러 올게요'];
@@ -993,7 +998,7 @@ function startMine() {
   if (store.supports.block) store.myBlocks().then((b) => { state.blocked = new Set(b); }).catch(() => {});
   if (store.supports.shop) { store.myPurchases().then((b) => { state.owned = new Set(b); }).catch(() => {}); refreshCoins(); }
   if (store.checkIn) setTimeout(doCheckIn, 2500);
-  setTimeout(showGift, 4000); nyCountdown(); setInterval(() => { if (!document.getElementById('nyCd')) nyCountdown(); }, 60000);
+  setTimeout(showGift, 4000); setTimeout(checkNewYearGuest, 6000); nyCountdown(); setInterval(() => { if (!document.getElementById('nyCd')) nyCountdown(); }, 60000);
   setTimeout(bdayNotice, 6500); setTimeout(checkAge, 9000);
   if (store.supports.feed && !replyWatch) replyWatch = store.watchMyReplies((ev) => { ntoast(`내 쪽지에 답글이 달렸어요: ${ev.reply}`); buildFeed(); });
   if (store.watchCares && !state.careWatch) state.careWatch = store.watchCares((c) => { if (state.blocked.has(c.by)) return; ntoast(c.kind === 'water' ? `💧 ${c.who}님이 내 화분에 물을 줬어요` : `🐟 ${c.who}님이 물고기 먹이를 줬어요`); buildFeed(); });
@@ -1196,7 +1201,8 @@ async function openFootprints() {
   let stats = []; try { stats = await store.visitStats(state.me.id, 14); } catch (e) {}
   const mx = Math.max(1, ...stats.map((x) => x.n)), tot = stats.reduce((a, x) => a + x.n, 0);
   const chart = stats.length ? `<figure class="vChart"><figcaption>최근 2주 방문 <b>${tot}명</b></figcaption><svg viewBox="0 0 280 110" role="img" aria-label="최근 14일 하루 방문자 수 막대 그래프, 가장 많은 날 ${mx}명">${stats.map((x, i) => { const h = Math.round(x.n / mx * 70); return `<g><rect x="${i * 20 + 3}" y="${82 - h}" width="14" height="${Math.max(h, 1)}" rx="3" fill="${i === stats.length - 1 ? '#ff6b9a' : '#b9a8ff'}"><title>${x.day} ${x.n}명</title></rect>${x.n ? `<text x="${i * 20 + 10}" y="${78 - h}" text-anchor="middle" font-size="9" fill="#5d5675">${x.n}</text>` : ''}${i % 2 === 1 || i === stats.length - 1 ? `<text x="${i * 20 + 10}" y="98" text-anchor="middle" font-size="8.5" fill="#8a83a3">${i === stats.length - 1 ? '오늘' : +x.day.slice(8)}</text>` : ''}</g>`; }).join('')}</svg></figure>` : '';
-  sheetExtra.innerHTML = chart + (list.length ? list.map((v) => `<div class="ilRow"><div><b><i class="dotc" style="background:${hex(v.shirt || 0xff8fab)}"></i>${esc(v.name)}</b><span>${esc(dayName(v.day))} 다녀감${isFriend(v.id) ? ' · 열쇠친구' : ''}</span></div><button class="btn" data-visit="${esc(v.id)}">답방 가기</button></div>`).join('') : '<p class="muted">아직 발자국이 없어요. 내 방 링크를 친구에게 보내 보세요.</p>');
+  const firstOf = firstGuests(list);
+  sheetExtra.innerHTML = chart + (list.length ? list.map((v) => `<div class="ilRow"><div><b><i class="dotc" style="background:${hex(v.shirt || 0xff8fab)}"></i>${esc(v.name)}</b><span>${esc(dayName(v.day))} 다녀감${isFriend(v.id) ? ' · 열쇠친구' : ''}${firstOf[v.day] === v.id ? (v.day.slice(5) === '01-01' ? ' · 🎍 새해 첫 손님' : ' · 🥇 그날 첫 손님') : ''}</span></div><button class="btn" data-visit="${esc(v.id)}">답방 가기</button></div>`).join('') : '<p class="muted">아직 발자국이 없어요. 내 방 링크를 친구에게 보내 보세요.</p>');
   for (const b of sheetExtra.querySelectorAll('[data-visit]')) b.onclick = () => { sheet.classList.remove('open'); enterRoomById(b.dataset.visit); };
 }
 let cardBg = 'room', duoFocus = false;

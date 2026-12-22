@@ -213,11 +213,11 @@ export function joinLive(roomId, me, h) {
 // ───────── Day 6: 발자국(누가 다녀갔나) ─────────
 export async function listVisitors(roomId) {
   if (roomId.startsWith('sample:')) return [];
-  const rows = must(await withTimeout(sbc().from('visits').select('visitor,day').eq('room', roomId).order('day', { ascending: false }).limit(80)));
+  const rows = must(await withTimeout(sbc().from('visits').select('visitor,day,at').eq('room', roomId).order('day', { ascending: false }).order('at', { ascending: true }).limit(80)));
   const ids = [...new Set(rows.map((r) => r.visitor))];
   const rooms = ids.length ? must(await sbc().from('rooms').select('user_id,name,shirt,wall').in('user_id', ids)) : [];
   const by = Object.fromEntries(rooms.map((r) => [r.user_id, r]));
-  return rows.filter((r) => by[r.visitor]).map((r) => ({ id: r.visitor, day: r.day, name: by[r.visitor].name, shirt: by[r.visitor].shirt }));
+  return rows.filter((r) => by[r.visitor]).map((r) => ({ id: r.visitor, day: r.day, at: r.at, name: by[r.visitor].name, shirt: by[r.visitor].shirt }));
 }
 export async function deleteMyRoom() { must(await sbc().from('rooms').delete().eq('user_id', uid)); }
 export async function roomsByTag(tag) { const t = String(tag || '').trim().slice(0, 12); if (!t) return []; return must(await withTimeout(sbc().from('rooms').select('*').contains('tags', [t]).order('updated_at', { ascending: false }).limit(30))).map(toRoom); }
