@@ -567,6 +567,7 @@ async function loadNotes(r) {
   const c = notesPre.get(r.id); notesPre.delete(r.id); if (c && Date.now() - c.at < 30000) { try { return await c.p; } catch (e) {} }
   return store.getNotes(r.id);
 }
+var surfBack = [];
 function prefetchNext() { // 파도타기 다음 방 쪽지·사진을 미리 받아 두기
   if (view !== 'surf' || !state.others.length) return; const nx = state.others[(state.visitIndex + 1) % state.others.length]; if (!nx || nx.sample || notesPre.has(nx.id)) return;
   const p = store.getNotes(nx.id); p.catch(() => {}); notesPre.set(nx.id, { p, at: Date.now() }); if (notesPre.size > 6) notesPre.delete(notesPre.keys().next().value);
@@ -691,11 +692,12 @@ function renderUI() {
     if ($('aAway')) $('aAway').onclick = openAway;
   } else if (view === 'surf') {
     card.innerHTML = `<div class="who">${r.sample ? '<div class="match sample">예시 방</div>' : isFriend(r.id) ? '<div class="match friend">열쇠친구</div>' : '<div class="match">새로 문 연 방</div>'}<h1>${esc(r.name)}의 방 ${!r.sample ? `<span class="lv">Lv.${levelOf(state.counts.total).lv}</span>` : ''} ${state.me ? `<button class="exBtn" id="sTour" aria-pressed="${!!tourT}" aria-label="${tourT ? '방 투어 멈추기' : '방 투어: 8초마다 다음 방으로'}">${tourT ? '⏸ 투어' : '▶ 투어'}</button>` : ''}${store.supports.explore ? '<button class="exBtn" id="sEx">둘러보기</button>' : ''}${ageBadge(r)}${waterChip(r)}</h1><p>${esc(r.bio || '')}</p>${awayOf(r) ? `<p class="awayNote">🚪 자리 비움 · ${esc(awayOf(r))}</p>` : ''}${nowPlaying(r)}${r.tags && r.tags.length ? `<div class="chips">${r.tags.slice(0, 5).map((t) => r.sample || !store.roomsByTag ? `<span>#${esc(t)}</span>` : `<button class="tagChip" data-rtag="${esc(t)}" aria-label="#${esc(t)} 방 더 찾기">#${esc(t)}</button>`).join('')}</div>` : ''}</div>
-      ${hubRow(r)}<div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${state.me && !r.sample ? '<button class="btn" id="sDuo" aria-label="같이 찍기">📸</button>' : ''}${ilchonBtn(r)}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
+      ${hubRow(r)}<div class="actions"><button class="btn" id="sKnock">똑똑 ${state.counts.knock}</button><button class="btn" id="sNote">쪽지</button>${state.me && !r.sample ? '<button class="btn" id="sDuo" aria-label="같이 찍기">📸</button>' : ''}${ilchonBtn(r)}${state.me && surfBack.length ? '<button class="btn" id="sPrev" aria-label="방금 본 방으로">← 이전</button>' : ''}<button class="btn primary" id="sNext">${state.me ? '다음 방' : '내 방 만들기'}</button></div>`;
     $('sKnock').onclick = async () => { if (!state.me) return joinFirst(r.id); try { await store.knock(r.id); toast(`${r.name}님 방 문을 똑똑 두드렸어요`); refreshCounts(); } catch (e) { toast('지금은 두드릴 수 없어요'); } };
     if ($('npBtn')) $('npBtn').onclick = toggleMusic; bindHub(card, r);
     if ($('sTour')) $('sTour').onclick = () => (tourT ? stopTour('방 투어를 멈췄어요') : startTour());
-    $('sNote').onclick = openNotes; $('sNext').onclick = () => (state.me ? enterRoom(state.visitIndex + 1) : joinFirst(r.id));
+    $('sNote').onclick = openNotes; $('sNext').onclick = () => { if (!state.me) return joinFirst(r.id); surfBack.push(r.id); if (surfBack.length > 20) surfBack.shift(); enterRoom(state.visitIndex + 1); };
+    if ($('sPrev')) $('sPrev').onclick = () => { const id = surfBack.pop(); if (id) enterRoomById(id); };
     if ($('sIl')) $('sIl').onclick = () => ilchonAction(r);
     if ($('sPy')) $('sPy').onclick = () => openPyeongs(r);
     if ($('sEx')) $('sEx').onclick = openExplore;
