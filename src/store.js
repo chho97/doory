@@ -155,6 +155,7 @@ export const moveLink = nope;
 
 const _ck = new Set();
 const _today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+export async function yearStats() { return { visits: 3, notes: 2, photos: 1, posts: 0, checkins: _ck.size, written: 1, friends: 0 }; }
 const _vw = {};
 export async function myVows() { return Object.entries(_vw).map(([y, b]) => ({ year: +y, body: b })).sort((a, b) => b.year - a.year); }
 export async function saveVow(y, b) { _vw[y] = b; }

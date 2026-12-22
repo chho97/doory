@@ -300,6 +300,21 @@ export async function groupMembers(id) { return must(await sbc().from('group_mem
 export async function myBlocks() { if (!uid) return []; return must(await sbc().from('blocks').select('blocked').eq('blocker', uid)).map((r) => r.blocked); }
 export async function block(id) { const r = await sbc().from('blocks').insert({ blocker: uid, blocked: id }); if (r.error && r.error.code !== '23505') throw r.error; }
 export async function unblock(id) { must(await sbc().from('blocks').delete().eq('blocker', uid).eq('blocked', id)); }
+// Day 150: 올해 내 방 돌아보기 숫자(1월 1일부터)
+export async function yearStats(year) {
+  const from = `${year}-01-01T00:00:00+09:00`, day0 = `${year}-01-01`;
+  const cnt = async (q) => { const r = await withTimeout(q); return r.error ? 0 : (r.count || 0); };
+  const h = (t) => sbc().from(t).select('*', { count: 'exact', head: true });
+  const [visits, notes, photos, posts, checkins, written, friends] = await Promise.all([
+    cnt(h('visits').eq('room', uid).neq('visitor', uid).gte('day', day0)),
+    cnt(h('notes').eq('room', uid).neq('author', uid).gte('created_at', from)),
+    cnt(h('photos').eq('owner', uid).gte('created_at', from)),
+    cnt(h('posts').eq('owner', uid).gte('created_at', from)),
+    cnt(h('checkins').eq('user_id', uid).gte('day', day0)),
+    cnt(h('notes').eq('author', uid).neq('room', uid).gte('created_at', from)),
+    ilchonCount(uid).catch(() => 0)]);
+  return { visits, notes, photos, posts, checkins, written, friends };
+}
 export async function myVows() { return must(await withTimeout(sbc().from('vows').select('year,body,created_at').eq('user_id', uid).order('year', { ascending: false }).limit(10))); }
 export async function saveVow(year, body) { must(await sbc().from('vows').upsert({ user_id: uid, year, body }, { onConflict: 'user_id,year' })); }
 export async function openGift() { const r = await sbc().from('gifts').insert({ user_id: uid }); if (r.error) { if (r.error.code === '23505' || r.error.code === '42501') return false; throw r.error; } return true; }

@@ -856,6 +856,29 @@ async function bdayNotice() {
     if (!state.others.length) await loadOthers(); const f = state.others.filter((r) => isFriend(r.id) && isBday(r)); if (!f.length) return;
     toast(`🎂 오늘은 ${f[0].name}님${f.length > 1 ? ` 외 ${f.length - 1}명` : ''} 생일이에요! 방명록에 축하를 남겨 보세요`); try { localStorage.setItem(k, '1'); } catch (e) {} } catch (e) {}
 }
+// Day 150: 올해 내 방 돌아보기 카드(12월 1일~1월 7일)
+function recapSeason() { const d = KST(), m = d.getUTCMonth(), day = d.getUTCDate(); return m === 11 || (m === 0 && day <= 7); }
+async function openRecap() {
+  const d = KST(), y = d.getUTCMonth() === 0 ? d.getUTCFullYear() - 1 : d.getUTCFullYear();
+  openSheet(`📊 ${y}년 내 방 돌아보기`, '올해 내 방에서 있었던 일을 한 장으로 모았어요.', '<p class="muted">숫자를 세는 중…</p>');
+  let st; try { st = await store.yearStats(y); } catch (e) { sheetExtra.innerHTML = '<p class="muted">숫자를 불러오지 못했어요.</p>'; return; }
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#2b2148'); gr.addColorStop(1, '#5b3f8f'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 60; i++) { g.beginPath(); g.arc((i * 173) % W, (i * 311) % H, 2 + (i % 3), 0, 7); g.fill(); }
+  g.textAlign = 'center'; g.fillStyle = '#ffd166'; g.font = '700 44px sans-serif'; g.fillText(`${y} DOORY RECAP`, W / 2, 150);
+  g.fillStyle = '#fff'; g.font = '800 76px sans-serif'; g.fillText(`${state.me.name}의 방`, W / 2, 250);
+  const items = [['👣', '다녀간 손님', st.visits, '명'], ['📝', '받은 쪽지', st.notes, '장'], ['✉️', '남긴 쪽지', st.written, '장'], ['📷', '찍은 사진', st.photos, '장'], ['🎬', '올린 글', st.posts, '개'], ['📅', '출석한 날', st.checkins, '일']];
+  items.forEach(([ic, lb, n, u], i) => { const x = 90 + (i % 2) * 470, yy = 330 + Math.floor(i / 2) * 250; g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.roundRect(x, yy, 430, 220, 36); g.fill();
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '64px sans-serif'; g.fillText(ic, x + 34, yy + 86); g.fillStyle = '#e6defa'; g.font = '600 36px sans-serif'; g.fillText(lb, x + 120, yy + 76);
+    g.fillStyle = '#fff'; g.font = '800 88px sans-serif'; g.fillText(String(n), x + 34, yy + 188); const nw = g.measureText(String(n)).width; g.font = '600 40px sans-serif'; g.fillText(u, x + 46 + nw, yy + 188); });
+  const top = st.visits >= st.notes ? (st.visits ? '손님이 북적인 방' : '조용히 쉬어 가는 방') : '쪽지가 가득한 방';
+  g.textAlign = 'center'; g.fillStyle = '#ffd166'; g.font = '800 54px sans-serif'; g.fillText(`올해 내 방은 "${top}"`, W / 2, 1150);
+  g.fillStyle = '#cfc4ef'; g.font = '500 34px sans-serif'; g.fillText(`열쇠친구 ${st.friends}명과 함께 · doory`, W / 2, 1230);
+  const url = c.toDataURL('image/png'); const blob = await new Promise((res) => c.toBlob(res, 'image/png')); const file = new File([blob], `doory_${y}_recap.png`, { type: 'image/png' });
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  sheetExtra.innerHTML = `<img class="snap" src="${url}" alt="${y}년 ${esc(state.me.name)}의 방 돌아보기: 손님 ${st.visits}명, 받은 쪽지 ${st.notes}장, 남긴 쪽지 ${st.written}장, 사진 ${st.photos}장, 글 ${st.posts}개, 출석 ${st.checkins}일"><div class="actions">${canShare ? '<button class="btn primary" id="rcShare">공유</button>' : ''}<a class="btn dl" href="${url}" download="doory_${y}_recap.png">저장</a></div>`;
+  const sb = document.getElementById('rcShare'); if (sb) sb.onclick = async () => { try { await navigator.share({ files: [file], title: '도어리 올해 돌아보기' }); } catch (e) {} };
+}
 // Day 149: 올해의 다짐 타임캡슐(나만 보기, 12월 31일에 열림)
 async function openVow() {
   const d = KST(), y = d.getUTCFullYear(), openDay = d.getUTCMonth() === 11 && d.getUTCDate() === 31;
@@ -1351,7 +1374,7 @@ const reduceSound = () => false;
 function hubRow(r) {
   if (r.sample) return '';
   const ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = view === 'me' ? state.myNotes.length : state.notes.length;
-  const it = [['home', '🏠', '홈', ''], store.supports.gallery && ['gal', '📷', '사진첩', ''], store.supports.diary && ['dia', '📔', '다이어리', ex.diaries.length], ['gb', '✍️', '방명록', notes], store.supports.feed && ['hl', '⭐', '하이라이트', ''], ['q', '❓', '오늘의 질문', qaOf(r) ? '✓' : ''], store.supports.pyeong && ['py', '💬', '친구 한마디', ex.pyeongs.length], voiceOf(r) && ['voice', '🔊', '인사말', ''], ['jb', '🎵', '쥬크박스', ''], store.supports.feed && ['vid', '🎬', '영상·사진', ''], view === 'me' && store.saveVow && ['vow', '💌', '올해의 다짐', ''], view === 'me' && store.checkIn && store.supports.shop && ['att', '📅', '출석', ''], view === 'me' && store.supports.shop && ['shop', '🔑', '상점', ''], view === 'me' && store.supports.block && ['blk', '🚫', '차단 목록', ''], view === 'me' && ['set', '⚙️', '설정', ''], view === 'me' && ['legal', '📄', '약관·탈퇴', ''], view !== 'me' && store.supports.block && state.me && ['more', '⋯', '더 보기', '']].filter(Boolean);
+  const it = [['home', '🏠', '홈', ''], store.supports.gallery && ['gal', '📷', '사진첩', ''], store.supports.diary && ['dia', '📔', '다이어리', ex.diaries.length], ['gb', '✍️', '방명록', notes], store.supports.feed && ['hl', '⭐', '하이라이트', ''], ['q', '❓', '오늘의 질문', qaOf(r) ? '✓' : ''], store.supports.pyeong && ['py', '💬', '친구 한마디', ex.pyeongs.length], voiceOf(r) && ['voice', '🔊', '인사말', ''], ['jb', '🎵', '쥬크박스', ''], store.supports.feed && ['vid', '🎬', '영상·사진', ''], view === 'me' && store.saveVow && ['vow', '💌', '올해의 다짐', ''], view === 'me' && store.yearStats && recapSeason() && ['recap', '📊', '올해 돌아보기', ''], view === 'me' && store.checkIn && store.supports.shop && ['att', '📅', '출석', ''], view === 'me' && store.supports.shop && ['shop', '🔑', '상점', ''], view === 'me' && store.supports.block && ['blk', '🚫', '차단 목록', ''], view === 'me' && ['set', '⚙️', '설정', ''], view === 'me' && ['legal', '📄', '약관·탈퇴', ''], view !== 'me' && store.supports.block && state.me && ['more', '⋯', '더 보기', '']].filter(Boolean);
   return `<nav class="hubRow" aria-label="미니홈피 메뉴">${it.map(([k, ic, n, c]) => `<button data-hub="${k}"><span aria-hidden="true">${ic}</span>${n}${c !== '' ? `<b>${c}</b>` : ''}</button>`).join('')}</nav>`;
 }
 function bindHub(card, r) { for (const b of card.querySelectorAll('[data-hub]')) b.onclick = () => hubGo(b.dataset.hub, r); }
@@ -1379,7 +1402,7 @@ function openLegal() {
       try { await store.deleteAccount(); sheet.classList.remove('open'); $('card').innerHTML = '<div class="who"><h1>탈퇴했어요</h1><p>그동안 도어리에 와 줘서 고마워요. 새로 시작하려면 새로고침해 주세요.</p></div>'; } catch (err) { b.disabled = false; b.textContent = '탈퇴'; toast('탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요'); } });
   };
 }
-function hubGo(k, r) { if (k === 'vow') return openVow(); if (k === 'hl') return openStory(r.id, { hl: true }); if (k === 'set') return openSettings(); if (k === 'att') return openAttend(); if (k === 'q') return openQuestion(r); if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); else if (k === 'voice') playVoice(r); else if (k === 'vid') openShorts({ owner: r.id, name: r.name }); else if (k === 'shop') openShop(() => { refreshCoins(); renderUI(); }); else if (k === 'blk') openBlockList(); else if (k === 'legal') openLegal(); else if (k === 'more') { openSheet(`${r.name}님`, '', '<div class="actions"><button class="btn" id="rmCopy">이 방 배치 따라 하기</button><button class="btn" id="rmBlock">차단하기</button><button class="btn" id="rmReport">신고하기</button></div>'); $('rmReport').onclick = () => askReport('room', r.id, `${r.name}님의 방`); $('rmCopy').onclick = () => copyLayout(r); $('rmBlock').onclick = () => askBlock(r.id, r.name, () => { loadOthers().then(() => enterRoom(state.visitIndex)); }); } }
+function hubGo(k, r) { if (k === 'vow') return openVow(); if (k === 'recap') return openRecap(); if (k === 'hl') return openStory(r.id, { hl: true }); if (k === 'set') return openSettings(); if (k === 'att') return openAttend(); if (k === 'q') return openQuestion(r); if (k === 'home') openHub(r); else if (k === 'gal') openGallery(r); else if (k === 'dia') openDiary(r); else if (k === 'gb') openNotes(); else if (k === 'py') openPyeongs(r); else if (k === 'jb') openJukebox(r); else if (k === 'voice') playVoice(r); else if (k === 'vid') openShorts({ owner: r.id, name: r.name }); else if (k === 'shop') openShop(() => { refreshCoins(); renderUI(); }); else if (k === 'blk') openBlockList(); else if (k === 'legal') openLegal(); else if (k === 'more') { openSheet(`${r.name}님`, '', '<div class="actions"><button class="btn" id="rmCopy">이 방 배치 따라 하기</button><button class="btn" id="rmBlock">차단하기</button><button class="btn" id="rmReport">신고하기</button></div>'); $('rmReport').onclick = () => askReport('room', r.id, `${r.name}님의 방`); $('rmCopy').onclick = () => copyLayout(r); $('rmBlock').onclick = () => askBlock(r.id, r.name, () => { loadOthers().then(() => enterRoom(state.visitIndex)); }); } }
 async function openTagRooms(tag) {
   openSheet(`#${tag} 방`, '같은 관심사를 적어 둔 방이에요. 눌러서 놀러 가요.', '<p class="muted">찾는 중…</p>'); let l = [];
   try { l = (await store.roomsByTag(tag)).filter((x) => !state.blocked.has(x.id) && !(wearRaw(x).hidden)); } catch (e) { sheetExtra.innerHTML = '<p class="muted">찾지 못했어요. 잠시 뒤 다시 해 주세요.</p>'; return; }
