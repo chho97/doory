@@ -269,7 +269,8 @@ function build(type, color, item) {
     case 'fireplace': { A(rbox(2.2, 1.9, 0.8, 0xb5563c, 0.05), 0, 0.95, 0); for (let y = 0.25; y < 1.9; y += 0.32) A(rbox(2.22, 0.03, 0.82, 0xe6d3c2, 0.01), 0, y, 0); A(rbox(2.5, 0.16, 0.95, 0xf3ece2, 0.04), 0, 1.98, 0);
       A(rbox(1.2, 0.9, 0.1, 0x2a1a16, 0.04), 0, 0.6, 0.38); A(rbox(1.0, 0.12, 0.3, 0x6b4428, 0.04), 0, 0.22, 0.35); const fl = mat(0xffa53a, { emissive: 0xff7a1a, emissiveIntensity: 1.4, roughness: 0.4 });
       g.userData.flames = []; for (const [x, h] of [[-0.22, 0.42], [0, 0.58], [0.22, 0.38]]) { const geo = new THREE.ConeGeometry(0.13, h, 12); geo.translate(0, h / 2, 0); const f = new THREE.Mesh(geo, fl); f.position.set(x, 0.28, 0.4); f.userData.ph = Math.random() * 6; g.add(f); g.userData.flames.push(f); }
-      A(rbox(0.25, 0.32, 0.18, 0xd9473b, 0.05), -0.75, 2.22, 0.1); A(rbox(0.25, 0.32, 0.18, 0x3b8fd9, 0.05), 0.75, 2.22, 0.1); g.userData.r = 1.3; break; }
+      A(rbox(0.25, 0.32, 0.18, 0xd9473b, 0.05), -0.75, 2.22, 0.1); A(rbox(0.25, 0.32, 0.18, 0x3b8fd9, 0.05), 0.75, 2.22, 0.1); { const fl2 = new THREE.PointLight(0xff8a3c, 2, 6, 1.8); fl2.position.set(0, 0.7, 0.9); g.add(fl2); g.userData.lamp = { light: fl2, shade: g.userData.flames[0], fire: true }; }
+      g.userData.r = 1.3; break; }
     case 'cocoa': { A(cyl(0.75, 0.75, 0.1, 0xc99a6b, 32), 0, 0.85, 0); A(cyl(0.08, 0.12, 0.8, 0x8b5e3c, 12), 0, 0.42, 0); A(cyl(0.4, 0.45, 0.06, 0x8b5e3c, 24), 0, 0.03, 0);
       for (const [x, z, c] of [[-0.28, 0.1, 0xffffff], [0.28, -0.12, 0xff8fab]]) { A(cyl(0.13, 0.11, 0.24, c, 16), x, 1.02, z); A(cyl(0.11, 0.11, 0.02, 0x6b3b22, 16), x, 1.14, z); A(sph(0.05, 0xffffff), x, 1.17, z); }
       A(rbox(0.3, 0.06, 0.2, 0xf6d36b, 0.02), 0.05, 0.93, 0.35); g.userData.r = 0.85; break; }
@@ -1533,7 +1534,7 @@ function setNight(v) {
   document.body.classList.toggle('night', v);
   hemi.intensity = v ? 0.35 : 1.25; hemi.color.set(v ? 0x8fa2ff : 0xeaf4ff);
   sun.intensity = v ? 0.25 : 2.1; sun.color.set(v ? 0x9fb3ff : 0xfff3e0);
-  const lc = (LIGHTS[lightOf(room())] || LIGHTS.warm)[1]; for (const l of lamps) { if (l.off) { l.light.intensity = 0; l.shade.material.emissiveIntensity = 0; continue; } l.light.intensity = v ? 26 : 4; l.light.color.set(lc); l.shade.material.emissive.set(lc); l.shade.material.emissiveIntensity = v ? 1.2 : 0.25; }
+  const lc = (LIGHTS[lightOf(room())] || LIGHTS.warm)[1]; for (const l of lamps) { if (l.off) { l.light.intensity = 0; l.shade.material.emissiveIntensity = 0; continue; } if (l.fire) { l.light.intensity = v ? 14 : 2; continue; } l.light.intensity = v ? 26 : 4; l.light.color.set(lc); l.shade.material.emissive.set(lc); l.shade.material.emissiveIntensity = v ? 1.2 : 0.25; }
   doorLight.intensity = v ? 30 : 18; skyMat.color.set(0xffffff); drawSky(clock ? clock.getElapsedTime() : 0, v);
   $('nightBtn').textContent = v ? '☀️' : '🌙'; $('nightBtn').setAttribute('aria-label', v ? '낮으로 바꾸기' : '밤으로 바꾸기');
 }
@@ -1608,6 +1609,7 @@ function tick() {
     for (const s of spinners) s.rotation.y = t * 1.5;
     for (const b of balloons) { b.rotation.z = Math.sin(t * 1.2 + b.userData.ph) * 0.06; b.children[0].position.x = Math.sin(t * 1.2 + b.userData.ph) * 0.12; }
     blinkers.forEach((b, i) => { b.material.emissiveIntensity = 0.3 + 0.9 * (0.5 + 0.5 * Math.sin(t * 3 + i * 1.7)); });
+    if (!reduce.matches) for (const l of lamps) if (l.fire && !l.off && l.light.intensity > 0) l.light.intensity = (night ? 14 : 2) * (0.85 + Math.sin(t * 11) * 0.08 + Math.sin(t * 27) * 0.05);
     if (!reduce.matches) flames.forEach((f) => { const p = f.userData.ph; f.scale.y = 0.85 + Math.sin(t * 9 + p) * 0.12 + Math.sin(t * 23 + p * 2) * 0.06; f.scale.x = f.scale.z = 1 + Math.sin(t * 7 + p) * 0.06; });
     swimmers.forEach((f, i) => { f.rotation.y = t * (0.9 + (i % 3) * 0.15) + i; f.position.y = (f.userData.baseY || 1.35) + Math.sin(t * 2 + i) * 0.06; });
     if ((weatherNow !== 'clear' || NEWYEAR || viewNow === 'sea') && Math.floor(t * 20) !== lastSky) { lastSky = Math.floor(t * 20); drawSky(t, night); }
