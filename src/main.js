@@ -570,6 +570,8 @@ async function loadNotes(r) {
 var surfBack = [];
 { // Day 136: 파도타기 카드 좌우로 밀어 넘기기
   const cardEl = document.getElementById('card'); let sx = 0, sy = 0, st = 0;
+  document.addEventListener('keydown', (e) => { if (view !== 'surf' || sheet.classList.contains('open') || e.altKey || e.ctrlKey || e.metaKey) return; const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; if (!document.getElementById('feed').hidden) return;
+    if (e.key === 'ArrowRight') { const b = document.getElementById('sNext'); if (b) { e.preventDefault(); b.click(); } } else if (e.key === 'ArrowLeft') { const b = document.getElementById('sPrev'); if (b) { e.preventDefault(); b.click(); } } });
   cardEl.addEventListener('touchstart', (e) => { if (view !== 'surf' || e.touches.length !== 1) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
   cardEl.addEventListener('touchend', (e) => { if (view !== 'surf' || !st) return; const t = e.changedTouches[0]; const dx = t.clientX - sx, dy = t.clientY - sy; st = 0; if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return; if (e.target.closest('input,textarea,.hubRow,.chips')) return;
     if (dx < 0) { const b = document.getElementById('sNext'); if (b) b.click(); } else { const b = document.getElementById('sPrev'); if (b) b.click(); else toast('처음 본 방이에요'); } }, { passive: true });
@@ -821,7 +823,7 @@ function renderOnboard(card) {
 
 // =============== navigation ===============
 let unwatch = null;
-const GUIDE = [['🌀', '방 돌려 보기', '화면을 끌면 방이 돌아가요. 두 손가락으로 크게 볼 수도 있어요.'], ['👣', '미니미 걷기', '바닥을 톡 누르면 미니미가 그쪽으로 걸어가요.'], ['🌊', '친구 방 놀러 가기', '아래 파도타기로 다른 방에 놀러 가고, \'내 방 링크\'로 친구를 불러요.'], ['👆', '손가락 요령', '피드 글·댓글·방명록 쪽지를 두 번 톡톡 누르면 하트, 피드 글을 길게 누르면 저장·공유·신고 메뉴, 피드 맨 위에서 아래로 당기면 새로고침이에요.']];
+const GUIDE = [['🌀', '방 돌려 보기', '화면을 끌면 방이 돌아가요. 두 손가락으로 크게 볼 수도 있어요.'], ['👣', '미니미 걷기', '바닥을 톡 누르면 미니미가 그쪽으로 걸어가요.'], ['🌊', '친구 방 놀러 가기', '아래 파도타기로 다른 방에 놀러 가고, \'내 방 링크\'로 친구를 불러요.'], ['👆', '손가락 요령', '피드 글·댓글·방명록 쪽지를 두 번 톡톡 누르면 하트, 피드 글을 길게 누르면 저장·공유·신고 메뉴, 피드 맨 위에서 아래로 당기면 새로고침, 파도타기 아래 카드를 옆으로 밀면 다음·이전 방이에요(컴퓨터는 ←/→ 키).']];
 function showGuide(i = 0) {
   if (i >= GUIDE.length) { sheet.classList.remove('open'); try { localStorage.setItem('doory.guide', '1'); } catch (e) {} return; }
   const [ic, t, b] = GUIDE[i];
