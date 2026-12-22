@@ -600,6 +600,7 @@ async function openNotes() {
         try { await store.heartNote(n.id, nowOn); } catch (e) { toast('하트를 누르지 못했어요'); } };
       el.appendChild(b); }); }).catch(() => {});
   }
+  if (state.me) for (const el of sheetExtra.querySelectorAll('.notes > .note')) { let last = 0; el.addEventListener('pointerup', (e) => { if (e.target.closest('button,a')) return; const now = Date.now(); if (now - last < 300) { last = 0; const hb = el.querySelector('.heartBtn'); if (hb && hb.getAttribute('aria-pressed') !== 'true') hb.click(); const h = document.createElement('span'); h.className = 'cmPop'; h.setAttribute('aria-hidden', 'true'); h.textContent = '♥'; el.appendChild(h); setTimeout(() => h.remove(), 700); } else last = now; }); }
   for (const b of sheetExtra.querySelectorAll('[data-peel]')) b.onclick = async () => {
     b.disabled = true;
     try { await store.deleteNote(r.id, b.dataset.peel); const keep = (x) => String(x.id) !== b.dataset.peel; if (mine) state.myNotes = state.myNotes.filter(keep); else state.notes = state.notes.filter(keep); buildHotspots(); renderUI(); openNotes(); toast('쪽지를 뗐어요'); }
