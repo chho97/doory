@@ -758,6 +758,8 @@ function renderUI() {
     if ($('aFoot')) $('aFoot').onclick = openFootprints;
     if ($('aShare')) $('aShare').onclick = shareMyRoom;
     for (const b of card.querySelectorAll('[data-vibe]')) b.onclick = () => openVibeRooms(b.dataset.vibe);
+    if ($('chSee')) $('chSee').onclick = () => openVibeRooms(weekVibe()[0]);
+    if ($('chPost')) $('chPost').onclick = postChallenge;
     for (const b of card.querySelectorAll('[data-vadd]')) b.onclick = () => { const c = CATALOG.find((x) => x.type === b.dataset.vadd); if (!c) return; if (state.me.items.length >= 24) { toast('가구가 24개로 꽉 찼어요'); return; } state.me.items.push(it(c.type, +(Math.random() * 2 - 1).toFixed(2), +(Math.random() * 2 - 1).toFixed(2))); pushRecent(c.type); save(true); rebuild(); renderUI(); toast(`${c.name}을(를) 놓았어요! 꾸미기에서 자리를 잡아 주세요`); };
     if ($('aAway')) $('aAway').onclick = openAway;
   } else if (view === 'surf') {
@@ -1237,14 +1239,16 @@ function weekVibe() { const n = Math.floor(Date.parse(weekKey()) / (7 * 864e5));
 function challengeBar(r) { const [v, ts] = weekVibe(), ok = vibesOf(r).includes(v), wk = weekKey(), w = wearRaw(r);
   if (ok && !(Array.isArray(w.ch) && w.ch.includes(wk)) && r === state.me) { let ww = state.me.items.find((d) => d.type === '_wear'); if (!ww) { ww = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(ww); } ww.ch = [...(Array.isArray(ww.ch) ? ww.ch : []), wk].slice(-52); setTimeout(() => { save(true); toast(`🏆 이번 주 챌린지 ${v} 달성! 파도타기에서 앞쪽에 보여요`); }, 300); }
   const need = ts.map((t) => CATALOG.find((c) => c.type === t)).filter(Boolean).slice(0, 3).map((c) => c.name).join('·');
-  return `<p class="chBar ${ok ? 'done' : ''}">${ok ? `🏆 이번 주 챌린지 <b>${v}</b> 달성!` : `🎯 이번 주 챌린지 <b>${v}</b> — ${esc(need)} 중 2개를 놓아 보세요`}</p>`; }
+  return `<div class="chBar ${ok ? 'done' : ''}"><span>${ok ? `🏆 이번 주 챌린지 <b>${v}</b> 달성!` : `🎯 이번 주 챌린지 <b>${v}</b> — ${esc(need)} 중 2개를 놓아 보세요`}</span><span class="chAct"><button type="button" class="linkBtn" id="chSee">달성한 방 보기</button>${ok && store.supports.feed ? '<button type="button" class="linkBtn" id="chPost">📤 피드에 자랑</button>' : ''}</span></div>`; }
+async function postChallenge() { const [v] = weekVibe(); const b = $('chPost'); if (b) { b.disabled = true; b.textContent = '올리는 중…'; }
+  try { renderer.render(scene, camera); const blob = await new Promise((res) => renderer.domElement.toBlob(res, 'image/jpeg', 0.88)); const path = await store.uploadMedia(blob, 'photo'); await store.createPost({ kind: 'photo', path, caption: `이번 주 분위기 챌린지 ${v} 달성! 🏆 #분위기챌린지 #${v.replace(/^\S+\s/, '').replace(/\s/g, '')}` }); toast('피드에 올렸어요! 🏆'); } catch (e) { toast('올리지 못했어요. 잠시 뒤 다시 해 봐요'); } if (b) { b.disabled = false; b.textContent = '📤 피드에 자랑'; } }
 // Day 168: 내 방 분위기 + 그 분위기 가구 추천(안 놓은 것, 잠금 아닌 것 3개)
 function canPlace(c) { return !(c.lv && levelOf(state.counts.total).lv < c.lv) && !(c.shop && !state.owned.has(c.shop)); }
 function vibeTips(r) { const v = vibesOf(r).find((n) => VIBES.some(([m]) => m === n)); const have = new Set((r.items || []).map((d) => d.type));
   const pool = v ? VIBES.find(([m]) => m === v)[1] : ['plant', 'lamp', 'shelf', 'rug', 'turntable', 'cat']; const sug = pool.map((t) => CATALOG.find((c) => c.type === t)).filter((c) => c && !have.has(c.type) && canPlace(c)).slice(0, 3);
   if (!sug.length) return ''; return `<div class="vibeTip"><small>${v ? `${v} 분위기에 어울려요` : '가구 2개를 맞추면 분위기 태그가 생겨요'}</small>${sug.map((c) => `<button type="button" data-vadd="${c.type}"><span class="sw sw-${c.type}" aria-hidden="true"></span>＋ ${esc(c.name)}</button>`).join('')}</div>`; }
 // Day 167: 분위기 태그를 누르면 같은 분위기 방 모아 보기
-async function openVibeRooms(v) { openSheet(`${v} 방`, '가구로 본 분위기가 같은 방이에요. 눌러서 놀러 가요.', '<p class="muted">찾는 중…</p>');
+async function openVibeRooms(v) { openSheet(v === weekVibe()[0] ? `🏆 이번 주 챌린지 ${v} 방` : `${v} 방`, v === weekVibe()[0] ? '이번 주 챌린지를 달성한 방이에요. 눌러서 구경 가요.' : '가구로 본 분위기가 같은 방이에요. 눌러서 놀러 가요.', '<p class="muted">찾는 중…</p>');
   try { await loadOthers(); } catch (e) {} const cur = view === 'surf' ? visiting() : null;
   const l = state.others.filter((x) => x && (!cur || x.id !== cur.id) && !state.blocked.has(x.id) && vibesOf(x).includes(v)).slice(0, 30);
   sheetExtra.innerHTML = l.length ? l.map((x) => `<button class="ilRow wrRow" data-vgo="${esc(x.id)}"><div><b>${esc(x.name)}님 방${x.sample ? ' · 예시' : ''}</b>${x.bio ? `<p>${esc(x.bio)}</p>` : ''}<p class="muted small">${vibesOf(x).join(' · ')}</p></div></button>`).join('') : '<p class="muted">아직 같은 분위기 방이 없어요. 내 방을 이 분위기로 꾸며 보는 건 어때요?</p>';
