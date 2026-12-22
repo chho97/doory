@@ -561,9 +561,16 @@ const STICKERS = ['💗', '✨', '🌸', '🍀', '☕', '🎵', '😆', '🥹', 
 let noteColor = 0;
 const safeColor = (c) => (NOTE_COLORS.includes(c) ? c : NOTE_COLORS[0]);
 
+const notesPre = new Map();
 async function loadNotes(r) {
   if (r.sample) { const extra = await store.getNotes(r.id); return [...extra, ...r.notes]; }
+  const c = notesPre.get(r.id); notesPre.delete(r.id); if (c && Date.now() - c.at < 30000) { try { return await c.p; } catch (e) {} }
   return store.getNotes(r.id);
+}
+function prefetchNext() { // 파도타기 다음 방 쪽지·사진을 미리 받아 두기
+  if (view !== 'surf' || !state.others.length) return; const nx = state.others[(state.visitIndex + 1) % state.others.length]; if (!nx || nx.sample || notesPre.has(nx.id)) return;
+  const p = store.getNotes(nx.id); p.catch(() => {}); notesPre.set(nx.id, { p, at: Date.now() }); if (notesPre.size > 6) notesPre.delete(notesPre.keys().next().value);
+  try { const u = store.photoUrl(nx); if (u) { const im = new Image(); im.decoding = 'async'; im.src = u; } } catch (e) {}
 }
 let roomNotesW = null;
 function watchGuestNotes(r) {
@@ -1424,7 +1431,7 @@ async function enterRoom(i) {
   const r = visiting();
   store.visit(r.id).then(refreshCounts);
   loadNotes(r).then((n) => { if (visiting() === r) { state.notes = n; buildHotspots(); } }).catch(() => {});
-  loadExtras(r); syncMusic(); joinLiveFor(r);
+  loadExtras(r); syncMusic(); joinLiveFor(r); setTimeout(prefetchNext, 1500);
 }
 function go(v) {
   if (v !== 'surf') stopTour();
