@@ -1086,17 +1086,18 @@ const getSeen = () => { try { return +localStorage.getItem(seenKey) || 0; } catc
 let feed = [];
 async function buildFeed() {
   if (!state.me) return;
-  const items = [];
+  const items = [], tasks = [];
   for (const n of state.myNotes) items.push({ at: n.at || 0, icon: '📝', text: `${n.who}님이 문에 쪽지를 붙였어요: "${n.text}"`, go: n.by });
   for (const x of state.ilchon.friends) { if (!x.since) continue; const d = daysSince(x.since); if (MILES.includes(d)) items.push({ at: Date.parse(store.today() + 'T00:00:00+09:00'), label: '오늘', icon: '🎉', text: `${x.otherName}님과 열쇠친구가 된 지 ${d}일이에요!`, go: x.other }); }
   for (const x of state.ilchon.incoming) items.push({ at: x.at || 0, icon: '💌', text: `${x.otherName}님이 열쇠친구를 신청했어요`, act: 'ilchon' });
   if (state.extras.id === state.me.id) for (const p of state.extras.pyeongs) items.push({ at: p.at || 0, icon: '💬', text: `${p.who}님이 친구 한마디를 남겼어요: "${p.body}"`, go: p.author });
-  if (store.supports.feed) { try { const rp = await store.myReplies(); for (const x of rp) items.push({ at: x.at, icon: '↩️', text: `${x.name}님이 내 쪽지에 답글: "${x.reply}"`, go: x.room }); } catch (e) {} }
-  if (store.supports.feed) { try { if (postWatch) postWatch.refresh(); const act = await store.myPostActivity(); for (const a of act) if (!state.blocked.has(a.by)) items.push({ at: a.at, icon: a.kind === 'like' ? '❤️' : '💬', text: a.kind === 'like' ? `${a.who}님이 내 영상·사진을 좋아해요` : `${a.who}님이 댓글을 남겼어요: "${a.body}"`, act: 'post', post: a.post }); } catch (e) {} }
-  if (store.myReplyActivity) { try { for (const x of await store.myReplyActivity()) if (!state.blocked.has(x.by)) items.push({ at: x.at, icon: '↩️', text: `${x.who}님이 내 댓글에 답글: "${x.body}"`, act: 'post', post: x.post, owner: x.owner }); } catch (e) {} }
-  if (store.myCares) { try { for (const c of await store.myCares()) if (!state.blocked.has(c.by)) items.push({ at: c.at, icon: c.kind === 'water' ? '💧' : '🐟', text: c.kind === 'water' ? `${c.who}님이 내 화분에 물을 줬어요` : `${c.who}님이 물고기 먹이를 줬어요`, go: c.by }); } catch (e) {} }
-  if (store.myHeartActivity) { try { for (const h of await store.myHeartActivity()) items.push({ at: h.at, icon: '💗', text: h.mine ? `내가 남긴 쪽지 "${h.body}"에 하트가 눌렸어요` : `내 방명록 쪽지 "${h.body}"에 하트가 눌렸어요`, go: h.mine ? h.room : null }); } catch (e) {} }
-  try { const vs = await store.listVisitors(state.me.id); const t = store.today(); for (const v of vs.filter((v) => v.day === t).slice(0, 10)) items.push({ at: Date.parse(t + 'T00:00:00+09:00'), label: '오늘', icon: '👣', text: `${v.name}님이 오늘 놀러 왔어요`, go: v.id }); } catch (e) {}
+  tasks.push((async () => { if (store.supports.feed) { try { const rp = await store.myReplies(); for (const x of rp) items.push({ at: x.at, icon: '↩️', text: `${x.name}님이 내 쪽지에 답글: "${x.reply}"`, go: x.room }); } catch (e) {} } })());
+  tasks.push((async () => { if (store.supports.feed) { try { if (postWatch) postWatch.refresh(); const act = await store.myPostActivity(); for (const a of act) if (!state.blocked.has(a.by)) items.push({ at: a.at, icon: a.kind === 'like' ? '❤️' : '💬', text: a.kind === 'like' ? `${a.who}님이 내 영상·사진을 좋아해요` : `${a.who}님이 댓글을 남겼어요: "${a.body}"`, act: 'post', post: a.post }); } catch (e) {} } })());
+  tasks.push((async () => { if (store.myReplyActivity) { try { for (const x of await store.myReplyActivity()) if (!state.blocked.has(x.by)) items.push({ at: x.at, icon: '↩️', text: `${x.who}님이 내 댓글에 답글: "${x.body}"`, act: 'post', post: x.post, owner: x.owner }); } catch (e) {} } })());
+  tasks.push((async () => { if (store.myCares) { try { for (const c of await store.myCares()) if (!state.blocked.has(c.by)) items.push({ at: c.at, icon: c.kind === 'water' ? '💧' : '🐟', text: c.kind === 'water' ? `${c.who}님이 내 화분에 물을 줬어요` : `${c.who}님이 물고기 먹이를 줬어요`, go: c.by }); } catch (e) {} } })());
+  tasks.push((async () => { if (store.myHeartActivity) { try { for (const h of await store.myHeartActivity()) items.push({ at: h.at, icon: '💗', text: h.mine ? `내가 남긴 쪽지 "${h.body}"에 하트가 눌렸어요` : `내 방명록 쪽지 "${h.body}"에 하트가 눌렸어요`, go: h.mine ? h.room : null }); } catch (e) {} } })());
+  tasks.push((async () => { try { const vs = await store.listVisitors(state.me.id); const t = store.today(); for (const v of vs.filter((v) => v.day === t).slice(0, 10)) items.push({ at: Date.parse(t + 'T00:00:00+09:00'), label: '오늘', icon: '👣', text: `${v.name}님이 오늘 놀러 왔어요`, go: v.id }); } catch (e) {} })());
+  await Promise.all(tasks);
   feed = items.sort((a, b) => b.at - a.at).slice(0, 40); renderBell();
 }
 function renderBell() { const b = $('bellBtn'); if (!b) return; const seen = getSeen(); const n = feed.filter((f) => f.at > seen).length; b.innerHTML = `🔔${n ? `<i class="badge">${n > 9 ? '9+' : n}</i>` : ''}`; b.hidden = !state.me || !store.supports.explore; }
@@ -1113,7 +1114,7 @@ function openFeed(keepSeen) {
   for (const b of sheetExtra.querySelectorAll('[data-bf]')) b.onclick = () => { bellFilter = b.dataset.bf; openFeed(seen); };
   for (const b of sheetExtra.querySelectorAll('[data-f]')) b.onclick = () => { const f = feed[+b.dataset.f]; if (f.act === 'ilchon') return openIlchons(); if (f.act === 'post') { sheet.classList.remove('open'); return openShorts({ owner: f.owner || state.me.id, name: f.owner && f.owner !== state.me.id ? '친구' : state.me.name, startId: f.post }); } if (f.go && f.go !== state.me.id) { sheet.classList.remove('open'); enterRoomById(f.go); } };
 }
-$('bellBtn').addEventListener('click', () => { buildFeed().then(() => openFeed()); });
+$('bellBtn').addEventListener('click', () => { const seen0 = getSeen(); if (feed.length) openFeed(seen0); else openSheet('새 소식', '소식을 모으는 중…', '<p class="muted">잠시만요…</p>'); buildFeed().then(() => { if (sheet.classList.contains('open') && sheetTitle.textContent === '새 소식') openFeed(seen0); }); });
 // ───── 발자국 · 방 사진 ─────
 async function openFootprints() {
   openSheet('발자국', '내 방에 다녀간 사람들이에요. 하루에 한 번씩 남아요.', '<p class="muted">불러오는 중…</p>');
