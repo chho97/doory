@@ -568,6 +568,12 @@ async function loadNotes(r) {
   return store.getNotes(r.id);
 }
 var surfBack = [];
+{ // Day 136: 파도타기 카드 좌우로 밀어 넘기기
+  const cardEl = document.getElementById('card'); let sx = 0, sy = 0, st = 0;
+  cardEl.addEventListener('touchstart', (e) => { if (view !== 'surf' || e.touches.length !== 1) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
+  cardEl.addEventListener('touchend', (e) => { if (view !== 'surf' || !st) return; const t = e.changedTouches[0]; const dx = t.clientX - sx, dy = t.clientY - sy; st = 0; if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return; if (e.target.closest('input,textarea,.hubRow,.chips')) return;
+    if (dx < 0) { const b = document.getElementById('sNext'); if (b) b.click(); } else { const b = document.getElementById('sPrev'); if (b) b.click(); else toast('처음 본 방이에요'); } }, { passive: true });
+}
 function prefetchNext() { // 파도타기 다음 방 쪽지·사진을 미리 받아 두기
   if (view !== 'surf' || !state.others.length) return; const nx = state.others[(state.visitIndex + 1) % state.others.length]; if (!nx || nx.sample || notesPre.has(nx.id)) return;
   const p = store.getNotes(nx.id); p.catch(() => {}); notesPre.set(nx.id, { p, at: Date.now() }); if (notesPre.size > 6) notesPre.delete(notesPre.keys().next().value);
