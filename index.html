@@ -441,10 +441,11 @@ body.feedOpen #sheet{z-index:10}body.feedOpen #toast{z-index:11}
 .fdItem{position:relative}.fdBurst2{position:absolute;z-index:4;font-size:96px;line-height:1;color:#ff4d7a;text-shadow:0 6px 18px rgba(255,77,122,.45);pointer-events:none;transform:translate(-50%,-50%) rotate(var(--rot)) scale(.2);opacity:0;animation:fdBurst2 .85s cubic-bezier(.2,.9,.3,1.3) forwards}@keyframes fdBurst2{15%{opacity:1;transform:translate(-50%,-50%) rotate(var(--rot)) scale(1.15)}35%{transform:translate(-50%,-50%) rotate(var(--rot)) scale(.95)}70%{opacity:1;transform:translate(-50%,-60%) rotate(var(--rot)) scale(1)}100%{opacity:0;transform:translate(-50%,-110%) rotate(var(--rot)) scale(.8)}}@media (prefers-reduced-motion:reduce){.fdBurst2{animation-duration:.01s}}
 .cm{position:relative}.cmPop{position:absolute;right:46px;top:6px;color:#ff4d7a;font-size:28px;pointer-events:none;animation:cmPop .7s ease-out forwards}@keyframes cmPop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.2);opacity:1}100%{transform:translateY(-18px) scale(1);opacity:0}}
 .note{position:relative}
+#giftBtn{position:fixed;right:14px;top:112px;z-index:230;border:0;border-radius:18px;background:linear-gradient(160deg,#ff5d73,#e23d5a);color:#fff;padding:8px 10px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 10px 24px rgba(226,61,90,.35);cursor:pointer;font:inherit;animation:gfWig 1.6s ease-in-out infinite}#giftBtn .gfBox{font-size:30px;line-height:1}#giftBtn small{font-size:11px;font-weight:700}#giftBtn.open{animation:gfPop .9s ease-out forwards}@keyframes gfWig{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-10deg)}82%{transform:rotate(9deg)}88%{transform:rotate(-6deg)}94%{transform:rotate(4deg)}}@keyframes gfPop{30%{transform:scale(1.25)}100%{transform:scale(.2) translateY(-60px);opacity:0}}@media (prefers-reduced-motion:reduce){#giftBtn{animation:none}#giftBtn.open{animation:none;opacity:.4}}
 #termsBar{position:fixed;left:12px;right:12px;top:58px;z-index:240;background:#fff;color:#2b2340;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(43,35,64,.18);display:flex;align-items:center;gap:8px;flex-wrap:wrap}#termsBar a{color:#3d7be0;font-weight:700}#termsBar button{margin-left:auto;border:0;background:#f0ebff;border-radius:999px;padding:4px 12px;font:inherit;font-weight:700;cursor:pointer}
 .keyList div{display:flex;align-items:center;gap:10px;padding:5px 0}.keyList kbd{min-width:62px;text-align:center;background:#f3efff;border:1px solid #d9d0f2;border-bottom-width:3px;border-radius:8px;padding:3px 8px;font:inherit;font-weight:700;font-size:13px}
 </style>
-<link rel="preload" href="app.1abac91e7a.js" as="script">
+<link rel="preload" href="app.e9eeec7831.js" as="script">
 <link rel="preconnect" href="https://orhxhtiioobkvqvvmuoc.supabase.co" crossorigin>
 </head>
 <body data-view="me">
@@ -484,6 +485,6 @@ body.feedOpen #sheet{z-index:10}body.feedOpen #toast{z-index:11}
 </div>
 <script>window.DOORY_CONFIG={"supabaseUrl": "https://orhxhtiioobkvqvvmuoc.supabase.co", "supabaseKey": "sb_publishable_Lf5nuTA6b_LI6lF7wz1F3g_4Xm6AwSB"};</script>
 <script>if ('serviceWorker' in navigator && /github\.io$|doory\.kr$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(function(){});</script>
-<script src="app.1abac91e7a.js"></script>
+<script src="app.e9eeec7831.js"></script>
 </body>
 </html>

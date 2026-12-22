@@ -855,6 +855,18 @@ async function bdayNotice() {
     if (!state.others.length) await loadOthers(); const f = state.others.filter((r) => isFriend(r.id) && isBday(r)); if (!f.length) return;
     toast(`🎂 오늘은 ${f[0].name}님${f.length > 1 ? ` 외 ${f.length - 1}명` : ''} 생일이에요! 방명록에 축하를 남겨 보세요`); try { localStorage.setItem(k, '1'); } catch (e) {} } catch (e) {}
 }
+// Day 146: 크리스마스 선물상자(12/24~25 한국 시간, 하루 한 번 열쇠코인 +3)
+function xmasDay() { const k = new Date(Date.now() + 9 * 3600e3).toISOString().slice(5, 10); return (k === '12-24' || k === '12-25') ? k : ''; }
+function showGift() {
+  const k = xmasDay(); if (!k || !store.openGift || document.getElementById('giftBtn') || pref('gift' + k) === '1') return;
+  const b = document.createElement('button'); b.id = 'giftBtn'; b.type = 'button'; b.setAttribute('aria-label', '크리스마스 선물상자 열기'); b.innerHTML = '<span class="gfBox">🎁</span><small>선물 도착!</small>';
+  b.onclick = async () => { if (b.disabled) return; b.disabled = true; bgm.jingle('bells'); b.classList.add('open'); if (navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch (e) {}
+    let ok = false; try { ok = await store.openGift(); } catch (e) {}
+    setPref('gift' + k, '1'); refreshCoins();
+    toast(ok ? '🎄 메리 크리스마스! 선물상자에서 열쇠코인 3개가 나왔어요 🔑×3' : '🎄 오늘 선물은 이미 열었어요. 내일 또 만나요!');
+    setTimeout(() => b.remove(), reduce.matches ? 300 : 1600); };
+  document.body.appendChild(b); if (bgm && musicOn) bgm.jingle('bells');
+}
 async function doCheckIn() {
   try { const ok = await store.checkIn(); if (!ok) return; const days = await store.myCheckins(); const n = streakOf(days); refreshCoins();
     toast(n % 7 === 0 ? `${n}일 연속 출석! 보너스까지 열쇠코인 +6 🎉` : n > 1 ? `출석 도장 쾅! ${n}일 연속이에요 🔑 +1` : '오늘 출석 도장 쾅! 열쇠코인 +1 🔑'); } catch (e) {}
@@ -966,6 +978,7 @@ function startMine() {
   if (store.supports.block) store.myBlocks().then((b) => { state.blocked = new Set(b); }).catch(() => {});
   if (store.supports.shop) { store.myPurchases().then((b) => { state.owned = new Set(b); }).catch(() => {}); refreshCoins(); }
   if (store.checkIn) setTimeout(doCheckIn, 2500);
+  setTimeout(showGift, 4000);
   setTimeout(bdayNotice, 6500); setTimeout(checkAge, 9000);
   if (store.supports.feed && !replyWatch) replyWatch = store.watchMyReplies((ev) => { ntoast(`내 쪽지에 답글이 달렸어요: ${ev.reply}`); buildFeed(); });
   if (store.watchCares && !state.careWatch) state.careWatch = store.watchCares((c) => { if (state.blocked.has(c.by)) return; ntoast(c.kind === 'water' ? `💧 ${c.who}님이 내 화분에 물을 줬어요` : `🐟 ${c.who}님이 물고기 먹이를 줬어요`); buildFeed(); });
