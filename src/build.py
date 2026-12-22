@@ -22,7 +22,8 @@ for b in blocks:
     css.append(f"@font-face{{font-family:'Jua';font-weight:400;font-display:swap;src:url(data:font/woff2;base64,{data}) format('woff2');unicode-range:{rng}}}")
 fr=base64.b64encode(open(f'{fd}/fredoka/files/fredoka-latin-700-normal.woff2','rb').read()).decode()
 css.append(f"@font-face{{font-family:'Fredoka';font-weight:700;src:url(data:font/woff2;base64,{fr}) format('woff2')}}")
-import json,sys,shutil
+import json,sys,shutil,hashlib
+fw=open('furn.webp','rb').read(); fn='furn.'+hashlib.sha1(fw).hexdigest()[:8]+'.webp'
 dest=sys.argv[2] if len(sys.argv)>2 else 'index.html'
 ext = dest != 'index.html'
 if ext:
@@ -36,6 +37,11 @@ if ext:
 cfgf=sys.argv[1] if len(sys.argv)>1 else None
 cfg=('window.DOORY_CONFIG='+json.dumps(json.load(open(cfgf)))+';') if cfgf else ''
 bjs=open('bundle.js',encoding='utf-8').read()
+src=src.replace('/*FURN*/',open('furn.css').read().replace('url(FURN)','url('+(fn if ext else 'data:image/webp;base64,'+base64.b64encode(fw).decode())+')'))
+if ext:
+    import glob
+    for o in glob.glob(os.path.join(os.path.dirname(dest) or '.','furn.*.webp')): os.remove(o)
+    open(os.path.join(os.path.dirname(dest) or '.',fn),'wb').write(fw)
 if ext:
     import hashlib, glob
     h=hashlib.sha1(bjs.encode()).hexdigest()[:10]; d=os.path.dirname(dest) or '.'

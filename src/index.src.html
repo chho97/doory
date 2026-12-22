@@ -377,6 +377,107 @@ body[data-view=onboard] .tabs,body[data-view=onboard] .hint{display:none}
 #giftBtn{position:fixed;right:14px;top:112px;z-index:230;border:0;border-radius:18px;background:linear-gradient(160deg,#ff5d73,#e23d5a);color:#fff;padding:8px 10px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 10px 24px rgba(226,61,90,.35);cursor:pointer;font:inherit;animation:gfWig 1.6s ease-in-out infinite}#giftBtn .gfBox{font-size:30px;line-height:1}#giftBtn small{font-size:11px;font-weight:700}#giftBtn.open{animation:gfPop .9s ease-out forwards}@keyframes gfWig{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-10deg)}82%{transform:rotate(9deg)}88%{transform:rotate(-6deg)}94%{transform:rotate(4deg)}}@keyframes gfPop{30%{transform:scale(1.25)}100%{transform:scale(.2) translateY(-60px);opacity:0}}@media (prefers-reduced-motion:reduce){#giftBtn{animation:none}#giftBtn.open{animation:none;opacity:.4}}
 #termsBar{position:fixed;left:12px;right:12px;top:58px;z-index:240;background:#fff;color:#2b2340;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(43,35,64,.18);display:flex;align-items:center;gap:8px;flex-wrap:wrap}#termsBar a{color:#3d7be0;font-weight:700}#termsBar button{margin-left:auto;border:0;background:#f0ebff;border-radius:999px;padding:4px 12px;font:inherit;font-weight:700;cursor:pointer}
 .keyList div{display:flex;align-items:center;gap:10px;padding:5px 0}.keyList kbd{min-width:62px;text-align:center;background:#f3efff;border:1px solid #d9d0f2;border-bottom-width:3px;border-radius:8px;padding:3px 8px;font:inherit;font-weight:700;font-size:13px}
+
+/* ===== Day 179: 디테일 다듬기 — 검정 테두리·번짐 배경·떠 있는 카드를 걷어내고 한 벌로 ===== */
+/*FURN*/
+:root{--ink:#26213a;--ink2:#5f5975;--line:#e7e4ee;--fill:#f1eff5;--blue:#2a66cc;--wall:#c4e4ff;--sb:env(safe-area-inset-bottom,0px)}
+.ic{width:20px;height:20px;display:block;flex:0 0 auto}
+body,body[data-view=surf]{background:color-mix(in srgb,var(--wall) 46%,#fff);color:var(--ink)}
+body.night,body[data-view=surf].night{background:#20243c}
+.btn{border:0;background:var(--fill);color:var(--ink);font-family:inherit;font-weight:700;border-radius:12px;height:46px;font-size:15px;letter-spacing:-.2px;transition:background .15s,transform .1s}
+.btn:hover{background:#e7e4ee}.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--blue);color:#fff}.btn.primary:hover{background:#2259b6}
+.friendBtn{background:#fdeaf1;color:#b5204f}
+.logo{font-size:27px;text-shadow:none;display:flex;align-items:baseline;gap:6px}.logo small{font:700 11px/1 'Noto Sans KR',system-ui,sans-serif;color:var(--ink2)}.night .logo small{color:#aab0d6}
+.sample{display:none!important}
+.top{padding:max(12px,env(safe-area-inset-top)) 16px 0}
+.tr{gap:4px}
+.iconBtn,.iconBtn.on{width:40px;height:40px!important;padding:0!important;display:grid;place-items:center;background:none;color:var(--ink);position:relative}.iconBtn[hidden]{display:none}.iconBtn:hover{background:rgba(255,255,255,.5)}.iconBtn.on{color:var(--blue)}.night .iconBtn{color:#e7eaff}.night .iconBtn:hover{background:rgba(255,255,255,.12)}
+.iconBtn .badge{position:absolute;top:2px;right:0;margin:0}
+.counter{background:none;box-shadow:none;padding:0 6px;font-size:12px;gap:8px;font-variant-numeric:tabular-nums}#counterT{color:#c2255c}.night #counterT{color:#ff9dbd}.night #counterA{color:#c6cbee}
+/* 방 위 핀 */
+.pin{position:absolute;left:0;top:0;pointer-events:auto;width:34px;height:34px;border:0;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 2px rgba(38,33,58,.18),0 4px 10px rgba(38,33,58,.14)}
+.pin::before{content:'';position:absolute;inset:-6px}.pin .ic{width:18px;height:18px}
+.pin i{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;border-radius:9px;background:#d6336c;color:#fff;font:700 10.5px/17px system-ui;text-align:center;padding:0 4px}
+.pin span{position:absolute;left:50%;top:-32px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:12px;font-weight:600;line-height:1;padding:7px 9px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+@media (hover:hover){.pin:hover span{opacity:1}}.pin:focus-visible span{opacity:1}
+.pin.on{background:var(--blue);color:#fff}
+.tag,.bubble{border:0;box-shadow:0 1px 2px rgba(38,33,58,.18),0 4px 10px rgba(38,33,58,.14);font-family:inherit;font-weight:700;font-size:13px}.bubble::after{border-top-color:#fff}.tag.story{background:#d6336c;color:#fff}
+/* 아래 패널: 화면 바닥에 붙은 한 장 */
+.dock{bottom:0;gap:0;width:min(620px,100%)}
+#card{border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(38,33,58,.09);padding:18px 18px 14px;backdrop-filter:none;background:#fff;gap:14px}
+.tabs{border-radius:0;box-shadow:none;border-top:1px solid var(--line);background:#fff;padding:4px 6px calc(4px + var(--sb))}
+.tabs button{font-family:inherit;font-weight:600;font-size:11px;color:#7d778f;min-height:50px;border-radius:10px;letter-spacing:-.3px}.tabs button[aria-current=page]{background:none;color:var(--ink)}
+.tabs button[aria-current=page] svg{stroke-width:2.4}
+body[data-view=onboard] #card{padding-bottom:calc(18px + var(--sb))}
+#card h1{font-size:22px;gap:7px;flex-wrap:wrap;line-height:1.25}#card p{font-size:14px;line-height:1.5;color:var(--ink2)}
+.lv{background:none;color:var(--blue);padding:0;font-size:13px}.streak{background:none;padding:0}
+.coinChip{border:0;background:#fff4d1;border-radius:8px;padding:3px 8px;margin:0;font-weight:700}
+.exBtn{border:0;background:var(--fill);height:34px;border-radius:10px;font:700 13px 'Noto Sans KR',system-ui,sans-serif;color:var(--ink);display:inline-flex;align-items:center;gap:4px;padding:0 11px 0 8px}.exBtn .ic{width:16px;height:16px}.exBtn+.exBtn{margin-left:0;padding:0 11px}
+.match,.match.smp{background:none;color:#167050;padding:0;font-size:12px;margin:0 0 2px}.match.smp{color:#7d778f}.match.friend{background:none;color:#c2255c}
+.chips{gap:4px 10px;margin-top:6px}.chips span,.chips .tagChip{border:0;background:none;padding:0;font-size:13px;color:#7d778f;font-weight:500}
+.moodRow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.moodRow button{border:0;background:var(--fill);color:var(--ink);border-radius:8px;padding:5px 9px;font:600 12.5px 'Noto Sans KR',system-ui,sans-serif;cursor:pointer}
+.cardMoreBtn,.cardMoreBtn.done{background:var(--fill);color:var(--ink);border-radius:10px;padding:10px 12px;margin-top:10px;font-weight:600}.cardMoreBtn em{font-style:normal;color:#7d778f;font-weight:500}.cardMoreBtn span{color:var(--blue)}
+.stats{gap:16px;margin-top:10px;font-size:13px}.statBtn{text-decoration:none}.stats b{font-size:15px;margin-right:2px;font-variant-numeric:tabular-nums}
+.hubRow{gap:2px;margin:10px -18px 0;padding:0 12px 2px}
+.hubRow button{border:0;background:none;flex-direction:column;gap:5px;min-width:62px;padding:8px 4px;font-size:11.5px;color:var(--ink2);position:relative;border-radius:10px;font-weight:500}.hubRow button:hover{background:var(--fill)}.hubRow .ic{width:22px;height:22px;color:var(--ink)}
+.hubRow button b{position:absolute;top:3px;right:12px;min-width:16px;height:16px;line-height:16px;padding:0 4px;background:#d6336c;font-size:10px;text-align:center}.hubRow button b .ic{width:12px;height:16px;color:#fff;margin:0 -1px}
+/* 인사 막대 */
+.emoteBar{align-self:flex-end;margin:0 14px 12px 0;background:#fff;border-radius:14px;padding:3px;gap:0;box-shadow:0 1px 2px rgba(38,33,58,.1),0 6px 16px rgba(38,33,58,.1)}
+.emoteBar button{width:42px;height:40px;border:0;background:none;box-shadow:none;border-radius:11px;display:grid;place-items:center;font-size:19px;color:var(--ink)}.emoteBar button:hover{background:var(--fill)}
+.emoteBar #snapBtn{border-left:1px solid var(--line);border-radius:0 11px 11px 0;margin-left:3px}
+.emoteBar button.liveCount{position:absolute;right:calc(100% + 8px);top:7px;border-radius:9px}.emoteBar button.liveCount[hidden]{display:none}
+.faceRow{border-radius:14px;bottom:54px;padding:3px;gap:0}
+/* 시트 */
+#sheet{border-radius:20px 20px 0 0;width:min(560px,100%);padding:22px 20px calc(20px + var(--sb));box-shadow:0 -10px 40px rgba(38,33,58,.18);transition:bottom .32s cubic-bezier(.22,.8,.3,1)}#sheet.open{bottom:0}
+#sheet h2{font-size:20px;padding-right:44px;outline:none}#sheet>p{font-size:14px;color:var(--ink2);margin:4px 0 16px}
+.shX{position:absolute;right:12px;top:14px;width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--ink2);display:grid;place-items:center;cursor:pointer}.shX:hover{background:var(--fill)}
+@media (min-width:700px){.dock{bottom:18px}#card{border-radius:20px 20px 0 0}.tabs{border-radius:0 0 20px 20px}#sheet{border-radius:20px}#sheet.open{bottom:18px}body[data-view=onboard] #card{border-radius:20px}}
+/* 입력칸 */
+.ob input,.meEdit input,.noteForm .row input,.linkBox,textarea,.txtIn,.itSearch{border:1px solid #d5d0e0!important;border-radius:12px!important;height:48px;font-size:16px;color:var(--ink);background:#fff}textarea{height:auto}
+.ob input:focus,.meEdit input:focus,.noteForm input:focus,textarea:focus,.txtIn:focus,.itSearch:focus{border-color:var(--blue)!important;outline:2px solid rgba(42,102,204,.2)!important;outline-offset:0!important}
+.lab{font-size:13px;font-weight:600;margin:6px 0 4px}.ob{gap:10px}.err:empty{display:none}
+.steps{gap:4px;margin-bottom:4px}.steps i{flex:1;height:3px;border-radius:2px;background:var(--line)}.steps i.on{background:var(--blue)}
+#toast{background:var(--ink);border-radius:12px;padding:11px 16px;font-weight:500}
+.hint{background:none;color:var(--ink2);padding:0;font-size:12.5px}.night .hint{color:#c6cbee}
+#saveState.show,#saveChip.show{top:16px}
+/* 쪽지 */
+.note{border-radius:2px;padding:14px 12px 12px;min-height:92px;box-shadow:0 1px 1px rgba(38,33,58,.08),0 6px 10px -4px rgba(38,33,58,.16);word-break:keep-all}.notes{gap:14px 12px;margin-bottom:18px}
+.peel{background:none;color:rgba(38,33,58,.55);font-weight:600}
+/* 꾸미기 */
+.seg{gap:0;margin:14px 0 12px;border-bottom:1px solid var(--line)}.seg button,.seg button.on{border:0;border-radius:0;background:none;height:38px;padding:0 14px;font:600 14.5px 'Noto Sans KR',system-ui,sans-serif;color:#7d778f;position:relative}.seg button:first-child{padding-left:2px}.seg button.on{color:var(--ink);font-weight:700}.seg button.on::after{content:'';position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--ink)}.seg button.on:first-child::after{left:2px}
+.decoHead b{font-family:inherit;font-weight:700;font-size:15.5px;letter-spacing:-.3px}.decoHead .btn{height:38px;font-size:14px;padding:0 12px;border-radius:10px}
+.decoGrip{margin:-10px auto 6px;font-size:0;padding:6px 20px}.decoGrip span{flex:0 0 4px;width:36px;height:4px;border-radius:2px;background:#cfcadb;display:block}
+.colorRow{display:flex!important;flex-wrap:nowrap!important;gap:10px!important;overflow-x:auto;margin:12px -18px 0;padding:5px 18px;scrollbar-width:none;align-items:center}.colorRow::-webkit-scrollbar{display:none}.colorRow>*{flex:0 0 auto}.colorRow .lab{display:none}
+.drawer{gap:4px;margin:12px -18px 0;padding:0 14px 4px;scrollbar-width:none;scroll-padding-left:14px}.drawer::-webkit-scrollbar{display:none}
+.item,.item.recent,.item.hot{flex:0 0 88px;height:auto;min-height:106px;border:0;box-shadow:none;background:none;border-radius:12px;padding:8px 4px;justify-content:flex-start;gap:3px;font-size:12.5px;font-weight:600;line-height:1.3;word-break:keep-all;text-align:center;letter-spacing:-.3px}.item:hover{background:var(--fill)}
+.item small,.item.hot small{font-size:11px;font-weight:500;color:#7d778f;letter-spacing:-.3px}.item.hot small{color:#c2255c}.item.locked small{color:#8a6400}
+.item.sel,.item.armed{background:#e9f0fc;box-shadow:inset 0 0 0 1.5px var(--blue)}
+.sw[class*="sw-"]{box-shadow:none!important;background-color:transparent!important;border:0!important;border-radius:0!important}.item .sw[class*="sw-"]{width:62px;height:62px;flex:0 0 auto}.item.locked .sw{opacity:.55}
+.item .sw:not([class*="sw-"]){width:56px;height:50px;border:0;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(38,33,58,.08);margin:6px 0 4px}
+.vibeTip button{border:0;background:var(--fill);border-radius:10px;padding:4px 11px 4px 5px;color:var(--ink);font-size:12.5px}.vibeTip .sw{width:30px!important;height:30px!important;border:0;border-radius:0}#copyItem .sw{width:46px;height:46px;flex:0 0 auto}
+.dot{width:32px;height:32px;border:0;box-shadow:inset 0 0 0 1px rgba(38,33,58,.12)}.dot.sel{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--blue)}
+.chipPick button{border:0;background:var(--fill);border-radius:10px;font-weight:600}.chipPick button.on{background:var(--ink)}
+#decoCoach{top:62px;background:var(--ink);border-radius:12px;padding:6px 6px 6px 14px;display:flex;gap:6px;align-items:center}#decoCoach p{flex:1;font-size:13.5px}#decoCoach button{border:0;background:none;color:#fff;height:36px;font:600 13px 'Noto Sans KR',system-ui,sans-serif;cursor:pointer;border-radius:8px;padding:0 10px;white-space:nowrap}#decoCoach .ccNext{background:rgba(255,255,255,.16)}#decoCoach .ccSkip{order:3;padding:0 6px;color:#bdb8d0}
+@media (max-width:520px){.btn{padding:0 10px}#card{padding:18px 18px 12px}#toast{bottom:330px}.actions{gap:8px}}
+.logo{flex:0 0 auto}.logo small{white-space:nowrap}
+.coinChip{display:inline-flex;align-items:center;gap:3px;color:#7a5600}.coinChip .ic{width:15px;height:15px}
+body[data-view=decorate] .counter{visibility:hidden}
+.drawer{scroll-snap-type:none}.drawer .meEdit{padding:0 4px}.colorRow .dot{scroll-snap-align:none}
+.chBar,.chBar.done{background:none!important;padding:8px 0 0!important;border-radius:0!important;color:var(--ink2)!important;font-size:13px}.awayNote.me{background:var(--fill);color:var(--ink);border-radius:8px;margin:10px 0 0;padding:7px 11px;font-weight:600}
+.linkBtn{text-decoration:none!important;font-weight:600;font-size:13.5px;color:var(--blue)}
+.hubSec{border:0!important;border-top:1px solid var(--line)!important}
+.pickCard{background:var(--fill);border-radius:14px}
+#sheet input:not([type]),#sheet input[type=text],#sheet input[type=search]{border:1px solid #d5d0e0;border-radius:12px;height:48px}
+#sheet .noteForm>.btn,#sheet form>.btn:last-child:not(:nth-child(2)){margin-top:10px}#sheet form .row .btn{margin-top:0;height:48px;padding:0 16px}
+.coinBig{display:flex;align-items:center;gap:6px;color:#7a5600}.coinBig .ic{width:24px;height:24px}.shopIt{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:10px 0!important}.shopIc{width:46px;height:46px;display:grid;place-items:center;color:var(--ink2);flex:0 0 46px}.shopIc .sw{width:46px;height:46px;display:block}.shopIt .btn{display:inline-flex;align-items:center;gap:4px;height:38px}.shopIt .btn .ic{width:16px;height:16px}
+@media (min-width:900px){body[data-view=decorate] .dock{left:auto;right:20px;transform:none;width:372px;top:72px;bottom:20px;justify-content:flex-end}body[data-view=decorate] #card{align-content:flex-start;overflow-y:auto;max-height:calc(100% - 59px)}body[data-view=decorate] .drawer{flex-wrap:wrap;overflow:visible;gap:6px 0}body[data-view=decorate] .drawer .item{flex:0 0 25%}body[data-view=decorate] .decoGrip{display:none}body[data-view=decorate] .colorRow{flex-wrap:wrap!important}}
+#toast,body[data-view=onboard] #toast{bottom:auto!important;top:calc(62px + env(safe-area-inset-top,0px));transform:translate(-50%,-10px)}#toast.show{transform:translate(-50%,0)}
+.decoGrip,.deco.mini .decoGrip{height:22px;margin:0 auto 4px;padding:0 24px;justify-content:center}body[data-view=decorate] #card{padding-top:6px}@media (min-width:900px){body[data-view=decorate] #card{padding-top:18px}}
+.night #toast,.night #decoCoach{background:#434a78}
+#sheet{visibility:hidden;transition:bottom .32s cubic-bezier(.22,.8,.3,1),visibility 0s .32s}#sheet.open{visibility:visible;transition:bottom .32s cubic-bezier(.22,.8,.3,1)}
+.decoGrip>span{align-self:center}
+.juke button{border:0!important}
 </style>
 </head>
 <body data-view="me">
@@ -384,19 +485,19 @@ body[data-view=onboard] .tabs,body[data-view=onboard] .hint{display:none}
 <div id="stage" role="img" aria-label="돌려 볼 수 있는 3D 미니룸"></div>
 <div id="labels"></div>
 <div class="top">
-  <div class="logo">doory</div>
+  <div class="logo">doory<small>베타</small></div>
   <div class="tr">
     <div class="counter"><span id="counterT">TODAY 0</span><span id="counterA">TOTAL 0</span></div>
-    <button class="btn iconBtn bell" id="bellBtn" aria-label="새 소식" hidden>🔔</button>
-    <button class="btn iconBtn" id="musicBtn" aria-pressed="false" aria-label="배경음악 켜기">🔇</button>
-    <button class="btn iconBtn" id="nightBtn" aria-label="밤으로 바꾸기">🌙</button>
+    <button class="btn iconBtn bell" id="bellBtn" aria-label="새 소식" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20.5h4"/></svg></button>
+    <button class="btn iconBtn" id="musicBtn" aria-pressed="false" aria-label="배경음악 켜기"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V9M9 6l10-2v9"/><circle cx="6.5" cy="18" r="2.5"/><path d="M4 4l16 16"/></svg></button>
+    <button class="btn iconBtn" id="nightBtn" aria-label="밤으로 바꾸기"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 119.5 5a6 6 0 009.5 9.5z"/></svg></button>
   </div>
 </div>
 <div class="sample" id="modeTag">도어리 · 개발 중 미리보기</div>
 <div class="hint">드래그해서 방을 돌려 보세요 · 물건을 눌러 보세요</div>
 <div id="toast" role="status"></div>
 <div class="dock">
-  <div class="emoteBar" id="emoteBar"><button type="button" id="liveCount" class="liveCount" hidden></button><div class="faceRow" id="faceRow" hidden><button data-emote="five" aria-label="하이파이브">🙌</button><button data-face="laugh" aria-label="웃음">😆</button><button data-face="wow" aria-label="놀람">😮</button><button data-face="cry" aria-label="울음">😭</button><button data-face="angry" aria-label="화남">😤</button><button data-face="love" aria-label="사랑">🥰</button></div><button id="faceBtn" aria-label="표정 고르기">😊</button><button id="sayBtn" aria-label="말풍선으로 말하기">💬</button><button data-emote="hi" aria-label="인사하기">👋</button><button data-emote="heart" aria-label="하트 보내기">💗</button><button data-emote="jump" aria-label="점프하기">⭐</button><button id="snapBtn" aria-label="방 사진 찍기">📷</button></div>
+  <div class="emoteBar" id="emoteBar"><button type="button" id="liveCount" class="liveCount" hidden></button><div class="faceRow" id="faceRow" hidden><button data-emote="five" aria-label="하이파이브">🙌</button><button data-face="laugh" aria-label="웃음">😆</button><button data-face="wow" aria-label="놀람">😮</button><button data-face="cry" aria-label="울음">😭</button><button data-face="angry" aria-label="화남">😤</button><button data-face="love" aria-label="사랑">🥰</button></div><button id="faceBtn" aria-label="표정 고르기"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4 4 0 007 0M9 9.6v.1M15 9.6v.1"/></svg></button><button id="sayBtn" aria-label="말풍선으로 말하기"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11h-9l-4 4v-4H4z"/></svg></button><button data-emote="hi" aria-label="인사하기">👋</button><button data-emote="heart" aria-label="하트 보내기">💗</button><button data-emote="jump" aria-label="점프하기">⭐</button><button id="snapBtn" aria-label="방 사진 찍기"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.6-3h4.8L16 7"/></svg></button></div>
   <div id="card"></div>
   <nav class="tabs" aria-label="도어리 메뉴">
     <button data-go="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M10 20v-6h4v6"/></svg>내 방</button>
@@ -409,10 +510,10 @@ body[data-view=onboard] .tabs,body[data-view=onboard] .hint{display:none}
 <input type="file" id="photoInput" accept="image/*" hidden>
 <div id="offBar" role="status" hidden>📡 인터넷이 끊겼어요. 다시 연결되면 저절로 이어져요</div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <button class="shX" id="sheetClose" aria-label="닫기"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h2 id="sheetTitle"></h2>
   <p id="sheetBody"></p>
   <div id="sheetExtra"></div>
-  <button class="btn" id="sheetClose">닫기</button>
 </div>
 <script>/*CONFIG*/</script>
 <script>if ('serviceWorker' in navigator && /github\.io$|doory\.kr$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(function(){});</script>
