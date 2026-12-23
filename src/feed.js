@@ -7,7 +7,7 @@ export function initFeed(ctx) {
   C = ctx;
   const el = document.createElement('div');
   el.id = 'feed'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '도어리 피드'); el.hidden = true;
-  el.innerHTML = `<header class="fdTop"><button class="fdIcon" id="fdClose" aria-label="피드 닫기">${C.ic('left')}</button><div class="fdTabs" role="tablist"><button role="tab" data-ft="all">피드</button><button role="tab" data-ft="friends" aria-label="열쇠친구 글만">친구</button><button role="tab" data-ft="groups">그룹</button><button role="tab" data-ft="saved">저장</button></div><button class="fdIcon fdAdd" id="fdAdd" aria-label="영상·사진 올리기">${C.ic('plus')}</button><button class="fdIcon fdAuto" id="fdAuto" aria-pressed="true" aria-label="영상 자동 재생">${C.ic('play')}</button></header>
+  el.innerHTML = `<header class="fdTop"><button class="fdIcon" id="fdClose" aria-label="피드 닫기">${C.ic('left')}</button><div class="fdTabs" role="tablist">${C.news ? '<button role="tab" data-ft="news">소식</button>' : ''}<button role="tab" data-ft="all">피드</button><button role="tab" data-ft="friends" aria-label="열쇠친구 글만">친구</button><button role="tab" data-ft="groups">그룹</button><button role="tab" data-ft="saved">저장</button></div><button class="fdIcon fdAdd" id="fdAdd" aria-label="영상·사진 올리기">${C.ic('plus')}</button><button class="fdIcon fdAuto" id="fdAuto" aria-pressed="true" aria-label="영상 자동 재생">${C.ic('play')}</button></header>
   <div class="fdSub" id="fdSub" hidden></div><div class="stories" id="fdStories" aria-label="스토리"></div><div class="fdList" id="fdList"></div>`;
   document.body.appendChild(el);
   const sv = document.createElement('div'); sv.id = 'storyView'; sv.hidden = true; sv.setAttribute('role', 'dialog'); sv.setAttribute('aria-label', '스토리');
@@ -49,7 +49,7 @@ const ava = (name, shirt, hair, id) => face('fdAva', id, shirt, hair);
 
 export async function openFeed(opts = {}) {
   if (!C.store.supports.feed) { C.toast('피드는 정식 사이트에서 쓸 수 있어요'); return; }
-  fd.open = true; fd.newIds = new Set(opts.newIds || []); fd.postId = opts.postId || null; fd.tag = opts.tag || null; fd.mode = opts.postId ? 'one' : opts.tag ? 'tag' : opts.group ? 'group' : opts.owner ? 'owner' : 'all'; fd.owner = opts.owner || null; fd.group = opts.group || null; fd.ownerName = opts.name || '';
+  fd.open = true; fd.newIds = new Set(opts.newIds || []); fd.postId = opts.postId || null; fd.tag = opts.tag || null; fd.mode = opts.postId ? 'one' : opts.tag ? 'tag' : opts.group ? 'group' : opts.owner ? 'owner' : opts.news && C.news ? 'news' : 'all'; fd.owner = opts.owner || null; fd.group = opts.group || null; fd.ownerName = opts.name || '';
   C.$('feed').hidden = false; document.body.classList.add('feedOpen'); C.onFeed(true); startNewPoll();
   if (C.store.myHiddenPosts && C.state.me) { try { fd.hiddenMine = new Set(await C.store.myHiddenPosts()); } catch (e) { fd.hiddenMine = new Set(); } }
   await render(opts.startId);
@@ -81,6 +81,7 @@ async function render(startId) {
       C.$('foDel').onclick = () => { C.openSheet(`'${fd.folder}' 폴더를 지울까요?`, '저장한 글은 지워지지 않고 폴더 없이 남아요.', '<div class="actions"><button class="btn primary" id="foDelYes">폴더 지우기</button></div>'); C.$('foDelYes').onclick = async () => { try { await C.store.renameFolder(fd.folder, ''); for (const [k, v] of fd.savedF) if (v === fd.folder) fd.savedF.set(k, ''); fd.folder = null; C.closeSheet(); C.toast('폴더를 지웠어요'); render(); } catch (e) { C.toast('지우지 못했어요'); } }; }; } }
   if (fd.mode === 'one') sub.innerHTML = '<b>공유받은 글</b><button class="fdChip" id="f1All">전체 피드</button>', C.$('f1All').onclick = () => { fd.mode = 'all'; render(); };
   if (fd.mode === 'tag') sub.innerHTML = `<b>#${C.esc(fd.tag)}</b><span>이 태그가 붙은 글</span><button class="fdChip" id="ftBack">전체 피드</button>`, C.$('ftBack').onclick = () => { fd.tag = null; fd.mode = 'all'; render(); };
+  list.classList.remove('news'); C.$('fdAuto').hidden = fd.mode === 'news'; if (fd.mode === 'news') { st.hidden = true; fd.items = []; return C.news(list, sub); }
   list.innerHTML = '<p class="fdEmpty">불러오는 중…</p>';
   if (fd.mode === 'groups') { st.hidden = true; return renderGroups(); }
   st.hidden = fd.mode !== 'all';

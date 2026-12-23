@@ -13,7 +13,8 @@ import { initDiary, openDiaryBook } from './diary.js';
 import { initAlbum, openAlbum } from './album.js';
 import { initAccount, openJoin, openLogin, openAccount } from './account.js';
 import { BAD, hasBad, cleanSay, BadWordError } from './badwords.js';
-import { dataSaverNote, initFeed, openFeed as openShorts, openStory, hasStory, askBlock, askReport, openBlockList, openShop } from './feed.js';
+import { dataSaverNote, initFeed, openFeed as openShorts, openStory, hasStory, askBlock, askReport, openBlockList, openShop, closeFeed as shutFeed } from './feed.js';
+import { initNews, drawNews } from './news.js';
 
 // =============== data ===============
 const WALLS = {
@@ -1946,8 +1947,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
 if (urlGo) try { history.replaceState(null, '', location.pathname); } catch (e) {}
 function pushBoot() { pushState(); if (store.pushPoke) { store.pushPoke(); } if (urlGo) setTimeout(() => goPlace(urlGo), 2500); }
 // ───────── Day 206: 사랑방 놀이 ─────────
-initPlay({ esc, ago, toast, openSheet, store, me: () => state.me, sheetOpen: () => sheet.classList.contains('open'), blocked: (id) => state.blocked.has(id), report: (k, id, l) => askReport(k, id, l), jingle: () => bgm.jingle('click'), join: () => { sheet.classList.remove('open'); joinFirst('salon', '이름만 정하면 바로 같이 놀 수 있어요'); },
-  say: (t) => { sheet.classList.remove('open'); const put = (n) => { const i = $('salIn'); if (i) { i.value = t; i.focus(); } else if (n) setTimeout(() => put(n - 1), 500); }; if (view !== 'surf' || !state.salon) enterSalon(); put(12); } });
+initPlay({ esc, ago, toast, openSheet, store, me: () => state.me, sheetOpen: () => sheet.classList.contains('open'), blocked: (id) => state.blocked.has(id), report: (k, id, l) => askReport(k, id, l), jingle: () => bgm.jingle('click'), join: () => { sheet.classList.remove('open'); if (document.body.classList.contains('feedOpen')) shutFeed(); joinFirst('salon', '이름만 정하면 바로 같이 놀 수 있어요'); },
+  say: (t) => { sheet.classList.remove('open'); if (document.body.classList.contains('feedOpen')) shutFeed(); const put = (n) => { const i = $('salIn'); if (i) { i.value = t; i.focus(); } else if (n) setTimeout(() => put(n - 1), 500); }; if (view !== 'surf' || !state.salon) enterSalon(); put(12); } });
 // ───────── Day 204: 가입 안 한 이웃이 방을 잃지 않게 ─────────
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 function ownText() { const a = [], ex = state.extras && state.me && state.extras.id === state.me.id ? state.extras.diaries.length : 0, n = (state.myNotes || []).length, f = state.ilchon.friends.length; if (ex) a.push(`일기 ${ex}편`); if (n) a.push(`쪽지 ${n}장`); if (f) a.push(`친구 ${f}명`); return a.length ? `${a.join(', ')}도 아직 이 기기에서만 열려요` : '이 방은 아직 이 기기에서만 열려요'; }
@@ -2316,11 +2317,11 @@ for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('c
   if (g === 'salon') { sheet.classList.remove('open'); return state.salon && view === 'surf' ? undefined : enterSalon(); }
   if (g === 'surf' && state.salon && state.me) { state.salon = false; return loadOthers().then(() => enterRoom(0)); }
   if (!state.me && g === 'surf') { sheet.classList.remove('open'); if (view === 'surf' && visiting()) { surfBack.push(visiting().id); return enterRoom(state.visitIndex + 1); } return guestLook(); }
-  if (!state.me && g === 'feed') { stopTour(); return openShorts({}); }
+  if (!state.me && g === 'feed') { stopTour(); return openShorts({ news: true }); }
   if (!state.me) return joinFirst(view === 'surf' && visiting() ? visiting().id : null, JOIN_WHY[g]);
   if (g === 'photo') { if (view !== 'me') go('me'); pickPhoto(); }
   else if (g === 'notes') { if (view !== 'me') go('me'); openNotes(); }
-  else if (g === 'feed') { const ids = friendNewIds; friendNewIds = []; setPref('feedSeen', String(Date.now())); feedDot(0); openShorts({ newIds: ids }); }
+  else if (g === 'feed') { const ids = friendNewIds; friendNewIds = []; setPref('feedSeen', String(Date.now())); feedDot(0); openShorts({ newIds: ids, news: true }); }
   else go(g);
 });
 
@@ -2554,7 +2555,10 @@ function afterLoad(mine) { setTimeout(loadHandle, 0); if (mine) setTimeout(keepP
   if (urlSet) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => receiveSet(urlSet), 1500); }
   if (urlPost && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ postId: urlPost }), 1200); }
 }
-initFeed({ faceSvg, fillFaces, ic, noEmo, store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.classList.remove('open'), sheetExtra, $, hex,
+if (store.supports.news) initNews({ esc, ic, store, ago, me: () => state.me, blocked: (id) => state.blocked.has(id), friend: (id) => isFriend(id), face: (id) => `<span class="hubAva" data-face="${esc(id)}">${faceSvg(0xc7a0ff)}</span>`, fill: (el) => fillFaces(el),
+  room: (id) => { shutFeed(); if (state.me && id === state.me.id) go('me'); else enterRoomById(id); }, diary: (r, id) => openDiaryBook(state.me && r.id === state.me.id ? state.me : r, id), album: (r, id) => openAlbum(state.me && r.id === state.me.id ? state.me : r, id), post: (id) => openShorts({ postId: id }), wish: () => openWishes(), play: () => openPlay('chain'),
+  make: (k) => (k === 'dia' ? openDiaryBook(state.me) : k === 'gal' ? openAlbum(state.me) : openPlay()) });
+initFeed({ news: store.supports.news ? drawNews : null, faceSvg, fillFaces, ic, noEmo, store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.classList.remove('open'), sheetExtra, $, hex,
   join: (why) => joinFirst(view === 'surf' && visiting() ? visiting().id : null, why),
   playBgm: (k) => bgm.play(k), stopBgm: () => bgm.stop(), isFriend: (id) => isFriend(id), bgmName: (k) => (bgm.BGMS[k] || {}).name,
   bgmChoices: () => Object.entries(bgm.BGMS).filter(([k, v]) => k !== 'off' && (!v.shop || state.owned.has(v.shop))).map(([k, v]) => [k, v.name]),

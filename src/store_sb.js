@@ -542,3 +542,19 @@ export async function pushDrop(endpoint) { must(await sbc().rpc('push_drop', { p
 // 줄에 쌓인 알림을 보내 달라고 서버를 깨움(내용은 모름). 잇달아 불려도 한 번만
 let pokeT = null; export function pushPoke() { clearTimeout(pokeT); pokeT = setTimeout(() => { pushFn({ act: 'send' }).catch(() => {}); }, 1200); }
 supports.push = true;
+
+// ───────── Day 209: 이웃 소식(보이는 범위는 서버 규칙이 걸러요) ─────────
+export async function newsAll() {
+  const T = (iso) => Date.parse(iso), q = (p) => withTimeout(p).then((r) => (r.error ? [] : r.data || []), () => []), wk = new Date(Date.now() - 30 * 864e5).toISOString(), few = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [d, p, f, w, c, n] = await Promise.all([
+    q(sbc().from('diaries').select('id,owner,body,photo,created_at,diary_hearts(count),diary_comments(count)').eq('secret', false).gt('created_at', wk).order('created_at', { ascending: false }).limit(25)),
+    q(sbc().from('photos').select('id,owner,path,album,caption,created_at,photo_hearts(count),photo_comments(count)').lt('vis', 2).gt('created_at', wk).order('created_at', { ascending: false }).limit(40)),
+    q(sbc().from('posts').select('id,owner,kind,path,thumb,caption,created_at,post_likes(count),post_comments(count)').is('group_id', null).gt('created_at', wk).order('created_at', { ascending: false }).limit(20)),
+    q(sbc().from('wishes').select('uid,body,created_at').gt('created_at', wk).order('created_at', { ascending: false }).limit(12)),
+    q(sbc().from('chain_words').select('uid,word,created_at').order('id', { ascending: false }).limit(4)),
+    q(sbc().from('rooms').select('user_id,bio,created_at').gt('created_at', few).order('created_at', { ascending: false }).limit(12))]);
+  const k = (r, t) => (r[t] && r[t][0] ? r[t][0].count : 0), who = {}, ids = [...new Set([...d, ...p, ...f].map((x) => x.owner).concat(w.map((x) => x.uid), c.map((x) => x.uid), n.map((x) => x.user_id)))];
+  if (ids.length) for (const r of must(await withTimeout(sbc().from('rooms').select('user_id,name,items').in('user_id', ids.slice(0, 100))))) { const wr = Array.isArray(r.items) ? r.items.find((x) => x && x.type === '_wear') : null; who[r.user_id] = { name: r.name, hidden: !!(wr && wr.hidden) }; }
+  return { who, diaries: d.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), body: x.body, photo: x.photo ? mediaUrl(x.photo) : null, hearts: k(x, 'diary_hearts'), comments: k(x, 'diary_comments') })), photos: p.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), url: photoUrl({ photoPath: x.path }), album: x.album || '', caption: x.caption || '', hearts: k(x, 'photo_hearts'), comments: k(x, 'photo_comments') })), posts: f.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), kind: x.kind, caption: x.caption || '', img: x.thumb ? mediaUrl(x.thumb) : x.kind === 'photo' ? mediaUrl(x.path) : null, likes: k(x, 'post_likes'), comments: k(x, 'post_comments') })), wishes: w.map((x) => ({ by: x.uid, at: T(x.created_at), text: x.body })), chain: c.map((x) => ({ by: x.uid, at: T(x.created_at), word: x.word })), rooms: n.map((x) => ({ by: x.user_id, at: T(x.created_at), bio: x.bio || '' })) };
+}
+supports.news = true;

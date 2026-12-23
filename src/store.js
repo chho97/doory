@@ -249,3 +249,5 @@ export const diaryCmts = null, delDiaryCmt = null, heartDiary = null, myDiaryHea
 export const chainList = null, chainAdd = null, chainUndo = null, myBalance = null, balancePick = null, balanceCounts = null, fishScore = null, fishRank = null;
 
 export const pushKey = null, pushSave = null, pushDrop = null, pushPoke = null;
+
+export const newsAll = null;
