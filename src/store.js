@@ -243,3 +243,5 @@ export const myDesignLikes = async () => [], likeDesign = async () => {};
 export const wishList = null, wishDel = null, wishAdd = null;
 
 export const removePhoto = null, photoCmts = null, delPhotoCmt = null, heartPhoto = null, myPhotoHearts = null, albumActivity = null, addAlbumPhoto = null, editPhoto = null, addPhotoCmt = null;
+
+export const diaryCmts = null, delDiaryCmt = null, heartDiary = null, myDiaryHearts = null, diaryActivity = null, editDiary = null, addDiaryCmt = null;

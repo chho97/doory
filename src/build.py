@@ -1,6 +1,6 @@
 import re,base64,os
 src=open('index.src.html',encoding='utf-8').read()
-js=open('main.js',encoding='utf-8').read()+open('card.js',encoding='utf-8').read()+open('album.js',encoding='utf-8').read()
+js=open('main.js',encoding='utf-8').read()+open('card.js',encoding='utf-8').read()+open('album.js',encoding='utf-8').read()+open('diary.js',encoding='utf-8').read()
 used=set(ord(c) for c in src+js if ord(c)>127)
 fd='/home/claude/doory/node_modules/@fontsource'
 css=[]

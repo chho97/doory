@@ -186,9 +186,17 @@ export const supports = { ilchon: true, share: true, gallery: true, diary: true,
 // ───────── Day 4: 다이어리, 일촌평, 둘러보기 ─────────
 export async function listDiaries(roomId) {
   if (roomId.startsWith('sample:')) return [];
-  return must(await withTimeout(sbc().from('diaries').select('*').eq('owner', roomId).order('created_at', { ascending: false }).limit(50))).map((d) => ({ id: d.id, body: d.body, mood: d.mood, at: Date.parse(d.created_at), photo: d.photo ? mediaUrl(d.photo) : null, secret: !!d.secret, friends: d.audience === 'friends' }));
+  return must(await withTimeout(sbc().from('diaries').select('*,diary_hearts(count),diary_comments(count)').eq('owner', roomId).order('created_at', { ascending: false }).limit(400))).map((d) => ({ id: d.id, body: d.body, mood: d.mood, at: Date.parse(d.created_at), path: d.photo, photo: d.photo ? mediaUrl(d.photo) : null, secret: !!d.secret, friends: d.audience === 'friends', weather: d.weather || 0, feel: d.feel || 0, paper: d.paper || 0, edited: !!d.edited_at, hearts: d.diary_hearts && d.diary_hearts[0] ? d.diary_hearts[0].count : 0, comments: d.diary_comments && d.diary_comments[0] ? d.diary_comments[0].count : 0 }));
 }
-export async function addDiary(body, mood, opt = {}) { must(await sbc().from('diaries').insert({ owner: uid, body: String(body).slice(0, 300), mood: String(mood || '').slice(0, 20), secret: !!opt.secret, photo: opt.secret ? null : opt.photo || null, audience: opt.friends ? 'friends' : 'all' })); }
+// ───────── Day 203: 다이어리 ─────────
+export async function editDiary(d, v) { const o = { body: String(v.body).slice(0, 1000), weather: v.weather, feel: v.feel, paper: v.paper, secret: v.vis === 2, audience: v.vis === 1 ? 'friends' : 'all', edited_at: new Date().toISOString() }; if (v.photo !== undefined) o.photo = v.photo; must(await sbc().from('diaries').update(o).eq('id', d.id)); if (v.photo !== undefined && d.path && d.path !== v.photo && d.path.startsWith(uid + '/')) await sbc().storage.from('media').remove([d.path]).catch(() => {}); }
+export async function diaryCmts(id) { return must(await withTimeout(sbc().from('diary_comments').select('id,author,who,body,created_at').eq('diary', id).order('id').limit(200))).map((c) => ({ id: c.id, by: c.author, who: c.who, body: c.body, at: Date.parse(c.created_at) })); }
+export async function addDiaryCmt(id, body) { must(await sbc().from('diary_comments').insert({ diary: id, body })); }
+export async function delDiaryCmt(id) { must(await sbc().from('diary_comments').delete().eq('id', id)); }
+export async function heartDiary(id, on) { const r = on ? await sbc().from('diary_hearts').insert({ diary: id }) : await sbc().from('diary_hearts').delete().eq('diary', id).eq('liker', uid); if (r.error && r.error.code !== '23505') throw r.error; }
+export async function myDiaryHearts(ids) { if (!uid || !ids.length) return new Set(); return new Set(must(await sbc().from('diary_hearts').select('diary').eq('liker', uid).in('diary', ids)).map((x) => x.diary)); }
+export async function diaryActivity() { if (!uid) return []; const [c, h] = await Promise.all([sbc().from('diary_comments').select('diary,author,who,body,created_at,diaries!inner(owner)').eq('diaries.owner', uid).neq('author', uid).order('id', { ascending: false }).limit(20), sbc().from('diary_hearts').select('diary,liker,created_at,diaries!inner(owner)').eq('diaries.owner', uid).neq('liker', uid).order('created_at', { ascending: false }).limit(20)]); const hs = must(h), nm = await namesOf(hs.map((x) => x.liker)); return [...must(c).map((x) => ({ kind: 'cmt', at: Date.parse(x.created_at), by: x.author, who: x.who, body: x.body, diary: x.diary })), ...hs.map((x) => ({ kind: 'like', at: Date.parse(x.created_at), by: x.liker, who: (nm[x.liker] || {}).name || '이웃', diary: x.diary }))]; }
+export async function addDiary(body, mood, opt = {}) { must(await sbc().from('diaries').insert({ owner: uid, body: String(body).slice(0, 1000), mood: String(mood || '').slice(0, 20), weather: opt.weather || 0, feel: opt.feel || 0, paper: opt.paper || 0, secret: !!opt.secret, photo: opt.secret ? null : opt.photo || null, audience: opt.friends ? 'friends' : 'all' })); }
 export async function deleteDiary(id) { const { data } = await sbc().from('diaries').select('photo').eq('id', id).maybeSingle(); must(await sbc().from('diaries').delete().eq('id', id)); if (data && data.photo && data.photo.startsWith(uid + '/')) await sbc().storage.from('media').remove([data.photo]); }
 export async function listPyeongs(roomId) {
   if (roomId.startsWith('sample:')) return [];
@@ -511,3 +519,5 @@ export async function wishAdd(body, kind) { await wishDel(); must(await sbc().fr
 export async function wishDel() { must(await sbc().from('wishes').delete().eq('uid', uid)); }
 
 supports.album = true;
+
+supports.diaryBook = true;
