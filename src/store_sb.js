@@ -465,3 +465,8 @@ export async function designList(tab) {
 export async function designAdd({ title, wall, floor, surf, items, img }) { must(await sbc().from('designs').insert({ title: String(title).trim().slice(0, 16), wall, floor, surf, items, img: img || '' })); }
 export async function designDel(id, img) { must(await sbc().from('designs').delete().eq('id', id).eq('owner', uid)); if (img) await removeMedia(img); }
 export async function designUse(id) { await rpc('design_use', { p_id: id }); }
+
+// ───────── Day 190: 얼굴 · 꾸밈 쓴 소식 · 친구의 친구 ─────────
+export async function facesOf(ids) { return must(await withTimeout(sbc().from('rooms').select('user_id,shirt,hair,items').in('user_id', ids.slice(0, 60)))).map((r) => ({ id: r.user_id, shirt: r.shirt, hair: r.hair, items: Array.isArray(r.items) ? r.items : [] })); }
+export async function myDesignUses() { return uid ? (await rpc('my_design_uses', {})).map((r) => ({ by: r.by_uid, who: r.who, title: r.title, at: Date.parse(r.at) })) : []; }
+export async function friendsOf(ids) { return uid && ids.length ? (await rpc('friends_of_friends', {})).map((r) => (typeof r === 'string' ? r : r.friends_of_friends)) : []; }

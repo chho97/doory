@@ -228,3 +228,6 @@ export async function designAdd(o) { _designs.push({ ...o, id: 'd' + _designs.le
 export async function designDel(id) { const i = _designs.findIndex((d) => d.id === id); if (i >= 0) _designs.splice(i, 1); }
 export async function designUse(id) { const d = _designs.find((x) => x.id === id); if (d) d.uses++; }
 let _shot = ''; export function _mockDesign(d) { _designs.push(d); }
+
+export const facesOf = async (ids) => ids.map((id) => ({ id, shirt: 0x7dd3a8, hair: 0x6b4a2f, items: [{ type: '_wear', hat: 'santa', glasses: 'round', hairStyle: 'long', eyes: 'smile', mouth: 'open' }] }));
+export const myDesignUses = async () => [], friendsOf = async () => [];
