@@ -191,8 +191,8 @@ export function watchRoomNotes() { return () => {}; }
 export async function myHiddenPosts() { return []; }
 export async function roomsByTag() { return []; }
 
-const _salon = []; export async function salonList() { return _salon.slice(); }
-export async function salonSay(text) { _salon.push({ id: _salon.length + 1, by: 'me', who: '나', text, at: Date.now() }); }
+const _salon = []; export async function salonList(room = null) { return _salon.filter((m) => (m.room || null) === room); }
+export async function salonSay(text, room = null) { _salon.push({ room, id: _salon.length + 1, by: 'me', who: '나', text, at: Date.now() }); }
 export async function salonDel(id) { const i = _salon.findIndex((m) => m.id === id); if (i >= 0) _salon.splice(i, 1); }
 export function salonWatch() { return () => {}; }
 
@@ -205,3 +205,18 @@ export async function dmSeen() {}
 export async function dmDel(id) { const i = _dm.findIndex((m) => m.id === id); if (i >= 0) _dm.splice(i, 1); }
 export function dmWatch() {}
 export async function beat() {} export async function beatOff() {} export async function beatsOf() { return []; } export async function salonLast() { return null; }
+
+// Day 188 (이 기기에서만): 사랑방 여러 개, 미니미 두기
+const _sr = [{ id: null, title: '모두의 방', topic: '', locked: false, mine: false, joined: true, owner: null, ownerName: '', n: 1 }], _srPw = {};
+export async function salonRooms(only) { return _sr.filter((r) => !only || r.id === only).map((r) => ({ ...r })); }
+export async function salonMake(title, topic, pw) { const id = 'r' + _sr.length + '0000000-0000-4000-8000-000000000000'; _sr.push({ id, title, topic, locked: !!pw, mine: true, joined: true, owner: 'me', ownerName: '나', n: 1 }); _srPw[id] = pw; return id; }
+export async function salonEnter(id, pw) { const r = _sr.find((x) => x.id === id); if (!r) return { r: 'gone' }; if (r.locked && !r.joined) { if (!pw) return { r: 'need_pw' }; if (pw !== _srPw[id]) return { r: 'wrong' }; r.joined = true; } return { r: 'ok', chan: id }; }
+export async function salonEdit(id, title, topic, lock, pw) { const r = _sr.find((x) => x.id === id); Object.assign(r, { title, topic }); if (lock === 'set') { r.locked = true; _srPw[id] = pw; } else if (lock === 'off') r.locked = false; }
+export async function salonDrop(id) { _sr.splice(_sr.findIndex((x) => x.id === id), 1); }
+export async function salonSeat() {} export async function salonLeave() {} export async function salonInvite() {}
+export function _mockRoom(o) { _sr.push(o); _srPw[o.id] = o.pw; }
+supports.stays = true; const _stays = [];
+export async function staysOf(room) { return _stays.filter((s) => s.room === room); }
+export async function staySet(room, text, x, z) { await stayDel(room, 'me'); _stays.push({ room, by: 'me', who: '나', text, x, z, shirt: 0x6bb8ff, hair: 0x3b2a24, wear: {}, at: Date.now() }); }
+export async function stayDel(room, by) { const i = _stays.findIndex((s) => s.room === room && s.by === by); if (i >= 0) _stays.splice(i, 1); }
+export function _mockStay(s) { _stays.push(s); }

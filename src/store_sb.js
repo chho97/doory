@@ -412,16 +412,17 @@ export async function moveLink() { const { data } = await sbc().auth.getSession(
 // ───────── Day 180: 사랑방(모두가 모이는 방) ─────────
 supports.salon = true;
 const toSay = (m) => ({ id: m.id, by: m.author, who: m.name, text: m.body, shirt: m.shirt, at: Date.parse(m.created_at) });
-export async function salonList() { return must(await withTimeout(sbc().from('salon_msgs').select('*').order('id', { ascending: false }).limit(60))).map(toSay).reverse(); }
-export async function salonSay(text) { const r = await sbc().from('salon_msgs').insert({ body: String(text).trim().slice(0, 80) }); if (r.error) throw r.error; }
+export async function salonList(room = null) { const q = sbc().from('salon_msgs').select('*'); return must(await withTimeout((room ? q.eq('room', room) : q.is('room', null)).order('id', { ascending: false }).limit(60))).map(toSay).reverse(); }
+export async function salonSay(text, room = null) { const o = { body: String(text).trim().slice(0, 80) }; if (room) o.room = room; const r = await sbc().from('salon_msgs').insert(o); if (r.error) throw r.error; }
 export async function salonDel(id) { must(await sbc().from('salon_msgs').delete().eq('id', id)); }
-export function salonWatch(cb) { const ch = sbc().channel('salon-msgs').on('postgres_changes', { event: '*', schema: 'public', table: 'salon_msgs' }, () => cb()).subscribe(); return () => { try { sbc().removeChannel(ch); } catch (e) {} }; }
+export function salonWatch(cb, room = null) { const o = { schema: 'public', table: 'salon_msgs' }, ch = sbc().channel('salon-msgs:' + (room || 'all') + ':' + Date.now()).on('postgres_changes', { ...o, event: 'INSERT', ...(room ? { filter: 'room=eq.' + room } : {}) }, (p) => { if (room || !(p.new && p.new.room)) cb(); }).on('postgres_changes', { ...o, event: 'DELETE' }, () => cb()).subscribe(); return () => { try { sbc().removeChannel(ch); } catch (e) {} }; }
 // 들어가지 않고 지금 몇 명 있는지만 보기
 export function salonPeek(cb) { let ch; try { ch = sbc().channel('live:salon'); ch.on('presence', { event: 'sync' }, () => cb(Object.keys(ch.presenceState()).length)).subscribe(); } catch (e) { return () => {}; } return () => { try { sbc().removeChannel(ch); } catch (e) {} }; }
 
 // ───────── Day 181: 열쇠친구 1:1 대화 + 접속 중 표시 ─────────
 supports.dm = true;
-const toDm = (m) => ({ id: m.id, by: m.sender, to: m.target, text: m.body, at: Date.parse(m.created_at), seen: !!m.seen_at });
+const INV = /^\[초대:([0-9a-f-]{36})\] ([\s\S]{1,20})$/;
+const toDm = (m) => ({ id: m.id, by: m.sender, to: m.target, ...((x) => (x ? { inv: x[1], text: `‘${x[2]}’ 사랑방에 초대했어요` } : { text: m.body }))(INV.exec(m.body)), at: Date.parse(m.created_at), seen: !!m.seen_at });
 export async function dmList(other) { return must(await withTimeout(sbc().from('dms').select('*').or(`and(sender.eq.${uid},target.eq.${other}),and(sender.eq.${other},target.eq.${uid})`).order('id', { ascending: false }).limit(100))).map(toDm).reverse(); }
 // 친구마다 마지막 말과 안 읽은 수
 export async function dmHeads() {
@@ -436,4 +437,19 @@ export function dmWatch(cb) { const on = (e, f) => [ 'postgres_changes', { event
 export async function beat() { const r = await sbc().from('beats').upsert({ uid }, { onConflict: 'uid' }); if (r.error) throw r.error; }
 export async function beatOff() { must(await sbc().from('beats').delete().eq('uid', uid)); }
 export async function beatsOf(ids) { if (!ids.length) return []; return must(await sbc().from('beats').select('uid').in('uid', ids).gt('at', new Date(Date.now() - 150000).toISOString())).map((r) => r.uid); }
-export async function salonLast() { const r = must(await sbc().from('salon_msgs').select('id,author').order('id', { ascending: false }).limit(1)); return r[0] ? { id: r[0].id, by: r[0].author } : null; }
+export async function salonLast() { const r = must(await sbc().from('salon_msgs').select('id,author').is('room', null).order('id', { ascending: false }).limit(1)); return r[0] ? { id: r[0].id, by: r[0].author } : null; }
+
+// ───────── Day 188: 사랑방 여러 개 + 미니미 두고 가기 ─────────
+const rpc = async (f, a) => must(await withTimeout(sbc().rpc(f, a)));
+export async function salonRooms(only) { return (await rpc('salon_list', only ? { p_only: only } : {})).map((r) => ({ id: r.id, title: r.title, topic: r.topic, locked: r.locked, mine: r.mine, joined: r.joined, owner: r.owner, ownerName: r.owner_name, n: r.n })); }
+export async function salonMake(t, o, p) { return rpc('salon_make', { p_title: t, p_topic: o, p_pw: p || '' }); }
+export async function salonEnter(id, p) { return rpc('salon_enter', { p_room: id, p_pw: p || null }); }
+export async function salonEdit(id, t, o, lock, p) { await rpc('salon_edit', { p_room: id, p_title: t, p_topic: o, p_lock: lock, p_pw: p || null }); }
+export async function salonDrop(id) { await rpc('salon_drop', { p_room: id }); }
+export async function salonSeat(id) { await rpc('salon_seat', { p_room: id || null }); }
+export async function salonLeave() { await rpc('salon_leave', {}); }
+export async function salonInvite(id, to) { await rpc('salon_invite', { p_room: id, p_to: to }); }
+supports.stays = true;
+export async function staysOf(room) { return must(await withTimeout(sbc().from('stays').select('*').eq('room', room).order('created_at', { ascending: false }).limit(8))).map((s) => ({ by: s.author, text: s.body, x: s.x, z: s.z, who: s.name, shirt: s.shirt, hair: s.hair, wear: s.wear, at: Date.parse(s.created_at) })); }
+export async function stayDel(room, author) { must(await sbc().from('stays').delete().eq('room', room).eq('author', author)); }
+export async function staySet(room, body, x, z) { await stayDel(room, uid); must(await sbc().from('stays').insert({ room, body: String(body).slice(0, 20), x, z })); }
