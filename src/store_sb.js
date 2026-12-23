@@ -562,3 +562,12 @@ export async function newsAll() {
   return { who, diaries: d.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), body: x.body, photo: x.photo ? mediaUrl(x.photo) : null, hearts: k(x, 'diary_hearts'), comments: k(x, 'diary_comments') })), photos: p.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), url: photoUrl({ photoPath: x.path }), album: x.album || '', caption: x.caption || '', hearts: k(x, 'photo_hearts'), comments: k(x, 'photo_comments') })), posts: f.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), kind: x.kind, deco: x.deco || {}, caption: x.caption || '', img: x.thumb ? mediaUrl(x.thumb) : x.kind === 'photo' ? mediaUrl(x.path) : null, likes: k(x, 'post_likes'), comments: k(x, 'post_comments') })), wishes: w.map((x) => ({ by: x.uid, at: T(x.created_at), text: x.body })), chain: c.map((x) => ({ by: x.uid, at: T(x.created_at), word: x.word })), rooms: n.map((x) => ({ by: x.user_id, at: T(x.created_at), bio: x.bio || '' })) };
 }
 supports.news = true; supports.talk = true; supports.profile = true;
+
+// ───────── Day 214: 숨은 열쇠 · 방 대결 · 도어리 상 ─────────
+export async function keyToday() { return must(await withTimeout(sbc().rpc('key_today'))); }
+export async function keyHere(room) { return !!must(await withTimeout(sbc().rpc('key_here', { p_room: room }))); }
+export async function keyTake(room) { return must(await sbc().rpc('key_take', { p_room: room })); }
+export async function duelPick(win, lose) { return must(await sbc().rpc('duel_pick', { p_win: win, p_lose: lose })); }
+export async function duelMine() { return must(await withTimeout(sbc().from('duel_votes').select('win,lose').eq('week', weekStart()))).map((v) => [v.win, v.lose].sort().join()); }
+export async function awards() { return must(await withTimeout(sbc().rpc('doory_awards'))) || {}; }
+supports.fun = true;
