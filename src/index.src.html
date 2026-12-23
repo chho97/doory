@@ -569,6 +569,17 @@ body.trying .emoteBar{display:none}
 /* 쪽지 버튼: 글자 아래 한 줄로, 안 겹치게 */
 .note{padding-bottom:12px}.notes .note .peel{position:static;padding:8px 10px 4px 0;margin:6px 0 0;min-height:32px}.notes .note .heartBtn{position:static;float:right;margin-top:8px}.notes .note::after{content:"";display:block;clear:both}.note .noteDoodle{display:block}
 .cm b .face{width:24px;height:24px;border-radius:8px;margin-right:6px}
+/* Day 192: 회원가입·로그인 */
+.obIn{align-self:center;min-height:40px;margin:2px auto 0;display:block}
+.acForm{display:flex;flex-direction:column;gap:4px}.acForm .lab{margin:8px 0 2px;font-size:13px;font-weight:700;color:var(--ink)}.acForm input:not([type=checkbox]){width:100%;box-sizing:border-box;height:50px;border:1px solid #d5d0e0;border-radius:12px;padding:0 14px;font:500 16px 'Noto Sans KR',system-ui,sans-serif;color:var(--ink);background:#fff}.acForm input:focus{border-color:var(--blue);outline:2px solid rgba(42,102,204,.2)}
+.pwBox{position:relative}.pwBox input{padding-right:72px!important}.pwBox button{position:absolute;right:4px;top:4px;height:42px;padding:0 12px;border:0;background:none;color:var(--blue);font:600 14px 'Noto Sans KR',system-ui,sans-serif;cursor:pointer}
+.acHint{font-size:12.5px;color:var(--ink2)}.acHint.ok{color:#1c7a45}.acHint.no{color:#c02a4e}.acForm .err{min-height:20px;margin:6px 0 0;color:#c02a4e;font-size:14px}
+.acChk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14.5px;color:var(--ink);cursor:pointer}.acChk input{width:22px;height:22px;accent-color:var(--blue);flex:0 0 auto}.acChk a{color:var(--blue)}
+.acMore{display:flex;justify-content:center;gap:20px;flex-wrap:wrap}.acMore .linkBtn{min-height:42px}.actions.col{flex-direction:column}.actions.col .btn{width:100%}
+.acCode{display:block;text-align:center;font:700 clamp(19px,5.6vw,26px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;background:var(--fill);border-radius:14px;padding:22px 8px;user-select:all;-webkit-user-select:all;color:var(--ink)}
+.acList{display:flex;flex-direction:column}.acList button,.setAcc{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:600 15.5px 'Noto Sans KR',system-ui,sans-serif;text-align:left;cursor:pointer}.setAcc{margin-bottom:14px;padding-bottom:10px}.setAcc small{display:block;font-weight:400;font-size:13px;color:var(--ink2)}.setAcc i{font-style:normal;font-size:22px;color:var(--ink2)}
+.joinBar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;margin-top:10px;padding:0 14px;border:0;border-radius:12px;background:#eaf1fe;color:var(--ink);font:500 13.5px 'Noto Sans KR',system-ui,sans-serif;cursor:pointer}.joinBar b{color:var(--blue)}
+.acForm .actions,.acForm .acMore{flex:none;margin:8px 0 0}.acForm .acCode{margin:4px 0 0}
 </style>
 </head>
 <body data-view="me">

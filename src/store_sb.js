@@ -15,25 +15,27 @@ let freshUser = false;
 export async function init() {
   try { const mv = new URLSearchParams(location.search).get('move'); if (mv) { history.replaceState(null, '', location.pathname); const r = await sbc().auth.refreshSession({ refresh_token: mv }); if (r.error) window.__doory_moveFailed = true; else window.__doory_moved = true; } } catch (e) {}
   let { data } = await sbc().auth.getSession();
-  if (data.session) uid = data.session.user.id;
+  if (data.session) { uid = data.session.user.id; member = data.session.user.is_anonymous === false; }
   else if (/[?&](room|salon|post|set|inv|move)=/.test(location.search)) { await ensure(); freshUser = true; } // 링크로 온 손님은 바로 방에 들어가니 미리 만들어요
   return 'supabase';
 }
-let making = null;
+let making = null, member = false;
 export function ensure() {
   if (uid) return Promise.resolve(uid);
   return (making = making || withTimeout(sbc().auth.signInAnonymously(), 15000).then((r) => { if (r.error) throw r.error; uid = r.data.session.user.id; return uid; }).finally(() => { making = null; }));
 }
-export const info = () => ({ mode: 'supabase', uid, canWrite: !!uid });
+export const info = () => ({ mode: 'supabase', member, uid, canWrite: !!uid });
 
 const toRoom = (r) => r && ({ id: r.user_id, name: r.name, bio: r.bio, tags: r.tags || [], wall: r.wall, floor: r.floor, shirt: r.shirt, hair: r.hair, items: Array.isArray(r.items) ? r.items : [], photoPath: r.photo_path, photoDay: r.photo_day, bgm: r.bgm || 'lofi', mood: r.mood || '', createdAt: Date.parse(r.created_at), updatedAt: Date.parse(r.updated_at) });
 
 export async function loadMyRoom() {
   if (!uid) return null;
   if (freshUser) { freshUser = false; return null; } // 방금 만든 익명 계정은 방이 없으니 묻지 않아요
-  const row = must(await withTimeout(sbc().from('rooms').select('*').eq('user_id', uid).maybeSingle()));
+  const row = must(await withTimeout(sbc().from('rooms').select('*').eq('user_id', uid).maybeSingle())); if (row) stamp = row.updated_at;
   return toRoom(row);
 }
+let stamp = null; // 내가 마지막으로 본 내 방의 시각
+export async function roomNewer() { if (!uid || pending) return false; await chain; const r = must(await sbc().from('rooms').select('updated_at').eq('user_id', uid).maybeSingle()); return !!(r && stamp && Date.parse(r.updated_at) > Date.parse(stamp) + 500); }
 
 let chain = Promise.resolve(), pending = null, timer = null;
 export function saveMyRoom(room, immediate = false) {
@@ -42,7 +44,7 @@ export function saveMyRoom(room, immediate = false) {
   return new Promise((res) => {
     timer = setTimeout(() => {
       const b = pending; pending = null;
-      chain = chain.then(async () => { must(await sbc().from('rooms').upsert(b)); return true; }).catch((e) => { onError(e); return false; }).then(res);
+      chain = chain.then(async () => { const w = must(await sbc().from('rooms').upsert(b).select('updated_at').maybeSingle()); if (w) stamp = w.updated_at; return true; }).catch((e) => { onError(e); return false; }).then(res);
     }, immediate ? 0 : 700);
   });
 }
@@ -471,3 +473,16 @@ export async function designUse(id) { await rpc('design_use', { p_id: id }); }
 export async function facesOf(ids) { return must(await withTimeout(sbc().from('rooms').select('user_id,shirt,hair,items').in('user_id', ids.slice(0, 60)))).map((r) => ({ id: r.user_id, shirt: r.shirt, hair: r.hair, items: Array.isArray(r.items) ? r.items : [] })); }
 export async function myDesignUses() { return uid ? (await rpc('my_design_uses', {})).map((r) => ({ by: r.by_uid, who: r.who, title: r.title, at: Date.parse(r.at) })) : []; }
 export async function friendsOf(ids) { return uid && ids.length ? (await rpc('friends_of_friends', {})).map((r) => (typeof r === 'string' ? r : r.friends_of_friends)) : []; }
+
+// ───────── Day 192: 회원 ─────────
+supports.account = true;
+const mailOf = (id) => `${id}@member.doory.invalid`;
+async function acct(body) { const { data } = await sbc().auth.getSession(); const t = data.session && data.session.access_token; const r = await withTimeout(fetch(`${cfg.supabaseUrl}/functions/v1/account`, { method: 'POST', headers: { apikey: cfg.supabaseKey, 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify(body) }), 20000); const j = await r.json(); if (j.error || !r.ok) throw { code: j.error || 'server' }; return j; }
+export async function login(id, pw) { const r = await withTimeout(sbc().auth.signInWithPassword({ email: mailOf(id), password: pw }), 15000); if (r.error) throw { code: r.error.status === 429 ? 'busy' : r.error.status === 400 ? 'wrong' : 'server' }; uid = r.data.user.id; member = true; }
+export async function idFree(id) { return (await acct({ act: 'free', id })).free; }
+export async function join(id, pw) { const j = await acct({ act: 'join', id, pw, agree: true }); await login(id, pw); return j.code; }
+export async function recover(id, code, pw) { const j = await acct({ act: 'recover', id, code, pw }); await login(id, pw); return j.code; }
+export async function changePw(id, cur, pw) { await acct({ act: 'pw', cur, pw }); await login(id, pw); }
+export async function newCode(cur) { return (await acct({ act: 'code', cur })).code; }
+export async function myHandle() { return rpc('my_handle', {}); }
+export async function logout(all) { const r = await sbc().auth.signOut({ scope: all ? 'global' : 'local' }); if (r.error) throw { code: 'server' }; }
