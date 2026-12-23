@@ -164,11 +164,22 @@ export function watchIlchons(cb) {
   return () => sbc().removeChannel(ch);
 }
 export async function addPhotoHistory(path) { must(await sbc().from('photos').insert({ owner: uid, path, day: today() })); }
+const toPhoto = (r) => ({ id: r.id, path: r.path, url: photoUrl({ photoPath: r.path }), day: r.day, album: r.album || '', caption: r.caption || '', vis: r.vis || 0, daily: r.daily !== false, hearts: r.photo_hearts && r.photo_hearts[0] ? r.photo_hearts[0].count : 0, comments: r.photo_comments && r.photo_comments[0] ? r.photo_comments[0].count : 0 });
 export async function listPhotos(roomId) {
   if (roomId.startsWith('sample:')) return [];
-  const rows = must(await withTimeout(sbc().from('photos').select('*').eq('owner', roomId).order('created_at', { ascending: false }).limit(60)));
-  return rows.map((r) => ({ url: photoUrl({ photoPath: r.path }), day: r.day }));
+  return must(await withTimeout(sbc().from('photos').select('*,photo_hearts(count),photo_comments(count)').eq('owner', roomId).order('id', { ascending: false }).limit(300))).map(toPhoto);
 }
+// ───────── Day 202: 사진첩 ─────────
+export async function addAlbumPhoto(blob, o) { const path = `${uid}/a-${crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('')}.jpg`; must(await sbc().storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false }));
+  const r = await sbc().from('photos').insert({ owner: uid, path, day: today(), album: o.album, caption: o.caption, vis: o.vis, daily: false }).select('*').single(); if (r.error) { await sbc().storage.from('photos').remove([path]).catch(() => {}); throw r.error; } return toPhoto(r.data); }
+export async function editPhoto(id, o) { must(await sbc().from('photos').update({ album: o.album, caption: o.caption, vis: o.vis }).eq('id', id)); }
+export async function removePhoto(p) { must(await sbc().from('photos').delete().eq('id', p.id)); await sbc().storage.from('photos').remove([p.path]).catch(() => {}); }
+export async function photoCmts(id) { return must(await withTimeout(sbc().from('photo_comments').select('id,author,who,body,created_at').eq('photo', id).order('id').limit(200))).map((c) => ({ id: c.id, by: c.author, who: c.who, body: c.body, at: Date.parse(c.created_at) })); }
+export async function addPhotoCmt(id, body) { must(await sbc().from('photo_comments').insert({ photo: id, body })); }
+export async function delPhotoCmt(id) { must(await sbc().from('photo_comments').delete().eq('id', id)); }
+export async function heartPhoto(id, on) { const r = on ? await sbc().from('photo_hearts').insert({ photo: id }) : await sbc().from('photo_hearts').delete().eq('photo', id).eq('liker', uid); if (r.error && r.error.code !== '23505') throw r.error; }
+export async function myPhotoHearts(ids) { if (!uid || !ids.length) return new Set(); return new Set(must(await sbc().from('photo_hearts').select('photo').eq('liker', uid).in('photo', ids)).map((x) => x.photo)); }
+export async function albumActivity() { if (!uid) return []; const [c, h] = await Promise.all([sbc().from('photo_comments').select('photo,author,who,body,created_at,photos!inner(owner)').eq('photos.owner', uid).neq('author', uid).order('id', { ascending: false }).limit(20), sbc().from('photo_hearts').select('photo,liker,created_at,photos!inner(owner)').eq('photos.owner', uid).neq('liker', uid).order('created_at', { ascending: false }).limit(20)]); const hs = must(h), nm = await namesOf(hs.map((x) => x.liker)); return [...must(c).map((x) => ({ kind: 'cmt', at: Date.parse(x.created_at), by: x.author, who: x.who, body: x.body, photo: x.photo })), ...hs.map((x) => ({ kind: 'like', at: Date.parse(x.created_at), by: x.liker, who: (nm[x.liker] || {}).name || '이웃', photo: x.photo }))]; }
 export const postUrl = (id) => `${location.origin}${location.pathname}?post=${encodeURIComponent(id)}`;
 export const shareUrl = (id) => location.origin + location.pathname + '?room=' + encodeURIComponent(id) + (uid ? '&inv=' + encodeURIComponent(uid) : '');
 export const supports = { ilchon: true, share: true, gallery: true, diary: true, pyeong: true, explore: true };
@@ -498,3 +509,5 @@ export async function likeDesign(id, on) { if (on) { const r = await sbc().from(
 export async function wishList() { return must(await withTimeout(sbc().from('wishes').select('uid,name,body,kind,created_at').gt('created_at', new Date(Date.now() - 20 * 864e5).toISOString()).order('created_at', { ascending: false }).limit(200))).map((w) => ({ by: w.uid, who: w.name, text: w.body, kind: w.kind, at: Date.parse(w.created_at) })); }
 export async function wishAdd(body, kind) { await wishDel(); must(await sbc().from('wishes').insert({ body: String(body).trim().slice(0, 40), kind })); }
 export async function wishDel() { must(await sbc().from('wishes').delete().eq('uid', uid)); }
+
+supports.album = true;

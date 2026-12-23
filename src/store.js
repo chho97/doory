@@ -241,3 +241,5 @@ export const keepGet = null, keepSet = null;
 export const myDesignLikes = async () => [], likeDesign = async () => {};
 
 export const wishList = null, wishDel = null, wishAdd = null;
+
+export const removePhoto = null, photoCmts = null, delPhotoCmt = null, heartPhoto = null, myPhotoHearts = null, albumActivity = null, addAlbumPhoto = null, editPhoto = null, addPhotoCmt = null;

@@ -8,6 +8,7 @@ import * as store from './store_index.js';
 import * as bgm from './bgm.js';
 import qrcode from 'qrcode-generator';
 import { initCards, openCards, CARDS as GCARDS, drawCard } from './card.js';
+import { initAlbum, openAlbum } from './album.js';
 import { initAccount, openJoin, openLogin, openAccount } from './account.js';
 import { BAD, hasBad, cleanSay, BadWordError } from './badwords.js';
 import { dataSaverNote, initFeed, openFeed as openShorts, openStory, hasStory, askBlock, askReport, openBlockList, openShop } from './feed.js';
@@ -779,6 +780,7 @@ function buildHotspots() {
   if (store.supports.feed && !r.sample && r.id) { const rid = r.id; hasStory(rid).then((has) => { if (!has || !room() || room().id !== rid || !owner) return; mk('새 스토리', new THREE.Vector3(0, r.mood ? 3.75 : 3.1, 0), () => openStory(rid), 'tag story', owner); }); }
 }
 async function openGallery(r) {
+  if (store.supports.album && !r.sample) return openAlbum(r);
   openSheet(`${r.name}의 사진첩`, '그동안 남긴 오늘의 한 장이에요.', '<p class="muted">불러오는 중…</p>');
   try {
     const list = await store.listPhotos(r.id);
@@ -1326,8 +1328,8 @@ function openQuestion(r) {
     else { try { await store.addNote(r.id, { who: state.me.name, text: '💭 ' + v.slice(0, 36), c: '#e3d9ff' }); sheet.classList.remove('open'); toast(`${r.name}님 방명록에 답을 남겼어요`); } catch (e) { toast('남기지 못했어요. 잠시 뒤 다시 해 주세요'); } } };
 }
 async function pickFramePhoto(d) {
-  openSheet('액자에 걸 사진', '사진첩에 모인 오늘의 한 장 중에서 골라요.', '<p class="muted">불러오는 중…</p>');
-  let list = []; try { list = await store.listPhotos(state.me.id); } catch (e) {}
+  openSheet('액자에 걸 사진', '사진첩에서 골라요. 모두 볼 수 있는 사진만 걸 수 있어요.', '<p class="muted">불러오는 중…</p>');
+  let list = []; try { list = (await store.listPhotos(state.me.id)).filter((p) => !p.vis); } catch (e) {}
   if (state.me.photoLocal && !list.length) list = [{ url: state.me.photoLocal, day: '오늘' }];
   sheetExtra.innerHTML = list.length ? `<div class="gallery pick">${list.map((p, i) => `<button class="gPick" data-pi="${i}"><img src="${esc(p.url)}" alt="${esc(p.day)}의 한 장" loading="lazy"><small>${esc(p.day)}</small></button>`).join('')}</div>` : '<p class="muted">아직 사진첩이 비어 있어요. 오늘의 한 장을 먼저 남겨 보세요.</p>';
   for (const b of sheetExtra.querySelectorAll('[data-pi]')) b.onclick = () => { const p = list[+b.dataset.pi]; if (!okPhoto(p.url)) return toast('이 사진은 걸 수 없어요'); d.src = p.url; sheet.classList.remove('open'); save(true); rebuild(); renderUI(); toast('액자에 사진을 걸었어요'); };
@@ -1625,7 +1627,7 @@ let streak = 0;
 async function loadStreak() {
   if (!store.supports.gallery || !state.me) return;
   try {
-    const days = new Set((await store.listPhotos(state.me.id)).map((p) => p.day));
+    const days = new Set((await store.listPhotos(state.me.id)).filter((p) => p.daily !== false).map((p) => p.day));
     let d = Date.parse(store.today()), n = 0; if (!days.has(store.today())) d -= 864e5;
     while (days.has(new Date(d).toISOString().slice(0, 10))) { n++; d -= 864e5; }
     streak = n; if (view === 'me') renderUI();
@@ -1645,6 +1647,7 @@ async function buildFeed() {
   tasks.push((async () => { if (store.supports.feed) { try { if (postWatch) postWatch.refresh(); const act = await store.myPostActivity(); for (const a of act) if (!state.blocked.has(a.by)) items.push({ at: a.at, icon: a.kind === 'like' ? '❤️' : '💬', text: a.kind === 'like' ? `${a.who}님이 내 영상·사진을 좋아해요` : `${a.who}님이 댓글을 남겼어요: "${a.body}"`, act: 'post', post: a.post }); } catch (e) {} } })());
   tasks.push((async () => { if (store.myReplyActivity) { try { for (const x of await store.myReplyActivity()) if (!state.blocked.has(x.by)) items.push({ at: x.at, icon: '↩️', text: `${x.who}님이 내 댓글에 답글: "${x.body}"`, act: 'post', post: x.post, owner: x.owner }); } catch (e) {} } })());
   tasks.push((async () => { if (store.myCares) { try { for (const c of await store.myCares()) if (!state.blocked.has(c.by)) items.push({ at: c.at, icon: c.kind === 'water' ? '💧' : '🐟', text: c.kind === 'water' ? `${c.who}님이 내 화분에 물을 줬어요` : `${c.who}님이 물고기 먹이를 줬어요`, go: c.by }); } catch (e) {} } })());
+  tasks.push((async () => { if (store.albumActivity) { try { for (const a of await store.albumActivity()) if (!state.blocked.has(a.by)) items.push({ at: a.at, icon: a.kind === 'like' ? '❤️' : '💬', text: a.kind === 'like' ? `${a.who}님이 내 사진첩 사진에 하트를 눌렀어요` : `${a.who}님이 사진첩에 댓글을 남겼어요: "${a.body}"`, act: 'album', photo: a.photo }); } catch (e) {} } })());
   tasks.push((async () => { if (store.myHeartActivity) { try { for (const h of await store.myHeartActivity()) items.push({ at: h.at, icon: '💗', text: h.mine ? `내가 남긴 쪽지 "${h.body}"에 하트가 눌렸어요` : `내 방명록 쪽지 "${h.body}"에 하트가 눌렸어요`, go: h.mine ? h.room : null }); } catch (e) {} } })());
   tasks.push((async () => { try { const vs = await store.listVisitors(state.me.id); const t = store.today(); for (const v of vs.filter((v) => v.day === t).slice(0, 10)) items.push({ at: Date.parse(t + 'T00:00:00+09:00'), label: '오늘', icon: '👣', text: `${v.name}님이 오늘 놀러 왔어요`, go: v.id }); } catch (e) {} })());
   tasks.push((async () => { if (store.myDesignUses) { try { for (const u of await store.myDesignUses()) if (!state.blocked.has(u.by)) items.push({ at: u.at, icon: '🛋️', text: `${u.who}님이 내 꾸밈 ‘${u.title}’을 방에 놓았어요`, go: u.by }); } catch (e) {} } })());
@@ -1663,7 +1666,7 @@ function openFeed(keepSeen) {
   openSheet('새 소식', nNew ? `안 읽은 소식 ${nNew}개가 있어요. 열어 봤으니 모두 읽음으로 바뀌어요.` : '내 방에 생긴 일들이에요.', body);
   try { localStorage.setItem(seenKey, String(Date.now())); } catch (e) {} renderBell();
   for (const b of sheetExtra.querySelectorAll('[data-bf]')) b.onclick = () => { bellFilter = b.dataset.bf; openFeed(seen); };
-  for (const b of sheetExtra.querySelectorAll('[data-f]')) b.onclick = () => { const f = feed[+b.dataset.f]; if (f.act === 'ilchon') return openIlchons(); if (f.act === 'post') { sheet.classList.remove('open'); return openShorts({ owner: f.owner || state.me.id, name: f.owner && f.owner !== state.me.id ? '친구' : state.me.name, startId: f.post }); } if (f.go && f.go !== state.me.id) { sheet.classList.remove('open'); enterRoomById(f.go); } };
+  for (const b of sheetExtra.querySelectorAll('[data-f]')) b.onclick = () => { const f = feed[+b.dataset.f]; if (f.act === 'ilchon') return openIlchons(); if (f.act === 'album') return openAlbum(state.me, f.photo); if (f.act === 'post') { sheet.classList.remove('open'); return openShorts({ owner: f.owner || state.me.id, name: f.owner && f.owner !== state.me.id ? '친구' : state.me.name, startId: f.post }); } if (f.go && f.go !== state.me.id) { sheet.classList.remove('open'); enterRoomById(f.go); } };
 }
 $('bellBtn').addEventListener('click', () => { const seen0 = getSeen(); if (feed.length) openFeed(seen0); else openSheet('새 소식', '소식을 모으는 중…', '<p class="muted">잠시만요…</p>'); buildFeed().then(() => { if (sheet.classList.contains('open') && sheetTitle.textContent === '새 소식') openFeed(seen0); }); });
 // ───── 발자국 · 방 사진 ─────
@@ -1889,6 +1892,10 @@ function tryCard(card) {
   $('tBack').onclick = () => endTry(true); $('tEnd').onclick = () => endTry(); if ($('tGo')) $('tGo').onclick = () => { const o = d.owner; endTry(); enterRoomById(o); }; if ($('tRep')) $('tRep').onclick = () => askReport('design', d.id, '이 꾸밈');
   if ($('tDel')) $('tDel').onclick = () => { openSheet('이 꾸밈을 내릴까요?', '목록에서 사라져요. 이미 가져간 사람의 방은 그대로예요.', '<div class="actions"><button class="btn primary" id="tdY">내리기</button></div>'); $('tdY').onclick = async () => { try { await store.designDel(d.id, d.img); toast('꾸밈을 내렸어요'); endTry(true); } catch (e) { toast('내리지 못했어요. 잠시 뒤 다시 해 주세요'); } }; };
 }
+// ───────── Day 202: 사진첩 ─────────
+const dropFrame = (p) => { if (!state.me) return; let ch = false; if (p.path && state.me.photoPath === p.path) { Object.assign(state.me, { photoPath: null, photoId: null, photoLocal: null, photoDay: null }); ch = true; } for (const d of state.me.items) if (d.src === p.url) { delete d.src; ch = true; } if (ch) { save(true); if (view === 'me') rebuild(); } };
+initAlbum({ esc, ic, toast, openSheet, store, guard: (t) => store.checkText(t), me: () => state.me, sheetOpen: () => sheet.classList.contains('open'), top: () => { sheet.scrollTop = 0; sheetExtra.scrollTop = 0; }, blocked: (id) => state.blocked.has(id), report: (k, id, l) => askReport(k, id, l), face: (id) => `<span class="hubAva" data-face="${esc(id)}">${faceSvg(0xc7a0ff)}</span>`, fill: (el) => fillFaces(el),
+  removed: (p) => { dropFrame(p); if (p.daily) loadStreak(); }, hidden: dropFrame });
 // ───────── Day 201: 성탄·새해 카드(12월 20일~1월 3일) ─────────
 const cardSeason = () => { const d = KST(), m = d.getUTCMonth(), q = d.getUTCDate(); return !!store.supports.feed && !!store.uploadMedia && ((m === 11 && q >= 20) || (m === 0 && q <= 3)); };
 initCards({ esc, toast, openSheet, guard: (t) => store.checkText(t), day: () => { const d = KST(); return { m: d.getUTCMonth(), d: d.getUTCDate() }; }, jingle: () => bgm.jingle('bells'),
@@ -2532,4 +2539,4 @@ function shootThumbs(px = 160) { const r = new THREE.WebGLRenderer({ antialias: 
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100), dir = w ? new THREE.Vector3(0.25, 0.12, 1) : new THREE.Vector3(1, 0.78, 1); cam.position.copy(m).add(dir.normalize().multiplyScalar(30)); cam.lookAt(m); cam.updateMatrixWorld(); let e = 0; const v = new THREE.Vector3(); for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { v.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); e = Math.max(e, Math.abs(v.x), Math.abs(v.y)); }
     e *= 1.04; cam.left = -e; cam.right = e; cam.top = e; cam.bottom = -e; cam.updateProjectionMatrix(); r.render(sc, cam); out[c.type] = r.domElement.toDataURL('image/png'); sc.remove(g); }
   r.dispose(); r.forceContextLoss(); return out; }
-window.__doory = { openCards, GCARDS, drawCard, openWishes, gfx: () => [gfx, renderer.getPixelRatio(), renderer.info.render.frame], setGfx, gl: () => ({ renderer, scene, camera }), PRESETS, openWelcome, awayDigest, keepPull, keepFlush, keepPush, readSlots, openJoin, openLogin, openAccount, handle: () => myHandle, syncMine: () => { syncAt = 0; return syncMine(); }, needId, faceSvg, buildFeed, feed: () => feed, loadOthers, openDesigns, tryDesign, shareDesign, shootLook, setSize, shellG: () => [G, camSh], tryOn: () => tryOn, maxItems, goSalRoom, salRooms: () => salRooms, loadStays, setStop, stops: () => ({ h: cardH, stop: cardStop, moveOn }), pulse, openDm, enterSalon, shootThumbs, shootWear, shootMini, lift: () => ({ lift, liftWant, m: measureLift(), previewK, view }), receiveSet: (r) => receiveSet(r), dbgSel: () => ({ sel: selected, multi: [...multiSel], on: multiOn, view }), itemScreen: () => { const r = renderer.domElement.getBoundingClientRect(); return itemMeshes.map((g, i) => { if (g.userData.wall || g.userData.hidden) return null; const v = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); v.project(camera); return { i, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, type: state.me.items[i] && state.me.items[i].type }; }).filter(Boolean); }, setPrev: (y, z) => { PREV_Y = y; PREV_Z = z; previewK = 0.5; }, serveTea, addBlooms, confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { openAlbum, openCards, GCARDS, drawCard, openWishes, gfx: () => [gfx, renderer.getPixelRatio(), renderer.info.render.frame], setGfx, gl: () => ({ renderer, scene, camera }), PRESETS, openWelcome, awayDigest, keepPull, keepFlush, keepPush, readSlots, openJoin, openLogin, openAccount, handle: () => myHandle, syncMine: () => { syncAt = 0; return syncMine(); }, needId, faceSvg, buildFeed, feed: () => feed, loadOthers, openDesigns, tryDesign, shareDesign, shootLook, setSize, shellG: () => [G, camSh], tryOn: () => tryOn, maxItems, goSalRoom, salRooms: () => salRooms, loadStays, setStop, stops: () => ({ h: cardH, stop: cardStop, moveOn }), pulse, openDm, enterSalon, shootThumbs, shootWear, shootMini, lift: () => ({ lift, liftWant, m: measureLift(), previewK, view }), receiveSet: (r) => receiveSet(r), dbgSel: () => ({ sel: selected, multi: [...multiSel], on: multiOn, view }), itemScreen: () => { const r = renderer.domElement.getBoundingClientRect(); return itemMeshes.map((g, i) => { if (g.userData.wall || g.userData.hidden) return null; const v = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); v.project(camera); return { i, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, type: state.me.items[i] && state.me.items[i].type }; }).filter(Boolean); }, setPrev: (y, z) => { PREV_Y = y; PREV_Z = z; previewK = 0.5; }, serveTea, addBlooms, confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
