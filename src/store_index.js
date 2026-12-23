@@ -17,6 +17,7 @@ export const saveVow = async (y, body) => { guard(body); return be.saveVow(y, bo
 export const addDiary = async (body, ...a) => { guard(body); return retry1(() => be.addDiary(body, ...a)).then(sent('dyIn')); };
 export const savePyeong = async (roomId, who, body) => { guard(body); return be.savePyeong(roomId, who, body); };
 export const createPost = async (o) => { guard(o && o.caption); return be.createPost(o); };
+export const editPost = async (id, t, d) => { guard(t); return be.editPost(id, t, d); };
 export const editCaption = async (id, caption) => { guard(caption); return be.editCaption(id, caption); };
 export const addComment = async (postId, who, body, parent) => { guard(body); return retry1(() => be.addComment(postId, who, body, parent)).then(sent('cmIn')); };
 export const addStory = async (o) => { guard(o && o.caption); return be.addStory(o); };
@@ -44,3 +45,5 @@ export const editDiary = async (d, v) => { guard(v.body); return be.editDiary(d,
 export const addDiaryCmt = async (id, t) => { guard(t); return be.addDiaryCmt(id, t); };
 
 export const chainAdd = async (w, f) => { guard(w); return be.chainAdd(w, f); };
+
+export const savePro = async (p) => { guard(p.i, ...Object.values(p.q || {})); return be.savePro(p); };

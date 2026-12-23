@@ -28,7 +28,7 @@ export function ensure() {
 }
 export const info = () => ({ mode: 'supabase', member, uid, canWrite: !!uid });
 
-const toRoom = (r) => r && ({ id: r.user_id, name: r.name, bio: r.bio, tags: r.tags || [], wall: r.wall, floor: r.floor, shirt: r.shirt, hair: r.hair, items: Array.isArray(r.items) ? r.items : [], photoPath: r.photo_path, photoDay: r.photo_day, bgm: r.bgm || 'lofi', mood: r.mood || '', createdAt: Date.parse(r.created_at), updatedAt: Date.parse(r.updated_at) });
+const toRoom = (r) => r && ({ id: r.user_id, name: r.name, bio: r.bio, pro: r.pro || {}, tags: r.tags || [], wall: r.wall, floor: r.floor, shirt: r.shirt, hair: r.hair, items: Array.isArray(r.items) ? r.items : [], photoPath: r.photo_path, photoDay: r.photo_day, bgm: r.bgm || 'lofi', mood: r.mood || '', createdAt: Date.parse(r.created_at), updatedAt: Date.parse(r.updated_at) });
 
 export async function loadMyRoom() {
   if (!uid) return null;
@@ -51,6 +51,7 @@ export function saveMyRoom(room, immediate = false) {
   });
 }
 
+export async function savePro(pro) { await chain; const w = must(await sbc().from('rooms').update({ pro }).eq('user_id', uid).select('updated_at').maybeSingle()); if (w) stamp = w.updated_at; }
 export async function listRooms() {
   const rows = must(await withTimeout(sbc().from('rooms').select('*').neq('user_id', uid || '00000000-0000-0000-0000-000000000000').order('updated_at', { ascending: false }).limit(60)));
   return rows.map(toRoom);
@@ -274,7 +275,7 @@ export async function myBookmarks() { if (!uid) return []; return must(await sbc
 export async function bookmark(postId, on, folder = '') { if (on) { const f = String(folder || '').trim().slice(0, 12); const r = await sbc().from('bookmarks').insert({ user_id: uid, post_id: postId, folder: f }); if (r.error) { if (r.error.code !== '23505') throw r.error; must(await sbc().from('bookmarks').update({ folder: f }).eq('user_id', uid).eq('post_id', postId)); } } else must(await sbc().from('bookmarks').delete().eq('user_id', uid).eq('post_id', postId)); }
 export async function renameFolder(from, to) { must(await sbc().from('bookmarks').update({ folder: String(to || '').trim().slice(0, 12) }).eq('user_id', uid).eq('folder', from)); }
 export async function listFeed({ owner, owners, group, kind, limit = 20, before, tag, ids: onlyIds } = {}) {
-  let q = sbc().from('posts').select('id,owner,kind,path,thumb,caption,group_id,bgm,audience,created_at,post_likes(count),post_comments(count)').order('created_at', { ascending: false }).limit(limit);
+  let q = sbc().from('posts').select('id,owner,kind,path,thumb,caption,group_id,bgm,audience,pics,deco,created_at,post_likes(count),post_comments(count)').order('created_at', { ascending: false }).limit(limit);
   if (owner) q = q.eq('owner', owner); if (kind) q = q.eq('kind', kind); if (before) q = q.lt('created_at', new Date(before).toISOString()); if (tag) { const t = String(tag).replace(/[^0-9A-Za-z가-힣_]/g, '').slice(0, 20); if (t) q = q.ilike('caption', `%#${t}%`); }
   if (onlyIds) { if (!onlyIds.length) return []; q = q.in('id', onlyIds.slice(0, 200)); }
   if (owners) { if (!owners.length) return []; q = q.in('owner', owners.slice(0, 200)); }
@@ -282,12 +283,13 @@ export async function listFeed({ owner, owners, group, kind, limit = 20, before,
   const rows = must(await q); const ids = rows.map((r) => r.id);
   const mine = ids.length && uid ? must(await sbc().from('post_likes').select('post_id').eq('liker', uid).in('post_id', ids)).map((r) => r.post_id) : [];
   const names = await namesOf(rows.map((r) => r.owner));
-  return rows.map((r) => ({ id: r.id, owner: r.owner, kind: r.kind, url: mediaUrl(r.path), path: r.path, thumb: r.thumb || '', thumbUrl: r.thumb ? mediaUrl(r.thumb) : '', caption: r.caption, group: r.group_id, friendsOnly: r.audience === 'friends', bgm: r.bgm || '', tags: (names[r.owner] || {}).tags || [], at: Date.parse(r.created_at), likes: (r.post_likes[0] || {}).count || 0, comments: (r.post_comments[0] || {}).count || 0, liked: mine.includes(r.id), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt, hair: (names[r.owner] || {}).hair }));
+  return rows.map((r) => ({ id: r.id, owner: r.owner, kind: r.kind, url: r.path ? mediaUrl(r.path) : '', path: r.path, pics: (r.pics || []).map(mediaUrl), picPaths: r.pics || [], deco: r.deco || {}, thumb: r.thumb || '', thumbUrl: r.thumb ? mediaUrl(r.thumb) : '', caption: r.caption, group: r.group_id, friendsOnly: r.audience === 'friends', bgm: r.bgm || '', tags: (names[r.owner] || {}).tags || [], at: Date.parse(r.created_at), likes: (r.post_likes[0] || {}).count || 0, comments: (r.post_comments[0] || {}).count || 0, liked: mine.includes(r.id), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt, hair: (names[r.owner] || {}).hair }));
 }
 export async function setAudience(id, aud) { must(await sbc().from('posts').update({ audience: aud === 'friends' ? 'friends' : 'all' }).eq('id', id).eq('owner', uid)); }
 export async function editCaption(id, caption) { must(await sbc().from('posts').update({ caption: String(caption || '').slice(0, 150) }).eq('id', id).eq('owner', uid)); }
-export async function createPost({ kind, path, caption, group, bgm, audience, thumb }) { return must(await sbc().from('posts').insert({ owner: uid, kind, path, thumb: thumb || '', caption: (caption || '').slice(0, 150), group_id: group || null, bgm: bgm || '', audience: audience === 'friends' ? 'friends' : 'all' }).select('id').single()).id; }
-export async function deletePost(id, path, thumb) { must(await sbc().from('posts').delete().eq('id', id).eq('owner', uid)); const rm = [path, thumb].filter((x) => x && x.startsWith(uid + '/')); if (rm.length) await sbc().storage.from('media').remove(rm); }
+export async function createPost({ kind, path, caption, group, bgm, audience, thumb, pics, deco }) { return must(await sbc().from('posts').insert({ owner: uid, kind, path, thumb: thumb || '', pics: pics || [], deco: deco || {}, caption: (caption || '').slice(0, kind === 'video' ? 150 : 500), group_id: group || null, bgm: bgm || '', audience: audience === 'friends' ? 'friends' : 'all' }).select('id').single()).id; }
+export async function editPost(id, caption, deco) { must(await sbc().from('posts').update({ caption: String(caption || '').slice(0, 500), deco: deco || {} }).eq('id', id).eq('owner', uid)); }
+export async function deletePost(id, path, thumb, pics = []) { must(await sbc().from('posts').delete().eq('id', id).eq('owner', uid)); const rm = [path, thumb, ...pics].filter((x) => x && x.startsWith(uid + '/')); if (rm.length) await sbc().storage.from('media').remove(rm); }
 export async function like(postId, on) { if (on) { const r = await sbc().from('post_likes').insert({ post_id: postId, liker: uid }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('post_likes').delete().eq('post_id', postId).eq('liker', uid)); }
 export async function listComments(postId) {
   const list = must(await sbc().from('post_comments').select('id,author,who,body,created_at,parent').eq('post_id', postId).order('created_at', { ascending: true }).limit(150)).map((c) => ({ id: c.id, author: c.author, who: c.who, body: c.body, parent: c.parent || null, at: Date.parse(c.created_at), likes: 0, liked: false }));
@@ -551,12 +553,12 @@ export async function newsAll() {
   const [d, p, f, w, c, n] = await Promise.all([
     q(sbc().from('diaries').select('id,owner,body,photo,created_at,diary_hearts(count),diary_comments(count)').eq('secret', false).gt('created_at', wk).order('created_at', { ascending: false }).limit(25)),
     q(sbc().from('photos').select('id,owner,path,album,caption,created_at,photo_hearts(count),photo_comments(count)').lt('vis', 2).gt('created_at', wk).order('created_at', { ascending: false }).limit(40)),
-    q(sbc().from('posts').select('id,owner,kind,path,thumb,caption,created_at,post_likes(count),post_comments(count)').is('group_id', null).gt('created_at', wk).order('created_at', { ascending: false }).limit(20)),
+    q(sbc().from('posts').select('id,owner,kind,path,thumb,caption,deco,created_at,post_likes(count),post_comments(count)').is('group_id', null).gt('created_at', wk).order('created_at', { ascending: false }).limit(20)),
     q(sbc().from('wishes').select('uid,body,created_at').gt('created_at', wk).order('created_at', { ascending: false }).limit(12)),
     q(sbc().from('chain_words').select('uid,word,created_at').order('id', { ascending: false }).limit(4)),
     q(sbc().from('rooms').select('user_id,bio,created_at').gt('created_at', few).order('created_at', { ascending: false }).limit(12))]);
   const k = (r, t) => (r[t] && r[t][0] ? r[t][0].count : 0), who = {}, ids = [...new Set([...d, ...p, ...f].map((x) => x.owner).concat(w.map((x) => x.uid), c.map((x) => x.uid), n.map((x) => x.user_id)))];
   if (ids.length) for (const r of must(await withTimeout(sbc().from('rooms').select('user_id,name,items').in('user_id', ids.slice(0, 100))))) { const wr = Array.isArray(r.items) ? r.items.find((x) => x && x.type === '_wear') : null; who[r.user_id] = { name: r.name, hidden: !!(wr && wr.hidden) }; }
-  return { who, diaries: d.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), body: x.body, photo: x.photo ? mediaUrl(x.photo) : null, hearts: k(x, 'diary_hearts'), comments: k(x, 'diary_comments') })), photos: p.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), url: photoUrl({ photoPath: x.path }), album: x.album || '', caption: x.caption || '', hearts: k(x, 'photo_hearts'), comments: k(x, 'photo_comments') })), posts: f.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), kind: x.kind, caption: x.caption || '', img: x.thumb ? mediaUrl(x.thumb) : x.kind === 'photo' ? mediaUrl(x.path) : null, likes: k(x, 'post_likes'), comments: k(x, 'post_comments') })), wishes: w.map((x) => ({ by: x.uid, at: T(x.created_at), text: x.body })), chain: c.map((x) => ({ by: x.uid, at: T(x.created_at), word: x.word })), rooms: n.map((x) => ({ by: x.user_id, at: T(x.created_at), bio: x.bio || '' })) };
+  return { who, diaries: d.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), body: x.body, photo: x.photo ? mediaUrl(x.photo) : null, hearts: k(x, 'diary_hearts'), comments: k(x, 'diary_comments') })), photos: p.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), url: photoUrl({ photoPath: x.path }), album: x.album || '', caption: x.caption || '', hearts: k(x, 'photo_hearts'), comments: k(x, 'photo_comments') })), posts: f.map((x) => ({ id: x.id, by: x.owner, at: T(x.created_at), kind: x.kind, deco: x.deco || {}, caption: x.caption || '', img: x.thumb ? mediaUrl(x.thumb) : x.kind === 'photo' ? mediaUrl(x.path) : null, likes: k(x, 'post_likes'), comments: k(x, 'post_comments') })), wishes: w.map((x) => ({ by: x.uid, at: T(x.created_at), text: x.body })), chain: c.map((x) => ({ by: x.uid, at: T(x.created_at), word: x.word })), rooms: n.map((x) => ({ by: x.user_id, at: T(x.created_at), bio: x.bio || '' })) };
 }
-supports.news = true;
+supports.news = true; supports.talk = true; supports.profile = true;

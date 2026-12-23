@@ -1,6 +1,6 @@
 import re,base64,os
 src=open('index.src.html',encoding='utf-8').read()
-js=open('main.js',encoding='utf-8').read()+open('card.js',encoding='utf-8').read()+open('album.js',encoding='utf-8').read()+open('diary.js',encoding='utf-8').read()+open('play.js',encoding='utf-8').read()+open('news.js',encoding='utf-8').read()
+js=open('main.js',encoding='utf-8').read()+open('card.js',encoding='utf-8').read()+open('album.js',encoding='utf-8').read()+open('diary.js',encoding='utf-8').read()+open('play.js',encoding='utf-8').read()+open('news.js',encoding='utf-8').read()+open('posts.js',encoding='utf-8').read()+open('profile.js',encoding='utf-8').read()+open('deco.js',encoding='utf-8').read()+open('stickers.js',encoding='utf-8').read()
 used=set(ord(c) for c in src+js if ord(c)>127)
 fd='/home/claude/doory/node_modules/@fontsource'
 css=[]
@@ -33,6 +33,12 @@ if ext:
         shutil.copy(f'{fd}/jua/files/{f}', os.path.join(fdir,f))
         css.append(f"@font-face{{font-family:'Jua';font-weight:400;font-display:swap;src:url(fonts/{f}) format('woff2');unicode-range:{rng}}}")
     shutil.copy(f'{fd}/fredoka/files/fredoka-latin-700-normal.woff2', os.path.join(fdir,'fredoka-latin-700-normal.woff2'))
+    more=[]
+    for pk,fam in (('gaegu','Gaegu'),('do-hyeon','Do Hyeon'),('gowun-batang','Gowun Batang')):
+        for b in re.findall(r'@font-face \{.*?\}',open(f'{fd}/{pk}/400.css').read(),re.S):
+            f=re.search(r'url\(\./files/([^)]+\.woff2)\)',b).group(1); shutil.copy(f'{fd}/{pk}/files/{f}',os.path.join(fdir,f))
+            more.append(f"@font-face{{font-family:'{fam}';font-display:swap;src:url({f}) format('woff2');unicode-range:{re.search(r'unicode-range: ([^;]+);',b).group(1)}}}")
+    open(os.path.join(fdir,'more.css'),'w').write('\n'.join(more))
     css.append("@font-face{font-family:'Fredoka';font-weight:700;font-display:swap;src:url(fonts/fredoka-latin-700-normal.woff2) format('woff2')}")
 cfgf=sys.argv[1] if len(sys.argv)>1 else None
 cfg=('window.DOORY_CONFIG='+json.dumps(json.load(open(cfgf)))+';') if cfgf else ''
