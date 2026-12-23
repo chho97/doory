@@ -607,6 +607,7 @@ supports.life = true;
 // ───────── Day 218: 동네 ─────────
 export async function townHomes() { return must(await withTimeout(sbc().rpc('town_homes'))); }
 export async function homeTake(spot) { return must(await sbc().rpc('home_take', { p_spot: spot })); }
+export async function snowTown(roll) { return must(await withTimeout(sbc().rpc('snow_town', { p_roll: !!roll }))); }
 export async function giftTown(n) { return must(await withTimeout(sbc().rpc('gift_town', n == null ? {} : { p_n: n }))); }
 export async function homeLook(p) { return must(await sbc().rpc('home_look', { p })); }
 export async function homeBell(to) { must(await sbc().rpc('home_bell', { p_to: to })); }
