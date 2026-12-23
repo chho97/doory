@@ -461,9 +461,9 @@ export async function staySet(room, body, x, z) { await stayDel(room, uid); must
 // ───────── Day 189: 꾸민 방 나누기 ─────────
 supports.designs = true;
 export async function designList(tab) {
-  let q = sbc().from('designs').select('id,owner,title,wall,floor,surf,items,img,uses,created_at'); if (tab === 'mine') q = q.eq('owner', uid); if (tab === 'hot') q = q.order('uses', { ascending: false });
+  let q = sbc().from('designs').select('id,owner,title,wall,floor,surf,items,img,uses,likes,created_at'); if (tab === 'mine') q = q.eq('owner', uid); if (tab === 'hot') q = q.order('uses', { ascending: false }).order('likes', { ascending: false });
   const rows = must(await withTimeout(q.order('created_at', { ascending: false }).limit(40))), nm = await namesOf(rows.map((r) => r.owner));
-  return rows.map((r) => ({ id: r.id, owner: r.owner, who: (nm[r.owner] || {}).name || '이웃', title: r.title, wall: r.wall, floor: r.floor, surf: r.surf || {}, items: Array.isArray(r.items) ? r.items : [], img: r.img, imgUrl: r.img ? mediaUrl(r.img) : '', uses: r.uses, at: Date.parse(r.created_at) }));
+  return rows.map((r) => ({ id: r.id, owner: r.owner, who: (nm[r.owner] || {}).name || '이웃', title: r.title, wall: r.wall, floor: r.floor, surf: r.surf || {}, items: Array.isArray(r.items) ? r.items : [], img: r.img, imgUrl: r.img ? mediaUrl(r.img) : '', uses: r.uses, likes: r.likes || 0, at: Date.parse(r.created_at) }));
 }
 export async function designAdd({ title, wall, floor, surf, items, img }) { must(await sbc().from('designs').insert({ title: String(title).trim().slice(0, 16), wall, floor, surf, items, img: img || '' })); }
 export async function designDel(id, img) { must(await sbc().from('designs').delete().eq('id', id).eq('owner', uid)); if (img) await removeMedia(img); }
@@ -490,3 +490,6 @@ export async function logout(all) { const r = await sbc().auth.signOut({ scope: 
 // ───────── Day 193: 저장 칸·세트 보관 ─────────
 export async function keepGet() { const r = must(await withTimeout(sbc().from('keepbox').select('data').eq('uid', uid).maybeSingle())); return r ? r.data : null; }
 export async function keepSet(data) { must(await withTimeout(sbc().from('keepbox').upsert({ uid, data, updated_at: new Date().toISOString() }))); }
+
+export async function myDesignLikes() { return uid ? must(await sbc().from('design_likes').select('design').limit(500)).map((r) => r.design) : []; }
+export async function likeDesign(id, on) { if (on) { const r = await sbc().from('design_likes').insert({ design: id }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('design_likes').delete().eq('design', id).eq('uid', uid)); }
