@@ -1,0 +1,20 @@
+-- 도어리 050: 이어진 줄을 빨리 찾는 색인(탈퇴·글 지우기가 느려지지 않게)
+create index if not exists fk_notes_author on public.notes (author);
+create index if not exists fk_groups_owner on public.groups (owner);
+create index if not exists fk_group_members_member on public.group_members (member);
+create index if not exists fk_posts_group_id on public.posts (group_id);
+create index if not exists fk_blocks_blocked on public.blocks (blocked);
+create index if not exists fk_visits_visitor on public.visits (visitor);
+create index if not exists fk_knocks_visitor on public.knocks (visitor);
+create index if not exists fk_pyeongs_author on public.pyeongs (author);
+create index if not exists fk_post_likes_liker on public.post_likes (liker);
+create index if not exists fk_post_comments_author on public.post_comments (author);
+create index if not exists fk_purchases_item on public.purchases (item);
+create index if not exists fk_invites_inviter on public.invites (inviter);
+create index if not exists fk_note_hearts_liker on public.note_hearts (liker);
+create index if not exists fk_cares_author on public.cares (author);
+create index if not exists fk_post_comments_parent on public.post_comments (parent);
+create index if not exists fk_comment_likes_liker on public.comment_likes (liker);
+create index if not exists fk_bookmarks_post_id on public.bookmarks (post_id);
+create index if not exists fk_story_views_viewer on public.story_views (viewer);
+select count(*) as n from pg_indexes where schemaname = 'public' and indexname like 'fk\_%';
