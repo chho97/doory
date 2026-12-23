@@ -33,3 +33,5 @@ export const staySet = async (r, t, x, z) => { guard(t); return be.staySet(r, t,
 export const designAdd = async (o) => { guard(o && o.title); return be.designAdd(o); };
 
 export const wishAdd = async (t, k) => { guard(t); return be.wishAdd(t, k); };
+
+export const checkText = (t) => guard(t);
