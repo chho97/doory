@@ -1154,8 +1154,8 @@ function renderOnboard(card) {
   $('obNext').onclick = async () => {
     if (obStep === 1 && !d.name) { $('obErr').textContent = '이름을 한 글자 이상 적어 주세요.'; $('obName').focus(); return; }
     if (obStep === 1 && hasBad(d.name)) { $('obErr').textContent = '고운 이름으로 적어 주세요.'; $('obName').focus(); return; }
-    if (obStep < 3) { obStep++; renderUI(); return; }
-    $('obNext').disabled = true;
+    if (obStep < 3) { obStep++; renderUI(); if (obStep === 2) needId().catch(() => {}); return; }
+    $('obNext').disabled = true; try { await needId(); } catch (e) { $('obNext').disabled = false; return toast('아직 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요'); }
     state.me = { ...d, id: store.info().uid, createdAt: Date.now() };
     await save(true);
     startMine(); toast(`${d.name}의 방이 생겼어요!`);
@@ -1485,7 +1485,7 @@ function serveTea(rid) { const r = visiting(); if (view !== 'surf' || !visitor |
   cup.position.set(visitor.position.x + 0.55, 0.05, visitor.position.z + 0.35); roomGroup.add(cup); if (owner) showSay(owner, `${S[0]} ${S[1]} 드세요`); const last = S[1].charCodeAt(S[1].length - 1), jo = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 ? '을' : '를'; toast(`${S[0]} ${r.name}님 방에서 ${S[1]}${jo} 대접받았어요`); }
 const blooms = new Map();
 function addBlooms() { for (const g of itemMeshes) { const d = room().items[g.userData.index]; if (!d || d.type !== 'plant' || g.userData.bloom) continue; const fl = new THREE.Group(); [[0.35, 2.3, 0.2, 0xff6b9a], [-0.3, 2.5, -0.1, 0xffd166], [0.05, 2.75, 0.3, 0xffffff], [-0.15, 2.2, 0.38, 0xc7a0ff]].forEach(([x, y, z, c]) => { const f = new THREE.Group(); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; f.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshStandardMaterial({ color: c })).translateX(Math.cos(a) * 0.1).translateZ(Math.sin(a) * 0.1)); } f.add(new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffb703 }))); f.position.set(x, y, z); fl.add(f); }); g.add(fl); g.userData.bloom = fl; } }
-function bloomFor(r) { if (!r || r.sample || !store.waterWeek) return; const c = blooms.get(r.id); if (c != null) { if (c >= 5) addBlooms(); return; } store.waterWeek(r.id).then((n) => { blooms.set(r.id, n); if (room() && room().id === r.id) { if (n >= 5) addBlooms(); if (n) renderUI(); } }).catch(() => {}); }
+function bloomFor(r) { if (!r || r.sample || r.id === 'draft' || !store.waterWeek) return; const c = blooms.get(r.id); if (c != null) { if (c >= 5) addBlooms(); return; } store.waterWeek(r.id).then((n) => { blooms.set(r.id, n); if (room() && room().id === r.id) { if (n >= 5) addBlooms(); if (n) renderUI(); } }).catch(() => {}); }
 function careLog(kind) { const r = room(); if (view !== 'surf' || !state.me || !r || r.sample || !store.care) return; store.care(r.id, state.me.name, kind).then((ok) => { if (ok) toast(`${r.name}님에게 ${kind === 'water' ? '물 준 걸' : '먹이 준 걸'} 알렸어요`); }).catch(() => {}); }
 function careSpray(g, color, fall, y0) { const grp = new THREE.Group(); for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color, transparent: true })); p.position.set((Math.random() - 0.5) * 0.7, y0, (Math.random() - 0.5) * 0.7); grp.add(p); } grp.position.copy(g.position); roomGroup.add(grp); careFx.push({ g: grp, t0: clock.getElapsedTime(), fall, y0 }); }
 function interact(g, d) {
@@ -2034,10 +2034,12 @@ async function shareMyRoom() { todoMark('share');
 }
 // 방 없이 먼저 구경하기: 만들기 화면에서 왔다면 보던 방으로 돌아가요
 let guestSeen = new Set(), guestNudged = false;
-async function guestLook() { startPulse();
+// Day 191: 계정은 손님이 처음 뭔가 할 때 만들어요(첫 화면이 빨라지고 빈 계정이 안 쌓여요)
+const needId = () => (store.ensure && !store.info().uid ? store.ensure() : Promise.resolve());
+async function guestLook() { const idP = needId(); idP.catch(() => {}); startPulse();
   const b = $('obLook'); if (b) { b.disabled = true; b.textContent = '문 여는 중…'; }
   const hn = document.querySelector('.hint'); if (hn) hn.style.opacity = '0';
-  const id = state.returnTo; state.returnTo = null; await loadOthers();
+  const id = state.returnTo; state.returnTo = null; await loadOthers(); try { await idP; } catch (e) { state.returnTo = id; toast('아직 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요'); if (view === 'onboard') renderUI(); return; }
   if (view !== 'onboard') return;
   if (id) enterRoomById(id); else enterRoom(0);
 }
@@ -2151,6 +2153,7 @@ function go(v) { if (tryOn) { tryOn = null; rebuild(); } if (moveOn && v !== 'de
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
   const g = b.dataset.go;
   if (view === 'onboard' || view === 'loading') return;
+  if (!state.me && store.ensure && !store.info().uid) return needId().then(() => b.click(), () => toast('아직 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요'));
   if (g === 'salon') { sheet.classList.remove('open'); return state.salon && view === 'surf' ? undefined : enterSalon(); }
   if (g === 'surf' && state.salon && state.me) { state.salon = false; return loadOthers().then(() => enterRoom(0)); }
   if (!state.me && g === 'surf') { sheet.classList.remove('open'); if (view === 'surf' && visiting()) { surfBack.push(visiting().id); return enterRoom(state.visitIndex + 1); } return guestLook(); }
@@ -2382,7 +2385,7 @@ function afterLoad(mine) {
   if (urlSet) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => receiveSet(urlSet), 1500); }
   if (urlPost && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ postId: urlPost }), 1200); }
 }
-initFeed({ faceSvg, ic, noEmo, store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.classList.remove('open'), sheetExtra, $, hex,
+initFeed({ faceSvg, fillFaces, ic, noEmo, store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.classList.remove('open'), sheetExtra, $, hex,
   join: (why) => joinFirst(view === 'surf' && visiting() ? visiting().id : null, why),
   playBgm: (k) => bgm.play(k), stopBgm: () => bgm.stop(), isFriend: (id) => isFriend(id), bgmName: (k) => (bgm.BGMS[k] || {}).name,
   bgmChoices: () => Object.entries(bgm.BGMS).filter(([k, v]) => k !== 'off' && (!v.shop || state.owned.has(v.shop))).map(([k, v]) => [k, v.name]),
@@ -2430,4 +2433,4 @@ function shootThumbs(px = 160) { const r = new THREE.WebGLRenderer({ antialias: 
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100), dir = w ? new THREE.Vector3(0.25, 0.12, 1) : new THREE.Vector3(1, 0.78, 1); cam.position.copy(m).add(dir.normalize().multiplyScalar(30)); cam.lookAt(m); cam.updateMatrixWorld(); let e = 0; const v = new THREE.Vector3(); for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { v.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); e = Math.max(e, Math.abs(v.x), Math.abs(v.y)); }
     e *= 1.04; cam.left = -e; cam.right = e; cam.top = e; cam.bottom = -e; cam.updateProjectionMatrix(); r.render(sc, cam); out[c.type] = r.domElement.toDataURL('image/png'); sc.remove(g); }
   r.dispose(); r.forceContextLoss(); return out; }
-window.__doory = { faceSvg, buildFeed, feed: () => feed, loadOthers, openDesigns, tryDesign, shareDesign, shootLook, setSize, shellG: () => [G, camSh], tryOn: () => tryOn, maxItems, goSalRoom, salRooms: () => salRooms, loadStays, setStop, stops: () => ({ h: cardH, stop: cardStop, moveOn }), pulse, openDm, enterSalon, shootThumbs, shootWear, shootMini, lift: () => ({ lift, liftWant, m: measureLift(), previewK, view }), receiveSet: (r) => receiveSet(r), dbgSel: () => ({ sel: selected, multi: [...multiSel], on: multiOn, view }), itemScreen: () => { const r = renderer.domElement.getBoundingClientRect(); return itemMeshes.map((g, i) => { if (g.userData.wall || g.userData.hidden) return null; const v = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); v.project(camera); return { i, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, type: state.me.items[i] && state.me.items[i].type }; }).filter(Boolean); }, setPrev: (y, z) => { PREV_Y = y; PREV_Z = z; previewK = 0.5; }, serveTea, addBlooms, confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { needId, faceSvg, buildFeed, feed: () => feed, loadOthers, openDesigns, tryDesign, shareDesign, shootLook, setSize, shellG: () => [G, camSh], tryOn: () => tryOn, maxItems, goSalRoom, salRooms: () => salRooms, loadStays, setStop, stops: () => ({ h: cardH, stop: cardStop, moveOn }), pulse, openDm, enterSalon, shootThumbs, shootWear, shootMini, lift: () => ({ lift, liftWant, m: measureLift(), previewK, view }), receiveSet: (r) => receiveSet(r), dbgSel: () => ({ sel: selected, multi: [...multiSel], on: multiOn, view }), itemScreen: () => { const r = renderer.domElement.getBoundingClientRect(); return itemMeshes.map((g, i) => { if (g.userData.wall || g.userData.hidden) return null; const v = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); v.project(camera); return { i, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, type: state.me.items[i] && state.me.items[i].type }; }).filter(Boolean); }, setPrev: (y, z) => { PREV_Y = y; PREV_Z = z; previewK = 0.5; }, serveTea, addBlooms, confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };

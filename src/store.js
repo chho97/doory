@@ -231,3 +231,5 @@ let _shot = ''; export function _mockDesign(d) { _designs.push(d); }
 
 export const facesOf = async (ids) => ids.map((id) => ({ id, shirt: 0x7dd3a8, hair: 0x6b4a2f, items: [{ type: '_wear', hat: 'santa', glasses: 'round', hairStyle: 'long', eyes: 'smile', mouth: 'open' }] }));
 export const myDesignUses = async () => [], friendsOf = async () => [];
+
+export const ensure = null;

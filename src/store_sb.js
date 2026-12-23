@@ -15,20 +15,21 @@ let freshUser = false;
 export async function init() {
   try { const mv = new URLSearchParams(location.search).get('move'); if (mv) { history.replaceState(null, '', location.pathname); const r = await sbc().auth.refreshSession({ refresh_token: mv }); if (r.error) window.__doory_moveFailed = true; else window.__doory_moved = true; } } catch (e) {}
   let { data } = await sbc().auth.getSession();
-  if (!data.session) {
-    const r = await sbc().auth.signInAnonymously();
-    if (r.error) throw r.error;
-    freshUser = true;
-    data = { session: r.data.session };
-  }
-  uid = data.session.user.id;
+  if (data.session) uid = data.session.user.id;
+  else if (/[?&](room|salon|post|set|inv|move)=/.test(location.search)) { await ensure(); freshUser = true; } // 링크로 온 손님은 바로 방에 들어가니 미리 만들어요
   return 'supabase';
+}
+let making = null;
+export function ensure() {
+  if (uid) return Promise.resolve(uid);
+  return (making = making || withTimeout(sbc().auth.signInAnonymously(), 15000).then((r) => { if (r.error) throw r.error; uid = r.data.session.user.id; return uid; }).finally(() => { making = null; }));
 }
 export const info = () => ({ mode: 'supabase', uid, canWrite: !!uid });
 
 const toRoom = (r) => r && ({ id: r.user_id, name: r.name, bio: r.bio, tags: r.tags || [], wall: r.wall, floor: r.floor, shirt: r.shirt, hair: r.hair, items: Array.isArray(r.items) ? r.items : [], photoPath: r.photo_path, photoDay: r.photo_day, bgm: r.bgm || 'lofi', mood: r.mood || '', createdAt: Date.parse(r.created_at), updatedAt: Date.parse(r.updated_at) });
 
 export async function loadMyRoom() {
+  if (!uid) return null;
   if (freshUser) { freshUser = false; return null; } // 방금 만든 익명 계정은 방이 없으니 묻지 않아요
   const row = must(await withTimeout(sbc().from('rooms').select('*').eq('user_id', uid).maybeSingle()));
   return toRoom(row);
@@ -47,7 +48,7 @@ export function saveMyRoom(room, immediate = false) {
 }
 
 export async function listRooms() {
-  const rows = must(await withTimeout(sbc().from('rooms').select('*').neq('user_id', uid).order('updated_at', { ascending: false }).limit(60)));
+  const rows = must(await withTimeout(sbc().from('rooms').select('*').neq('user_id', uid || '00000000-0000-0000-0000-000000000000').order('updated_at', { ascending: false }).limit(60)));
   return rows.map(toRoom);
 }
 
@@ -98,7 +99,7 @@ export function watchMyNotes(cb) {
 }
 
 export async function visit(roomId) {
-  if (roomId === uid || roomId.startsWith('sample:')) return;
+  if (!uid || roomId === uid || roomId.startsWith('sample:')) return;
   await sbc().from('visits').upsert({ room: roomId, visitor: uid, day: today() }, { onConflict: 'room,visitor,day', ignoreDuplicates: true });
 }
 export async function knock(roomId) {
