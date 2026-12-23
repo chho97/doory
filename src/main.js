@@ -1066,7 +1066,7 @@ function renderCard() {
       ${moreOpen || multiOn ? `<div class="toolRow sub">${chip('dSnap', '', '칸에 맞추기', `aria-pressed="${snapOn}"`)}${chip('dMulti', '', '여러 개 고르기', `aria-pressed="${multiOn}"`)}${chip('dTop', '', '위에서 보기', `aria-pressed="${topView}"`)}${chip('dSlots', '', '꾸밈 저장 칸')}</div>` : ''}
       ${d && COLORABLE.includes(d.type) ? `<div class="colorRow"><span class="lab">색</span>${ITEM_COLORS.map((c) => `<button class="dot sm ${d.color === c ? 'sel' : ''}" data-icolor="${c}" style="background:${hex(c)}" aria-label="가구 색 ${hex(c)}"></button>`).join('')}<label class="dot sm pickC" title="직접 고르기"><span class="sr">가구 색 직접 고르기</span><input type="color" id="iColorIn" value="${hex(d.color ?? 0xffffff)}"></label></div>` : ''}<div class="seg">${tabs.map(([k, n]) => `<button data-t="${k}" class="${decoTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>${decoTab === 'items' ? `<input type="search" id="itSearch" class="noteSearch itSearch" placeholder="가구 이름으로 찾기" aria-label="가구 찾기" value="${esc(itQuery)}">` : ''}<div class="drawer">${drawer}</div></div>`;
     const isr = $('itSearch'); if (isr) { const run = () => { itQuery = isr.value; const q = itQuery.trim().toLowerCase(); let n = 0; for (const b of card.querySelectorAll('.drawer .item')) { const hit = !q || b.textContent.toLowerCase().includes(q); b.hidden = !hit; if (hit) n++; } let em = card.querySelector('.itNone'); if (!n && !em) { em = document.createElement('p'); em.className = 'muted itNone'; em.textContent = '찾는 가구가 없어요'; card.querySelector('.drawer').append(em); } else if (n && em) em.remove(); }; isr.oninput = run; if (itQuery) run(); }
-    $('dDone').onclick = () => { save(true); go('me'); toast('방을 저장했어요'); };
+    $('dDone').onclick = () => { const big = undoStack.length >= 3 && store.supports.feed && pref('boastDay') !== store.today(); save(true); go('me'); if (big) boastBar(); else toast('방을 저장했어요'); };
     if ($('iColorIn')) $('iColorIn').onchange = (e) => { d.color = parseInt(e.target.value.slice(1), 16); const keep = selected; save(); rebuild(); selected = keep; renderUI(); };
     for (const b of card.querySelectorAll('[data-icolor]')) b.onclick = () => { d.color = +b.dataset.icolor; const keep = selected; save(); rebuild(); selected = keep; renderUI(); };
     for (const b of card.querySelectorAll('[data-preset]')) b.onclick = () => {
@@ -1703,21 +1703,23 @@ async function ootdCard(pose, duo) {
 }
 async function snapRoom() {
   const r = room(); if (!r) return;
-  renderer.render(scene, camera);
-  const src = renderer.domElement, W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, night ? '#1b2140' : '#bfe3ff'); gr.addColorStop(1, night ? '#4a3b72' : '#efe4ff'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  const s = Math.max(W / src.width, 1080 / src.height) * 1.02, dw = src.width * s, dh = src.height * s; g.drawImage(src, (W - dw) / 2, 150 + (1000 - dh) / 2, dw, dh);
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), wc = hexOk(wearRaw(r).wallC) ? wearRaw(r).wallC : (WALLS[r.wall] || WALLS.sky).l;
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, night ? '#1b2140' : shade(wc, 0.45)); gr.addColorStop(1, night ? '#4a3b72' : shade(wc, 0.8)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  { const pr0 = renderer.getPixelRatio(), sq = document.createElement('canvas'); sq.width = sq.height = 1040; renderer.setPixelRatio(1); renderer.setSize(1040, 1040, false); renderer.shadowMap.needsUpdate = true; renderer.render(scene, fitCam()); sq.getContext('2d').drawImage(renderer.domElement, 0, 0); renderer.setPixelRatio(pr0); renderer.setSize(stage.clientWidth, stage.clientHeight, false); renderer.render(scene, camera); g.drawImage(sq, 20, 110); }
   g.fillStyle = night ? '#9fd0ff' : '#2a66cc'; g.font = '700 84px Fredoka, Jua, sans-serif'; g.textAlign = 'left'; g.fillText('doory', 60, 120);
   g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(60, H - 210, W - 120, 150, 36); g.fill();
   g.fillStyle = '#2b2340'; g.font = '400 58px Jua, sans-serif'; g.fillText(`${r.name}의 방`, 100, H - 128);
   g.fillStyle = '#6b6485'; g.font = '400 34px Jua, sans-serif'; g.fillText(`${r.mood ? r.mood + ' · ' : ''}${({ rain: '비 오는 날 · ', snow: '눈 오는 날 · ', sakura: '벚꽃 날리는 날 · ', leaves: '낙엽 지는 날 · ' })[weatherNow] || ''}${new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })} · 문 열고, 내 방에 놀러 와`, 100, H - 80);
-  const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
-  const file = new File([blob], `doory_${r.name}.png`, { type: 'image/png' });
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `${r.name}의 방 · 도어리` }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  const url = URL.createObjectURL(blob);
-  openSheet('방 사진', '사진을 길게 누르거나 저장 버튼으로 받아 인스타에 올려 보세요.', `<img class="snap" src="${url}" alt="${esc(r.name)}의 방 사진"><a class="btn primary dl" href="${url}" download="doory_room.png">사진 저장</a>`);
+  const blob = await new Promise((res) => c.toBlob(res, 'image/png')), file = new File([blob], 'doory_room.png', { type: 'image/png' }), url = URL.createObjectURL(blob);
+  const mine = state.me && r.id === state.me.id && !tryOn, can = !!(navigator.canShare && navigator.canShare({ files: [file] })), post = mine && store.supports.feed;
+  openSheet(post ? '내 방 자랑하기' : '방 사진', post ? '피드에 올리면 이웃들이 보고 놀러 와요.' : '저장하거나 친구에게 보내 보세요.', `<img class="snap" src="${url}" alt="${esc(r.name)}의 방 사진">${post ? `<label class="lab" for="snCap">한마디</label><input id="snCap" class="snCap" maxlength="100" autocomplete="off" value="${esc(`${r.name}의 방, 놀러 오세요 #방자랑`)}">` : ''}<div class="actions">${post ? '<button class="btn primary" id="snPost">피드에 올리기</button>' : ''}${can ? `<button class="btn ${post ? '' : 'primary'}" id="snShare">공유</button>` : ''}<a class="btn dl" href="${url}" download="doory_room.png">저장</a></div>`);
+  if ($('snShare')) $('snShare').onclick = async () => { try { await navigator.share({ files: [file], title: `${r.name}의 방 · 도어리` }); } catch (e) { if (!(e && e.name === 'AbortError')) toast('공유하지 못했어요. 저장해서 올려 주세요'); } };
+  if ($('snPost')) $('snPost').onclick = async () => { const b = $('snPost'), cap = $('snCap').value.trim(); if (hasBad(cap)) return toast('고운 말로 적어 주세요'); b.disabled = true; b.textContent = '올리는 중…'; let path = '';
+    try { path = await store.uploadMedia(await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.88)), 'photo'); await store.createPost({ kind: 'photo', path, caption: cap }); sheet.classList.remove('open'); toast('피드에 올렸어요! 이웃들이 볼 수 있어요'); } catch (e) { if (path) store.removeMedia(path).catch(() => {}); b.disabled = false; b.textContent = '피드에 올리기'; toast('올리지 못했어요. 잠시 뒤 다시 해 주세요'); } };
 }
 $('snapBtn').addEventListener('click', snapRoom);
+// Day 198: 방을 많이 바꾼 날, 한 번만 자랑해 보라고 알려요
+function boastBar() { if (document.getElementById('termsBar')) return toast('방을 저장했어요'); setPref('boastDay', store.today()); const b = document.createElement('div'); b.id = 'termsBar'; b.className = 'inappBar'; b.setAttribute('role', 'status'); b.innerHTML = '<span>방을 저장했어요. 자랑해 볼까요?</span><button data-go>자랑하기</button><button aria-label="안내 닫기">닫기</button>'; document.body.appendChild(b); const t = setTimeout(() => b.remove(), 12000); b.querySelector('[data-go]').onclick = () => { clearTimeout(t); b.remove(); snapRoom(); }; b.lastElementChild.onclick = () => { clearTimeout(t); b.remove(); }; }
 // ───── 다이어리 · 친구 한마디 · 둘러보기 · BGM ─────
 async function loadExtras(r) { loadStays(r);
   if (!r || r.sample || !store.supports.diary) { state.extras = { id: r ? r.id : null, diaries: [], pyeongs: [] }; return; }
@@ -1841,11 +1843,13 @@ const plainItems = (items) => items.filter((d) => d && typeof d.type === 'string
 let tryOn = null; // 이웃의 꾸밈을 내 방에 미리 대 보기
 const lookRoom = (d) => ({ ...state.me, id: 'try:' + (d.id || 'me'), sample: true, name: (d.title || '내 꾸밈').slice(0, 10), photoDay: null, photoPath: null, photoId: null, photoLocal: null, mood: '', notes: [], wall: d.wall, floor: d.floor, items: [...plainItems(d.items), { ...wearRaw(state.me), type: '_wear', x: 0, z: 0, r: 0, wallC: '', floorC: '', curtain: '', area: 0, sign: null, voice: '', bday: '', ...d.surf }] });
 // 가구·벽지·바닥만 있는 사진(사진 액자·쪽지·미니미는 빼고)
+// 방 전체가 네모 안에 꼭 맞는 카메라
+function fitCam() { const c0 = G / 2, cam = camera.clone(); cam.clearViewOffset(); cam.aspect = 1; cam.zoom = 1; cam.position.set(17 + c0, 15, 17 + c0); cam.lookAt(c0, 2.1, c0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  let m = 0; const v = new THREE.Vector3(), e = N / 2 + G, b = N / 2 + T; for (const [x, y, z] of [[-b, H, -b], [e, H, -b], [-b, H, e], [e, -0.7, e], [-b, -0.7, e], [e, -0.7, -b]]) { v.set(x, y, z).project(cam); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); } cam.zoom = 0.94 / m; cam.updateProjectionMatrix(); return cam; }
 async function shootLook() {
   const keep = { pos: camera.position.clone(), tar: controls.target.clone(), room: camRoom, sh: camSh, sel: selected, v: camera.view ? { ...camera.view } : null }, was = tryOn, n0 = night, pr0 = renderer.getPixelRatio(); let blob = null;
   try { tryOn = lookRoom({ title: 'doory', wall: state.me.wall, floor: state.me.floor, surf: surfOf(state.me), items: state.me.items }); rebuild(); owner.visible = false; for (const p of pets) p.p.visible = false; doorNotes.visible = false; photo.visible = false; if (n0) setNight(false);
-    const c0 = G / 2, S = 640, cam = camera.clone(); cam.clearViewOffset(); cam.aspect = 1; cam.zoom = 1; cam.position.set(17 + c0, 15, 17 + c0); cam.lookAt(c0, 2.1, c0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    let m = 0; const v = new THREE.Vector3(), e = N / 2 + G, b = N / 2 + T; for (const [x, y, z] of [[-b, H, -b], [e, H, -b], [-b, H, e], [e, -0.7, e], [-b, -0.7, e], [e, -0.7, -b]]) { v.set(x, y, z).project(cam); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); } cam.zoom = 0.94 / m; cam.updateProjectionMatrix();
+    const S = 640, cam = fitCam();
     renderer.setPixelRatio(1); renderer.setSize(S, S, false); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam);
     const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), W = (WALLS[state.me.wall] || WALLS.sky).l; g.fillStyle = shade(hexOk(surfOf(state.me).wallC) ? surfOf(state.me).wallC : W, 0.6); g.fillRect(0, 0, S, S); g.drawImage(renderer.domElement, 0, 0, S, S); blob = new Promise((res) => c.toBlob(res, 'image/jpeg', 0.86)); }
   finally { tryOn = was; doorNotes.visible = true; photo.visible = true; renderer.setPixelRatio(pr0); resize(); if (n0) setNight(true); camRoom = null; rebuild(); camera.position.copy(keep.pos); controls.target.copy(keep.tar); camSh = keep.sh; selected = keep.sel; if (view === 'decorate') renderUI(); }
