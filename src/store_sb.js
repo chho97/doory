@@ -570,4 +570,7 @@ export async function keyTake(room) { return must(await sbc().rpc('key_take', { 
 export async function duelPick(win, lose) { return must(await sbc().rpc('duel_pick', { p_win: win, p_lose: lose })); }
 export async function duelMine() { return must(await withTimeout(sbc().from('duel_votes').select('win,lose').eq('week', weekStart()))).map((v) => [v.win, v.lose].sort().join()); }
 export async function awards() { return must(await withTimeout(sbc().rpc('doory_awards'))) || {}; }
+export async function lastAwards() { return must(await withTimeout(sbc().rpc('doory_last_awards'))); }
+export async function trophies(room) { return must(await withTimeout(sbc().rpc('doory_trophies', { p_room: room }))) || {}; }
+export async function myKeyFinds() { if (!uid) return []; const L = must(await withTimeout(sbc().from('key_finds').select('uid,n,created_at').eq('room', uid).order('created_at', { ascending: false }).limit(20))), nm = await namesOf(L.map((x) => x.uid)); return L.map((x) => ({ by: x.uid, who: nm[x.uid] || '이웃', n: x.n, at: Date.parse(x.created_at) })); }
 supports.fun = true;

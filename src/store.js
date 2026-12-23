@@ -251,4 +251,4 @@ export const chainList = null, chainAdd = null, chainUndo = null, myBalance = nu
 export const pushKey = null, pushSave = null, pushDrop = null, pushPoke = null;
 
 export const newsAll = null;
-export const keyToday = null, keyHere = null, keyTake = null, duelPick = null, duelMine = null, awards = null; // Day 214
+export const keyToday = null, keyHere = null, keyTake = null, duelPick = null, duelMine = null, awards = null, lastAwards = null, trophies = null, myKeyFinds = null; // Day 214
