@@ -486,3 +486,7 @@ export async function changePw(id, cur, pw) { await acct({ act: 'pw', cur, pw })
 export async function newCode(cur) { return (await acct({ act: 'code', cur })).code; }
 export async function myHandle() { return rpc('my_handle', {}); }
 export async function logout(all) { const r = await sbc().auth.signOut({ scope: all ? 'global' : 'local' }); if (r.error) throw { code: 'server' }; }
+
+// ───────── Day 193: 저장 칸·세트 보관 ─────────
+export async function keepGet() { const r = must(await withTimeout(sbc().from('keepbox').select('data').eq('uid', uid).maybeSingle())); return r ? r.data : null; }
+export async function keepSet(data) { must(await withTimeout(sbc().from('keepbox').upsert({ uid, data, updated_at: new Date().toISOString() }))); }

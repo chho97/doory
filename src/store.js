@@ -235,3 +235,5 @@ export const myDesignUses = async () => [], friendsOf = async () => [];
 export const ensure = null;
 
 export const roomNewer = null, login = nope, idFree = nope, join = nope, recover = nope, changePw = nope, newCode = nope, logout = nope, myHandle = async () => '';
+
+export const keepGet = null, keepSet = null;
