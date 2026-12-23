@@ -247,7 +247,7 @@ let pending = null;
 function write(target) {
   if (!C.store.supports.talk) return openUpload(target);
   const g = target && target.group ? target.group : fd.mode === 'group' ? fd.group : null;
-  T.openWrite({ group: g, onVideo: (f) => { openUpload(g ? { group: g } : null); onPick.call({ files: [f] }); }, topic: target && target.topic ? target.topic : fd.mode === 'talk' && !g ? fd.topic : '', onDone: async (t) => { const n = await mentionNotify(t); C.toast(n ? `올렸어요! 불린 친구 ${n}명에게 알렸어요` : '올렸어요'); if (C.onPosted) C.onPosted(); if (target && target.after) return target.after(); if (!g) { fd.mode = 'talk'; fd.owner = null; fd.tag = null; } if (fd.open) render(); else openFeed({ talk: true }); } });
+  T.openWrite({ title: target && target.topic ? '게시판에 붙이기' : '', group: g, onVideo: (f) => { openUpload(g ? { group: g } : null); onPick.call({ files: [f] }); }, topic: target && target.topic ? target.topic : fd.mode === 'talk' && !g ? fd.topic : '', onDone: async (t) => { const n = await mentionNotify(t); C.toast(n ? `올렸어요! 불린 친구 ${n}명에게 알렸어요` : '올렸어요'); if (C.onPosted) C.onPosted(); if (target && target.after) return target.after(); if (!g) { fd.mode = 'talk'; fd.owner = null; fd.tag = null; } if (fd.open) render(); else openFeed({ talk: true }); } });
 }
 const toReel = (id) => { fd.mode = 'all'; render(id); };
 function drawTalk(list, startId) {
