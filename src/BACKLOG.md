@@ -415,4 +415,6 @@
 - [x] Day 208 (12/23): 컴퓨터 화면(가로 900 이상) — 카드·시트를 오른쪽 창으로(sideDeco를 모든 화면으로), 이모티콘 막대는 방 아래, 피드는 가운데 세로 칸, 미니미 가까이 보기 고침. 메뉴는 6개+전체(hubItems·hubRow·openHubAll). 시험 hublook.py, pclook.py
 - [x] Day 209 (12/23): 이웃 소식(news.js, store newsAll — 새 SQL 없음) — 일기·사진첩(묶음)·글·소원·끝말잇기·새 이웃을 시간순으로, 모든 이웃/열쇠친구, 피드 단추를 누르면 먼저 열림. 시험 shot209r.py, feedlook.py
 - [x] Day 210 (12/23): 안전 점검(잠기지 않은 표 0, 비로그인으로 부를 수 있는 함수 확인), 색인 18개(050), 이름 없는 오류·속도 기록(051, doory_private.health — 점검 때 'select * from doory_private.health order by last_at desc'로 읽기, ver는 app 파일 이름 앞 10자, 제 시험은 webdriver라 안 남음, health.py만 남김), real.py가 시험 파일도 지움, 한 번에 돌리는 시험 regress.sh, 옛 시험 159·160은 old/. 방 없는 계정 441, 주인 없는 파일 26개(1MB 미만, 지우기는 사용자 답 기다림), 가입 회원 3
+- [x] 시험 데이터 정리(443 계정·22 파일), Day 211 글 올리기·프로필 꾸미기 (posts.js, profile.js, deco.js, stickers.js, 053)
+- [ ] Day 212 캐릭터 디테일(얼굴·머리·옷 무늬·소품·동작) → Day 213 방 꾸미기 요소 → Day 214 숨은 열쇠 찾기·방 대결·꾸미기왕
 - [ ] 다음 후보: 카카오·구글 로그인(사용자 답 기다림), 오류 기록 보고 고치기, 새 게임, 방 꾸미기 새 가구
