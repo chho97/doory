@@ -140,7 +140,8 @@ export async function searchRooms() { return []; }
 // Day 11: 서버 기능(피드·스토리·그룹·차단·상점)은 수파베이스 버전에서만
 const none = async () => []; const nope = async () => { throw new Error('이 버전에서는 쓸 수 없어요'); };
 export const mediaUrl = () => null;
-export const uploadMedia = nope, listFeed = none, createPost = nope, deletePost = nope, like = nope, listComments = none, addComment = nope, deleteComment = nope;
+export async function uploadMedia(f) { _shot = URL.createObjectURL(f); return 'me/shot.jpg'; }
+export const listFeed = none, createPost = nope, deletePost = nope, like = nope, listComments = none, addComment = nope, deleteComment = nope;
 export const listStories = none, addStory = nope, deleteStory = nope, listGroups = none, createGroup = nope, joinGroup = nope, leaveGroup = nope, groupMembers = none;
 export const myBlocks = none, block = nope, unblock = nope, coins = async () => 0, listShop = none, myPurchases = none, buy = nope;
 export const report = nope, myPostActivity = none, watchMyPosts = () => ({ refresh() {}, stop() {} });
@@ -220,3 +221,10 @@ export async function staysOf(room) { return _stays.filter((s) => s.room === roo
 export async function staySet(room, text, x, z) { await stayDel(room, 'me'); _stays.push({ room, by: 'me', who: '나', text, x, z, shirt: 0x6bb8ff, hair: 0x3b2a24, wear: {}, at: Date.now() }); }
 export async function stayDel(room, by) { const i = _stays.findIndex((s) => s.room === room && s.by === by); if (i >= 0) _stays.splice(i, 1); }
 export function _mockStay(s) { _stays.push(s); }
+
+supports.designs = true; const _designs = [];
+export async function designList(tab) { return _designs.filter((d) => tab !== 'mine' || d.owner === 'me').sort((a, b) => (tab === 'hot' ? b.uses - a.uses : 0) || b.at - a.at); }
+export async function designAdd(o) { _designs.push({ ...o, id: 'd' + _designs.length, owner: 'me', who: '나', imgUrl: _shot || '', uses: 0, at: Date.now() }); }
+export async function designDel(id) { const i = _designs.findIndex((d) => d.id === id); if (i >= 0) _designs.splice(i, 1); }
+export async function designUse(id) { const d = _designs.find((x) => x.id === id); if (d) d.uses++; }
+let _shot = ''; export function _mockDesign(d) { _designs.push(d); }

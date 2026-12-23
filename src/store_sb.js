@@ -398,6 +398,7 @@ export async function deleteAccount() {
   const notes = must(await sbc().from('notes').select('doodle').eq('author', uid).neq('doodle', '')); paths.push(...notes.map((n) => n.doodle));
   const dys = must(await sbc().from('diaries').select('photo').eq('owner', uid).not('photo', 'is', null)); paths.push(...dys.map((d) => d.photo));
   const room = await loadMyRoom().catch(() => null); const w = room && Array.isArray(room.items) ? room.items.find((d) => d.type === '_wear') : null; if (w && w.voice) paths.push(w.voice);
+  paths.push(...must(await sbc().from('designs').select('img').eq('owner', uid)).map((d) => d.img));
   const mine = paths.filter((p) => p && p.startsWith(uid + '/'));
   for (let i = 0; i < mine.length; i += 100) await sbc().storage.from('media').remove(mine.slice(i, i + 100));
   const ph = must(await sbc().from('photos').select('path').eq('owner', uid)).map((p) => p.path).filter((p) => p && p.startsWith(uid + '/'));
@@ -453,3 +454,14 @@ supports.stays = true;
 export async function staysOf(room) { return must(await withTimeout(sbc().from('stays').select('*').eq('room', room).order('created_at', { ascending: false }).limit(8))).map((s) => ({ by: s.author, text: s.body, x: s.x, z: s.z, who: s.name, shirt: s.shirt, hair: s.hair, wear: s.wear, at: Date.parse(s.created_at) })); }
 export async function stayDel(room, author) { must(await sbc().from('stays').delete().eq('room', room).eq('author', author)); }
 export async function staySet(room, body, x, z) { await stayDel(room, uid); must(await sbc().from('stays').insert({ room, body: String(body).slice(0, 20), x, z })); }
+
+// ───────── Day 189: 꾸민 방 나누기 ─────────
+supports.designs = true;
+export async function designList(tab) {
+  let q = sbc().from('designs').select('id,owner,title,wall,floor,surf,items,img,uses,created_at'); if (tab === 'mine') q = q.eq('owner', uid); if (tab === 'hot') q = q.order('uses', { ascending: false });
+  const rows = must(await withTimeout(q.order('created_at', { ascending: false }).limit(40))), nm = await namesOf(rows.map((r) => r.owner));
+  return rows.map((r) => ({ id: r.id, owner: r.owner, who: (nm[r.owner] || {}).name || '이웃', title: r.title, wall: r.wall, floor: r.floor, surf: r.surf || {}, items: Array.isArray(r.items) ? r.items : [], img: r.img, imgUrl: r.img ? mediaUrl(r.img) : '', uses: r.uses, at: Date.parse(r.created_at) }));
+}
+export async function designAdd({ title, wall, floor, surf, items, img }) { must(await sbc().from('designs').insert({ title: String(title).trim().slice(0, 16), wall, floor, surf, items, img: img || '' })); }
+export async function designDel(id, img) { must(await sbc().from('designs').delete().eq('id', id).eq('owner', uid)); if (img) await removeMedia(img); }
+export async function designUse(id) { await rpc('design_use', { p_id: id }); }
