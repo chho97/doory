@@ -603,3 +603,8 @@ export async function chalSend(to, game, score) { return must(await sbc().rpc('c
 export async function chalPlay(id, score) { return must(await sbc().rpc('chal_play', { p_id: id, p_score: score })); }
 export async function chalStat(room) { return must(await withTimeout(sbc().rpc('chal_stat', { p_room: room }))) || {}; }
 supports.life = true;
+
+// ───────── Day 218: 동네 ─────────
+export async function townHomes() { return must(await withTimeout(sbc().rpc('town_homes'))); }
+export async function homeTake(spot) { return must(await sbc().rpc('home_take', { p_spot: spot })); }
+supports.town = true;

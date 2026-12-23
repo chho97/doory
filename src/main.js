@@ -11,6 +11,7 @@ import { initCards, openCards, CARDS as GCARDS, drawCard } from './card.js';
 import { initPlay, openPlay, quit as quitPlay } from './play.js';
 import { initDiary, openDiaryBook } from './diary.js';
 import { initAlbum, openAlbum } from './album.js';
+import { initTown, openTown, closeTown, townOn, townTick, townLabels, townBusy, townScene, townCam, settle as townSettle, size as townSize, _town } from './town.js';
 import { initLife, openLife, openOpen, openFans, seg as audSeg, bindSeg as bindAud } from './life.js';
 import { initAccount, openJoin, openLogin, openAccount } from './account.js';
 import { BAD, hasBad, cleanSay, BadWordError } from './badwords.js';
@@ -1055,7 +1056,7 @@ function renderCard() {
   const r = room();
   document.body.dataset.view = view; document.body.classList.toggle('trying', !!tryOn);
   document.body.classList.toggle('sampleRoom', !!(r && r.sample)); // 예시 방엔 방문자 수를 보이지 않아요
-  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-current', (b.dataset.go === 'salon' ? view === 'surf' && state.salon : b.dataset.go === view && !(view === 'surf' && state.salon)) || (b.dataset.go === 'me' && view === 'decorate') ? 'page' : 'false');
+  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-current', (b.dataset.go === 'town' ? townOn() || (view === 'surf' && !state.salon) : townOn() ? false : b.dataset.go === 'salon' ? view === 'surf' && state.salon : b.dataset.go === view && !(view === 'surf' && state.salon)) || (b.dataset.go === 'me' && view === 'decorate') ? 'page' : 'false');
   const card = $('card'); const oldDrawer = card.querySelector('.drawer'); const keepScroll = oldDrawer ? oldDrawer.scrollLeft : 0; const keepTab = decoTab;
   if (view === 'loading') { card.innerHTML = '<div class="who"><h1>문 여는 중…</h1><p>방을 불러오고 있어요.</p></div>'; return; }
   if (view === 'onboard') return renderOnboard(card);
@@ -1245,7 +1246,7 @@ function renderOnboard(card) {
     $('obNext').disabled = true; try { await needId(); } catch (e) { $('obNext').disabled = false; return toast('아직 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요'); }
     state.me = { ...d, id: store.info().uid, createdAt: Date.now() }; delete state.me.pick; delete state.me.start; loadHandle();
     await save(true);
-    const ask = store.supports.account && !state.returnTo && !state.toSalon; if (ask) state.askJoin = true; startMine(); toast(`${d.name}의 방이 생겼어요!`); if (ask) setTimeout(() => { state.askJoin = false; if (view === 'me' && !sheet.classList.contains('open')) openJoin({ first: true, then: firstGuide }); else firstGuide(); }, 1300);
+    const ask = store.supports.account && !state.returnTo && !state.toSalon; if (ask) state.askJoin = true; startMine(); toast(`${d.name}의 방이 생겼어요!`); setTimeout(townSettle, 2200); if (ask) setTimeout(() => { state.askJoin = false; if (view === 'me' && !sheet.classList.contains('open')) openJoin({ first: true, then: firstGuide }); else firstGuide(); }, 1300);
     if (urlInv && urlInv !== state.me.id) store.claimInvite(urlInv).then((ok) => { if (ok) setTimeout(() => { toast('초대 선물로 열쇠코인 10개를 받았어요 🔑'); refreshCoins(); }, 2500); }).catch(() => {});
   };
 }
@@ -2235,6 +2236,7 @@ function openIlchons() {
 let dmHead = {}, onIds = new Set(), dmOpen = null, dmMsgs = [];
 const dmN = (id) => (state.blocked.has(id) ? 0 : (dmHead[id] || {}).n || 0);
 const dmTotal = () => state.ilchon.friends.reduce((q, f) => q + dmN(f.other), 0);
+setTimeout(() => { if (store.supports.town && state.me && pref('townSeen') !== '1') tabDot('town', true, '새로 생긴 동네'); }, 4000);
 function tabDot(go2, n, label) { const b = document.querySelector(`.tabs [data-go=${go2}]`); if (!b) return; let d = b.querySelector('.navDot'); if (!n) { if (d) d.remove(); b.removeAttribute('aria-description'); return; } if (!d) { d = document.createElement('b'); d.className = 'navDot'; b.appendChild(d); } d.classList.toggle('tiny', n === true); d.textContent = n === true ? '' : n > 9 ? '9+' : String(n); b.setAttribute('aria-description', label); }
 async function refreshDm() { if (!store.supports.dm || !state.me) return; try { dmHead = await store.dmHeads(); } catch (e) { return; } const n = dmTotal(); tabDot('notes', n, `안 읽은 1:1 대화 ${n}개`); }
 async function pulse() {
@@ -2299,7 +2301,7 @@ function guestCount(r) {
   setTimeout(() => { if (!state.me && view === 'surf') toast(msg); }, 1800);
 }
 const JOIN_WHY = { me: '이름만 적으면 내 방이 생겨요', photo: '오늘의 한 장을 걸 내 방부터 만들어요', notes: '쪽지를 받을 내 방부터 만들어요' };
-function joinFirst(returnTo, why) {
+function joinFirst(returnTo, why) { closeTown();
   state.returnTo = returnTo === 'salon' ? null : returnTo || null; state.toSalon = returnTo === 'salon'; state.salon = false; sheet.classList.remove('open');
   view = 'onboard'; obStep = 1; rebuild(); toast(why || '먼저 내 방을 만들어요');
 }
@@ -2343,7 +2345,7 @@ function openSalInvite() { const c = curSal(), fr = state.me && c && (!c.locked 
   openSheet(`${c ? `‘${c.title}’` : '모두의 방'}에 초대하기`, c && c.locked ? (c.mine ? '열쇠친구는 비밀번호 없이 바로 들어와요. 링크로 온 사람은 비밀번호를 넣어야 해요.' : '링크를 받은 사람도 비밀번호를 넣어야 들어와요.') : '링크만 있으면 누구나 들어올 수 있어요.', `<div class="actions"><button class="btn primary" id="siL">초대 링크 보내기</button></div>${c && (!c.locked || c.mine) ? `<div class="srFr">${fr.length ? fr.map((f) => `<div><b>${esc(f.otherName)}${onIds.has(f.other) ? ' <i class="onDot"></i>' : ''}</b><button class="btn" data-siv="${esc(f.other)}">초대</button></div>`).join('') : '<p class="muted">열쇠친구가 생기면 여기서 바로 초대할 수 있어요.</p>'}</div>` : ''}`);
   $('siL').onclick = async () => { const url = salLink(), text = c ? `‘${c.title}’ 사랑방에서 이야기하자!` : '도어리 사랑방에서 이야기하자!'; try { if (navigator.share) { await navigator.share({ title: '도어리 사랑방', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('초대 링크를 복사했어요'); } catch (e) { openSheet('초대 링크', '길게 눌러 복사해 주세요.', `<input class="linkBox" readonly value="${esc(url)}" style="width:100%">`); } };
   let last = 0; for (const b of sheetExtra.querySelectorAll('[data-siv]')) b.onclick = async () => { b.disabled = true; const w = Math.max(0, last + 1200 - Date.now()); last = Date.now() + w; if (w) await new Promise((q) => setTimeout(q, w)); try { await store.salonInvite(c.id, b.dataset.siv); b.textContent = '보냈어요'; } catch (e) { b.disabled = false; toast('초대하지 못했어요. 잠시 뒤 다시 해 주세요'); } }; }
-async function enterSalon(sr) {
+async function enterSalon(sr) { closeTown();
   if (view === 'loading') return; if (sr === undefined && salPending) { const id = salPending; salPending = null; if (id !== 'all') { state.salRoom = null; await enterSalon(null); return goSalRoom(id); } } if (sr === undefined) sr = null;
   if (moveOn) moveEnd(true); stopTour(); state.salon = true; state.salRoom = sr; dressSalon(sr); view = 'surf'; state.notes = []; state.counts = { today: 0, total: 0, knock: 0 }; salMsgs = []; $('card').innerHTML = '';
   rebuild(); if (visitor) { const spots = SAL_SPOTS; const h = [...String(store.info().uid || Math.random())].reduce((q, c) => (q * 31 + c.charCodeAt(0)) >>> 0, 7), sp = spots[h % spots.length], jx = ((h >> 5) % 10 - 5) * 0.05, jz = ((h >> 9) % 10 - 5) * 0.05; visitor.position.set(sp[0] + jx, 0, sp[1] + jz); visitor.rotation.y = Math.atan2(0.2 - sp[0], 0.5 - sp[1]) * 0.5 + 0.35; } if (owner) { owner.position.set(-1.7, 0, -2.4); owner.rotation.y = 0.5; owner.userData.npc = { next: 1e9, to: null }; }
@@ -2373,7 +2375,7 @@ let tourT = null;
 function startTour() { stopTour(); toast('8초마다 다음 방으로 넘어가요. 화면을 누르면 멈춰요'); tourT = setInterval(() => { if (view !== 'surf' || sheet.classList.contains('open') || document.hidden) return; enterRoom(state.visitIndex + 1); }, 8000); renderUI(); }
 function stopTour(msg) { if (!tourT) return; clearInterval(tourT); tourT = null; if (msg) toast(msg); if (view === 'surf') renderUI(); }
 renderer.domElement.addEventListener('pointerdown', () => stopTour('방 투어를 멈췄어요'));
-async function enterRoom(i) {
+async function enterRoom(i) { closeTown();
   if (!state.others.length) await loadOthers();
   state.salon = false; state.visitIndex = ((i % state.others.length) + state.others.length) % state.others.length;
   view = 'surf'; state.notes = []; state.counts = { today: 0, total: 0, knock: 0 };
@@ -2389,7 +2391,7 @@ async function enterRoom(i) {
   loadNotes(r).then((n) => { if (visiting() === r) { state.notes = n; buildHotspots(); } }).catch(() => {});
   loadExtras(r); syncMusic(); joinLiveFor(r); setTimeout(prefetchNext, 1500);
 }
-function go(v) { if (tryOn) { tryOn = null; rebuild(); } if (moveOn && v !== 'decorate') moveEnd(true); if (v !== 'decorate') { multiOn = false; multiSel.clear(); if (topView) setTopView(false, true); }
+function go(v) { closeTown(); if (tryOn) { tryOn = null; rebuild(); } if (moveOn && v !== 'decorate') moveEnd(true); if (v !== 'decorate') { multiOn = false; multiSel.clear(); if (topView) setTopView(false, true); }
   if (v !== 'surf') stopTour();
   if (v === 'decorate' && state.me) { if (lastSnap !== snap()) { undoStack = []; redoStack = []; } lastSnap = snap(); setTimeout(decoCoach, 700); }
   if (v !== 'decorate') { const cc = document.getElementById('decoCoach'); if (cc) cc.remove(); }
@@ -2405,6 +2407,9 @@ for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('c
   const g = b.dataset.go;
   if (view === 'onboard' || view === 'loading') return;
   if (!state.me && store.ensure && !store.info().uid) return needId().then(() => b.click(), () => toast('아직 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요'));
+  if (g === 'town') { sheet.classList.remove('open'); return townOn() ? undefined : openTown(); }
+  if (g === 'me' && townOn() && view === 'me') return closeTown();
+  if (g === 'salon' && townOn() && state.salon && view === 'surf') return closeTown();
   if (g === 'salon') { sheet.classList.remove('open'); return state.salon && view === 'surf' ? undefined : enterSalon(); }
   if (g === 'surf' && state.salon && state.me) { state.salon = false; return loadOthers().then(() => enterRoom(0)); }
   if (!state.me && g === 'surf') { sheet.classList.remove('open'); if (view === 'surf' && visiting()) { surfBack.push(visiting().id); return enterRoom(state.visitIndex + 1); } return guestLook(); }
@@ -2580,7 +2585,7 @@ function stepPreview(dt) {
   if (!moving) { pvMove = false; return; } pvMove = true; previewK += (want - previewK) * k; if (want) { pvZ += (Z - pvZ) * k; pvY += (Y - pvY) * k; } camera.zoom = bz + (pvZ - bz) * previewK;
   const hp = duoFocus && visitor && owner ? owner.getWorldPosition(new THREE.Vector3()).add(visitor.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5) : owner ? owner.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(); controls.target.set(camSh + (hp.x - camSh) * previewK, 1.4 + (pvY - 1.4) * previewK, camSh + (hp.z - camSh) * previewK); camera.updateProjectionMatrix(); }
 let pvMove = false;
-const busy = (now) => pvMove || Math.abs(meSpin - meTurn) > 0.02 || now - actAt < 2500 || walk || cardDrag || dragging || emotes.length || careFx.length || duoFocus || camSh !== G / 2 || Math.abs(liftWant - lift) > 0.5 || (previewK > 0.002 && previewK < 0.998) || topPhi != null || view === 'loading';
+const busy = (now) => townBusy() || pvMove || Math.abs(meSpin - meTurn) > 0.02 || now - actAt < 2500 || walk || cardDrag || dragging || emotes.length || careFx.length || duoFocus || camSh !== G / 2 || Math.abs(liftWant - lift) > 0.5 || (previewK > 0.002 && previewK < 0.998) || topPhi != null || view === 'loading';
 function paceOk() { const now = performance.now(), d = now - rafAt; rafAt = now; const on = busy(now);
   if (on && d < 200 && pref('gfxlock') !== '1') { gfxT += d; if (++gfxN >= 90) { const avg = gfxT / gfxN; gfxN = gfxT = 0; if (avg > 30 && gfx < 3) { setGfx(gfx + 1); setPref('gfx', new Date().toDateString() + '|' + gfx); } } } else if (!on) { gfxN = gfxT = 0; }
   if (on || d > 24) { skipF = false; return true; } skipF = !skipF; return !skipF; }
@@ -2624,6 +2629,7 @@ function tick() {
   else selRing.visible = false;
   { let n = 0; if (view === 'decorate' && multiOn) for (const k of multiSel) { if (k === selected || !itemMeshes[k]) continue; let rg = multiRings[n]; if (!rg) { rg = new THREE.Mesh(selRing.geometry, new THREE.MeshBasicMaterial({ color: 0xff6b9a, transparent: true, opacity: 0.85, depthWrite: false })); rg.rotation.x = -Math.PI / 2; scene.add(rg); multiRings.push(rg); } const o = itemMeshes[k]; rg.visible = true; rg.position.set(o.position.x, 0.06, o.position.z); rg.scale.setScalar((o.userData.r || 1) * 0.9); n++; }
     for (let k = n; k < multiRings.length; k++) multiRings[k].visible = false; }
+  if (townOn()) { townTick(t, dt); if (++shN >= GFX[gfx][1]) { shN = 0; renderer.shadowMap.needsUpdate = true; } renderer.render(townScene(), townCam()); townLabels(); requestAnimationFrame(tick); return; }
   stepTopView(dt); stepFit(dt);
   stepLift(dt);
   stepPreview(dt);
@@ -2671,7 +2677,7 @@ function afterLoad(mine) { setTimeout(loadHandle, 0); if (mine) setTimeout(keepP
   const target = urlRoom && (!mine || urlRoom !== mine.id) ? urlRoom : null; if (urlSalon) { state.toSalon = true; if (!mine) setTimeout(() => { if (view === 'onboard') { state.toSalon = false; enterSalon(); } }, 300); }
   if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 60) : starterItems() }; state.returnTo = target; startMine(); }
   else if (target) { view = 'surf'; enterRoomById(target); }
-  else { view = 'onboard'; obStep = 0; rebuild(); }
+  else { view = 'onboard'; obStep = 0; rebuild(); if (store.supports.town && pref('townSkip') !== '1' && !urlSalon && !urlPost && !urlSet) openTown({ first: true }); }
   if (urlSet) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => receiveSet(urlSet), 1500); }
   if (urlPost && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ postId: urlPost }), 1200); }
 }
@@ -2688,6 +2694,11 @@ initFeed({ dv: dvOf, audSeg, bindAud, news: store.supports.news ? drawNews : nul
   onFeed: (open) => { if (open) { if (bgm.playing() !== 'off') { feedMuted = true; bgm.stop(); } } else if (feedMuted) { feedMuted = false; syncMusic(); } },
   pauseBgm: () => { feedMuted = feedMuted || bgm.playing() !== 'off'; bgm.stop(); }, preview: (k) => { bgm.play(k); setTimeout(() => { if (bgm.playing() === k) syncMusic(); }, 8000); } });
 let feedMuted = false;
+initTown({ esc, store, toast, openSheet, sheet: () => sheetExtra, sheetOpen: () => sheet.classList.contains('open'), close: () => sheet.classList.remove('open'), me: () => state.me, guest: () => state.draft, uid: () => store.info().uid, blocked: (id) => state.blocked.has(id), bad: hasBad, pref, setPref, account: store.supports.account, env: () => scene.environment, envI: () => scene.environmentIntensity, minimi: (a, b, w) => minimi(a, b, w, ''), wear: (w) => wearOf({ items: w ? [{ ...w, type: '_wear' }] : [] }), wearOf, limbs, calm: () => reduce.matches, night: () => night, shadow: () => { renderer.shadowMap.needsUpdate = true; }, wake,
+  winter: () => { const m = KST().getUTCMonth(); return m === 11 || m < 2; }, treeOn: () => { const d = KST(), m = d.getUTCMonth(), q = d.getUTCDate(); return m === 11 || (m === 0 && q <= 6); }, fill: () => fillFaces(sheetExtra), face: (id) => `<span class="hubAva" data-face="${esc(id)}">${faceSvg(0xc7a0ff, 0x3b2a24)}</span>`,
+  opened: () => { stopTour(); setPref('townSeen', '1'); tabDot('town', 0); renderUI(); }, closed: () => { resize(); renderUI(); wake(); }, go: (id) => { closeTown(); if (state.me && id === state.me.id) return go('me'); enterRoomById(id); }, profile: (id) => openProfile(state.me && id === state.me.id ? state.me : id),
+  surf: async () => { closeTown(); if (view === 'onboard') return guestLook(); if (!state.me) return enterRoom(state.visitIndex + 1); if (view === 'surf' && !state.salon) return enterRoom(state.visitIndex + 1); state.salon = false; view = view === 'surf' ? 'surf' : view; await loadOthers(); enterRoom(0); }, join: (why) => joinFirst(null, why), login: () => openLogin(), salon: () => (state.me ? enterSalon() : needId().then(() => enterSalon())), play: (k) => openPlay(k), shop: () => (state.me ? openShop(() => { refreshCoins(); renderUI(); }) : joinFirst(null, '방을 만들면 가구를 들여놓을 수 있어요')), dress: () => { if (!state.me) return joinFirst(null, '내 미니미부터 만들어요'); go('decorate'); decoTab = 'me'; renderUI(); },
+  report: (k, id, l) => askReport(k, id, l), block: (id, n, f) => askBlock(id, n, f), party: (t) => { confetti(); bgm.jingle('coin'); toast(t); } });
 initLife({ esc, ic, store, toast, openSheet, shrink: (f) => shrinkImg(f), me: () => state.me, sheetOpen: () => sheet.classList.contains('open'), top: () => { sheet.scrollTop = 0; sheetExtra.scrollTop = 0; }, blocked: (id) => state.blocked.has(id), report: (k, id, l) => askReport(k, id, l), guard: store.checkText, fill: fillFaces, face: (id) => `<span class="hubAva" data-face="${esc(id)}">${faceSvg(0xc7a0ff, 0x3b2a24)}</span>`,
   write: () => { sheet.classList.remove('open'); openWritePost(); }, secret: () => openDiaryBook(state.me, null, true), open: (k, r, id) => { if (k === 'dia') return openDiaryBook(r, id); if (k === 'pic') return openAlbum(r, id); sheet.classList.remove('open'); openShorts({ postId: id }); },
   share: async (title, url) => { try { if (navigator.share) { await navigator.share({ title, url }); return; } await navigator.clipboard.writeText(url); toast('링크를 복사했어요'); } catch (e) { if (e && e.name === 'AbortError') return; openSheet('링크', '아래 주소를 길게 눌러 복사하세요.', `<input class="txtIn" readonly value="${esc(url)}">`); } },
@@ -2736,4 +2747,4 @@ function shootThumbs(px = 160) { const r = new THREE.WebGLRenderer({ antialias: 
     e *= 1.04; cam.left = -e; cam.right = e; cam.top = e; cam.bottom = -e; cam.updateProjectionMatrix(); r.render(sc, cam); out[c.type] = r.domElement.toDataURL('image/png'); sc.remove(g); }
   r.dispose(); r.forceContextLoss(); return out; }
 setTimeout(() => { if (store.supports.fun) { FN.awards().then(() => { if (view === 'me' || view === 'surf') renderUI(); }).catch(() => {}); if (state.me) FN.keyToday().then(() => { if (view === 'me') renderUI(); }).catch(() => {}); } }, 6000);
-window.__doory = { hubGo, openLife, items: () => itemMeshes, hitIdx: (x, y) => { const r = renderer.domElement.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera); const h = document.elementFromPoint(x, y) === renderer.domElement && ray.intersectObjects(itemMeshes, true)[0]; let o = h && h.object; while (o && o.userData.index === undefined) o = o.parent; return o ? o.userData.index : -1; }, keyMesh: () => keyMesh, takeKey, shootRooms, FN, wsMesh: () => wsMesh, pushAble, pushState, pushTurn, goPlace, openPlay, maybeInstallHint: () => maybeInstallHint(), keepNudge, openDiaryBook, openAlbum, openCards, GCARDS, drawCard, openWishes, gfx: () => [gfx, renderer.getPixelRatio(), renderer.info.render.frame], setGfx, gl: () => ({ renderer, scene, camera }), PRESETS, openWelcome, awayDigest, keepPull, keepFlush, keepPush, readSlots, openJoin, openLogin, openAccount, handle: () => myHandle, syncMine: () => { syncAt = 0; return syncMine(); }, needId, faceSvg, buildFeed, feed: () => feed, loadOthers, openDesigns, tryDesign, shareDesign, shootLook, setSize, shellG: () => [G, camSh], tryOn: () => tryOn, maxItems, goSalRoom, salRooms: () => salRooms, loadStays, setStop, stops: () => ({ h: cardH, stop: cardStop, moveOn }), pulse, openDm, enterSalon, shootThumbs, shootWear, shootMini, lift: () => ({ lift, liftWant, m: measureLift(), previewK, view }), receiveSet: (r) => receiveSet(r), dbgSel: () => ({ sel: selected, multi: [...multiSel], on: multiOn, view }), itemScreen: () => { const r = renderer.domElement.getBoundingClientRect(); return itemMeshes.map((g, i) => { if (g.userData.wall || g.userData.hidden) return null; const v = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); v.project(camera); return { i, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, type: state.me.items[i] && state.me.items[i].type }; }).filter(Boolean); }, setPrev: (y, z) => { PREV_Y = y; PREV_Z = z; previewK = 0.5; }, serveTea, addBlooms, confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
+window.__doory = { renderer, openTown, closeTown, townOn, _town, hubGo, openLife, items: () => itemMeshes, hitIdx: (x, y) => { const r = renderer.domElement.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera); const h = document.elementFromPoint(x, y) === renderer.domElement && ray.intersectObjects(itemMeshes, true)[0]; let o = h && h.object; while (o && o.userData.index === undefined) o = o.parent; return o ? o.userData.index : -1; }, keyMesh: () => keyMesh, takeKey, shootRooms, FN, wsMesh: () => wsMesh, pushAble, pushState, pushTurn, goPlace, openPlay, maybeInstallHint: () => maybeInstallHint(), keepNudge, openDiaryBook, openAlbum, openCards, GCARDS, drawCard, openWishes, gfx: () => [gfx, renderer.getPixelRatio(), renderer.info.render.frame], setGfx, gl: () => ({ renderer, scene, camera }), PRESETS, openWelcome, awayDigest, keepPull, keepFlush, keepPush, readSlots, openJoin, openLogin, openAccount, handle: () => myHandle, syncMine: () => { syncAt = 0; return syncMine(); }, needId, faceSvg, buildFeed, feed: () => feed, loadOthers, openDesigns, tryDesign, shareDesign, shootLook, setSize, shellG: () => [G, camSh], tryOn: () => tryOn, maxItems, goSalRoom, salRooms: () => salRooms, loadStays, setStop, stops: () => ({ h: cardH, stop: cardStop, moveOn }), pulse, openDm, enterSalon, shootThumbs, shootWear, shootMini, lift: () => ({ lift, liftWant, m: measureLift(), previewK, view }), receiveSet: (r) => receiveSet(r), dbgSel: () => ({ sel: selected, multi: [...multiSel], on: multiOn, view }), itemScreen: () => { const r = renderer.domElement.getBoundingClientRect(); return itemMeshes.map((g, i) => { if (g.userData.wall || g.userData.hidden) return null; const v = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); v.project(camera); return { i, x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, type: state.me.items[i] && state.me.items[i].type }; }).filter(Boolean); }, setPrev: (y, z) => { PREV_Y = y; PREV_Z = z; previewK = 0.5; }, serveTea, addBlooms, confetti, steps, visitor: () => visitor, owner: () => owner, pets: () => pets, openShorts, setNight, go, state, store, camera, controls, enterRoom, enterRoomById, openIlchons, select: (i) => { selected = i; renderUI(); }, rebuild };
