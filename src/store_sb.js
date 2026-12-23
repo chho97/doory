@@ -493,3 +493,8 @@ export async function keepSet(data) { must(await withTimeout(sbc().from('keepbox
 
 export async function myDesignLikes() { return uid ? must(await sbc().from('design_likes').select('design').limit(500)).map((r) => r.design) : []; }
 export async function likeDesign(id, on) { if (on) { const r = await sbc().from('design_likes').insert({ design: id }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('design_likes').delete().eq('design', id).eq('uid', uid)); }
+
+// ───────── Day 200: 소원 트리 ─────────
+export async function wishList() { return must(await withTimeout(sbc().from('wishes').select('uid,name,body,kind,created_at').gt('created_at', new Date(Date.now() - 20 * 864e5).toISOString()).order('created_at', { ascending: false }).limit(200))).map((w) => ({ by: w.uid, who: w.name, text: w.body, kind: w.kind, at: Date.parse(w.created_at) })); }
+export async function wishAdd(body, kind) { await wishDel(); must(await sbc().from('wishes').insert({ body: String(body).trim().slice(0, 40), kind })); }
+export async function wishDel() { must(await sbc().from('wishes').delete().eq('uid', uid)); }

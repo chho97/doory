@@ -239,3 +239,5 @@ export const roomNewer = null, login = nope, idFree = nope, join = nope, recover
 export const keepGet = null, keepSet = null;
 
 export const myDesignLikes = async () => [], likeDesign = async () => {};
+
+export const wishList = null, wishDel = null, wishAdd = null;
