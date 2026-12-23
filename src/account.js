@@ -9,7 +9,7 @@ const idField = (v = '', hint = '') => `<label class="lab" for="acId">아이디<
 function open(title, body, html, onSubmit) {
   C.openSheet(title, body, `<form id="acF" class="acForm" novalidate>${html}</form>`);
   for (const b of document.querySelectorAll('[data-eye]')) b.onclick = () => { const i = $(b.dataset.eye), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? '숨기기' : '보기'; b.setAttribute('aria-pressed', on); };
-  if ($('acF')) $('acF').addEventListener('change', () => err(''));
+  if ($('acF')) $('acF').addEventListener('change', (e) => { if (e.target.type === 'checkbox') err(''); });
   if (onSubmit) $('acF').onsubmit = async (e) => { e.preventDefault(); const b = $('acF').querySelector('[type=submit]'), t = b.textContent; if (b.disabled) return; err(''); b.disabled = true; b.textContent = '잠시만요…'; try { await onSubmit(); } catch (x) { err(say(x)); } if (b.isConnected) { b.disabled = false; b.textContent = t; } };
 }
 const val = (id) => $(id).value.trim().toLowerCase();
