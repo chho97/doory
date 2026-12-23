@@ -521,3 +521,15 @@ export async function wishDel() { must(await sbc().from('wishes').delete().eq('u
 supports.album = true;
 
 supports.diaryBook = true;
+
+// ───────── Day 206: 사랑방 놀이 ─────────
+export async function chainList(n = 120) { return must(await withTimeout(sbc().from('chain_words').select('id,uid,name,word,fresh,created_at').order('id', { ascending: false }).limit(n))).map((w) => ({ id: w.id, by: w.uid, who: w.name, word: w.word, fresh: w.fresh, at: Date.parse(w.created_at) })); }
+export async function chainAdd(word, fresh) { must(await sbc().from('chain_words').insert({ word, fresh: !!fresh })); }
+export async function chainUndo(id) { must(await sbc().from('chain_words').delete().eq('id', id)); }
+export async function myBalance() { if (!uid) return null; const r = must(await withTimeout(sbc().from('balance_votes').select('side').eq('uid', uid).eq('day', today()).maybeSingle())); return r ? r.side : null; }
+export async function balancePick(side) { const r = await sbc().from('balance_votes').insert({ side }); if (r.error) { if (r.error.code !== '23505') throw r.error; must(await sbc().from('balance_votes').update({ side }).eq('uid', uid).eq('day', today())); } }
+export async function balanceCounts() { const r = must(await sbc().rpc('balance_counts')); const x = Array.isArray(r) ? r[0] : r; return [Number(x.a) || 0, Number(x.b) || 0]; }
+const weekStart = () => { const d = new Date(Date.parse(today() + 'T00:00:00Z')); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+export async function fishScore(score) { must(await sbc().from('play_scores').insert({ game: 'fish', score })); }
+export async function fishRank() { return must(await withTimeout(sbc().from('play_scores').select('uid,name,score').eq('game', 'fish').eq('week', weekStart()).order('score', { ascending: false }).order('updated_at').limit(10))).map((x) => ({ by: x.uid, who: x.name, score: x.score })); }
+supports.play = true;
