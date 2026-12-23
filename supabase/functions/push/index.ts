@@ -36,11 +36,17 @@ async function seal(text: string, p256dh: string, auth: string) {
 }
 const TEXT: Record<string, [string, string]> = { note: ['방명록에 쪽지를 붙였어요', 'gb'], dm: ['1:1 대화를 보냈어요', 'dm'], ask: ['열쇠친구를 신청했어요', 'bell'], friend: ['열쇠친구 신청을 받아 줬어요', 'bell'], comment: ['댓글을 남겼어요', 'bell'], reply: ['내 댓글에 답글을 남겼어요', 'bell'], chain: ['끝말잇기를 이었어요. 내 차례예요!', 'play'] };
 
+// 방이 없어진 사람의 파일 치우기(탈퇴했는데 파일이 남는 일이 없게)
+let tidied = 0;
+async function tidy() { tidied = 0; const L = (await rpc('stray_files')) as { bucket: string; path: string }[]; for (const bk of ['photos', 'media']) { const f = L.filter((x) => x.bucket === bk).map((x) => x.path); if (f.length) { const { data, error } = await admin.storage.from(bk).remove(f); if (error) console.error('tidy', error.message); else tidied += data.length; } } }
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const b = await req.json().catch(() => ({}));
     if (b.act === 'key') return say({ key: (await getKeys()).pub });
+    if (b.act === 'tidy' || Math.random() < 0.02) await tidy();
+    if (b.act === 'tidy') return say({ ok: true, files: tidied });
     const L = (await rpc('push_take')) as { endpoint: string; p256dh: string; auth: string; kind: string; who: string; n: number }[]; let sent = 0;
     await Promise.all(L.map(async (s) => {
       try {
