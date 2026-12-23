@@ -12,3 +12,12 @@ self.addEventListener('fetch', (e) => {
   }
   e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match('./'))));
 });
+// 휴대폰 알림: 앱을 보고 있으면 화면 안 소식으로 충분하니 조용히, 아니면 알림을 띄움
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data.json(); } catch (x) {} const go = /^(gb|dm|bell|play)$/.test(d.go) ? d.go : 'bell';
+  e.waitUntil(self.registration.showNotification(String(d.title || '도어리').slice(0, 40), { body: String(d.body || '새 소식이 있어요').slice(0, 120), icon: 'icon-192.png', badge: 'icon-192.png', tag: 'doory-' + String(d.tag || 'x').slice(0, 12), renotify: true, data: { go } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close(); const go = (e.notification.data && e.notification.data.go) || 'bell';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => { const c = cs.find((x) => new URL(x.url).pathname.startsWith(new URL(self.registration.scope).pathname)); if (c) { c.postMessage({ go }); return c.focus(); } return self.clients.openWindow('./?go=' + go); }));
+});

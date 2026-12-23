@@ -247,3 +247,5 @@ export const removePhoto = null, photoCmts = null, delPhotoCmt = null, heartPhot
 export const diaryCmts = null, delDiaryCmt = null, heartDiary = null, myDiaryHearts = null, diaryActivity = null, editDiary = null, addDiaryCmt = null;
 
 export const chainList = null, chainAdd = null, chainUndo = null, myBalance = null, balancePick = null, balanceCounts = null, fishScore = null, fishRank = null;
+
+export const pushKey = null, pushSave = null, pushDrop = null, pushPoke = null;

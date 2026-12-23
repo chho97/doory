@@ -61,7 +61,7 @@ export async function getNotes(roomId) {
 }
 export async function addNote(roomId, note) {
   if (roomId.startsWith('sample:')) return;
-  must(await sbc().from('notes').insert({ room: roomId, who: String(note.who).slice(0, 12), body: String(note.text).slice(0, 40), color: note.c, ...(note.doodle ? { doodle: note.doodle } : {}) }));
+  must(await sbc().from('notes').insert({ room: roomId, who: String(note.who).slice(0, 12), body: String(note.text).slice(0, 40), color: note.c, ...(note.doodle ? { doodle: note.doodle } : {}) })); pushPoke();
 }
 export async function noteHearts(ids) { const out = { n: {}, mine: new Set() }; const nums = ids.filter((x) => x && /^\d+$/.test(String(x))); if (!nums.length) return out; const rows = must(await sbc().from('note_hearts').select('note_id,liker').in('note_id', nums)); for (const r of rows) { out.n[r.note_id] = (out.n[r.note_id] || 0) + 1; if (r.liker === uid) out.mine.add(String(r.note_id)); } return out; }
 export async function myHeartActivity() {
@@ -151,10 +151,10 @@ export async function ilchonCount(roomId) {
   return (a.count || 0) + (b.count || 0);
 }
 export async function requestIlchon(target, callName) {
-  must(await sbc().from('ilchons').insert({ requester: uid, target, requester_name: String(callName || '').slice(0, 10) }));
+  must(await sbc().from('ilchons').insert({ requester: uid, target, requester_name: String(callName || '').slice(0, 10) })); pushPoke();
 }
 export async function acceptIlchon(requester, callName) {
-  must(await sbc().from('ilchons').update({ status: 'accepted', target_name: String(callName || '').slice(0, 10) }).eq('requester', requester).eq('target', uid));
+  must(await sbc().from('ilchons').update({ status: 'accepted', target_name: String(callName || '').slice(0, 10) }).eq('requester', requester).eq('target', uid)); pushPoke();
 }
 export async function removeIlchon(other) {
   must(await sbc().from('ilchons').delete().or(`and(requester.eq.${uid},target.eq.${other}),and(requester.eq.${other},target.eq.${uid})`));
@@ -175,7 +175,7 @@ export async function addAlbumPhoto(blob, o) { const path = `${uid}/a-${crypto.r
 export async function editPhoto(id, o) { must(await sbc().from('photos').update({ album: o.album, caption: o.caption, vis: o.vis }).eq('id', id)); }
 export async function removePhoto(p) { must(await sbc().from('photos').delete().eq('id', p.id)); await sbc().storage.from('photos').remove([p.path]).catch(() => {}); }
 export async function photoCmts(id) { return must(await withTimeout(sbc().from('photo_comments').select('id,author,who,body,created_at').eq('photo', id).order('id').limit(200))).map((c) => ({ id: c.id, by: c.author, who: c.who, body: c.body, at: Date.parse(c.created_at) })); }
-export async function addPhotoCmt(id, body) { must(await sbc().from('photo_comments').insert({ photo: id, body })); }
+export async function addPhotoCmt(id, body) { must(await sbc().from('photo_comments').insert({ photo: id, body })); pushPoke(); }
 export async function delPhotoCmt(id) { must(await sbc().from('photo_comments').delete().eq('id', id)); }
 export async function heartPhoto(id, on) { const r = on ? await sbc().from('photo_hearts').insert({ photo: id }) : await sbc().from('photo_hearts').delete().eq('photo', id).eq('liker', uid); if (r.error && r.error.code !== '23505') throw r.error; }
 export async function myPhotoHearts(ids) { if (!uid || !ids.length) return new Set(); return new Set(must(await sbc().from('photo_hearts').select('photo').eq('liker', uid).in('photo', ids)).map((x) => x.photo)); }
@@ -191,7 +191,7 @@ export async function listDiaries(roomId) {
 // ───────── Day 203: 다이어리 ─────────
 export async function editDiary(d, v) { const o = { body: String(v.body).slice(0, 1000), weather: v.weather, feel: v.feel, paper: v.paper, secret: v.vis === 2, audience: v.vis === 1 ? 'friends' : 'all', edited_at: new Date().toISOString() }; if (v.photo !== undefined) o.photo = v.photo; must(await sbc().from('diaries').update(o).eq('id', d.id)); if (v.photo !== undefined && d.path && d.path !== v.photo && d.path.startsWith(uid + '/')) await sbc().storage.from('media').remove([d.path]).catch(() => {}); }
 export async function diaryCmts(id) { return must(await withTimeout(sbc().from('diary_comments').select('id,author,who,body,created_at').eq('diary', id).order('id').limit(200))).map((c) => ({ id: c.id, by: c.author, who: c.who, body: c.body, at: Date.parse(c.created_at) })); }
-export async function addDiaryCmt(id, body) { must(await sbc().from('diary_comments').insert({ diary: id, body })); }
+export async function addDiaryCmt(id, body) { must(await sbc().from('diary_comments').insert({ diary: id, body })); pushPoke(); }
 export async function delDiaryCmt(id) { must(await sbc().from('diary_comments').delete().eq('id', id)); }
 export async function heartDiary(id, on) { const r = on ? await sbc().from('diary_hearts').insert({ diary: id }) : await sbc().from('diary_hearts').delete().eq('diary', id).eq('liker', uid); if (r.error && r.error.code !== '23505') throw r.error; }
 export async function myDiaryHearts(ids) { if (!uid || !ids.length) return new Set(); return new Set(must(await sbc().from('diary_hearts').select('diary').eq('liker', uid).in('diary', ids)).map((x) => x.diary)); }
@@ -293,7 +293,7 @@ export async function listComments(postId) {
   return list;
 }
 export async function likeComment(id, on) { if (on) { const r = await sbc().from('comment_likes').insert({ comment_id: id, liker: uid }); if (r.error && r.error.code !== '23505') throw r.error; } else must(await sbc().from('comment_likes').delete().eq('comment_id', id).eq('liker', uid)); }
-export async function addComment(postId, who, body, parent) { must(await sbc().from('post_comments').insert({ post_id: postId, author: uid, who: who.slice(0, 10), body: body.slice(0, 100), ...(parent ? { parent } : {}) })); }
+export async function addComment(postId, who, body, parent) { must(await sbc().from('post_comments').insert({ post_id: postId, author: uid, who: who.slice(0, 10), body: body.slice(0, 100), ...(parent ? { parent } : {}) })); pushPoke(); }
 export async function deleteComment(id) { must(await sbc().from('post_comments').delete().eq('id', id)); }
 export async function listStories() {
   const rows = must(await sbc().from('stories').select('id,owner,kind,path,caption,created_at,highlight').gt('created_at', new Date(Date.now() - 864e5).toISOString()).order('created_at', { ascending: true }).limit(200));
@@ -453,7 +453,7 @@ export async function dmHeads() {
   const h = {}; for (const m of must(last).map(toDm)) { const o = m.by === uid ? m.to : m.by; if (!h[o]) h[o] = { last: m, n: 0 }; }
   for (const x of must(un)) { h[x.sender] = h[x.sender] || { last: null, n: 0 }; h[x.sender].n++; } return h;
 }
-export async function dmSay(other, text) { const r = await sbc().from('dms').insert({ target: other, body: String(text).trim().slice(0, 200) }); if (r.error) throw r.error; }
+export async function dmSay(other, text) { const r = await sbc().from('dms').insert({ target: other, body: String(text).trim().slice(0, 200) }); if (r.error) throw r.error; pushPoke(); }
 export async function dmSeen(other) { must(await sbc().from('dms').update({ seen_at: new Date().toISOString() }).eq('target', uid).eq('sender', other).is('seen_at', null)); }
 export async function dmDel(id) { must(await sbc().from('dms').delete().eq('id', id)); }
 export function dmWatch(cb) { const on = (e, f) => [ 'postgres_changes', { event: e, schema: 'public', table: 'dms', filter: f }, (p) => cb(p.eventType, p.new && p.new.id ? toDm(p.new) : null) ]; sbc().channel('my-dms').on(...on('INSERT', `target=eq.${uid}`)).on(...on('UPDATE', `sender=eq.${uid}`)).subscribe(); }
@@ -524,7 +524,7 @@ supports.diaryBook = true;
 
 // ───────── Day 206: 사랑방 놀이 ─────────
 export async function chainList(n = 120) { return must(await withTimeout(sbc().from('chain_words').select('id,uid,name,word,fresh,created_at').order('id', { ascending: false }).limit(n))).map((w) => ({ id: w.id, by: w.uid, who: w.name, word: w.word, fresh: w.fresh, at: Date.parse(w.created_at) })); }
-export async function chainAdd(word, fresh) { must(await sbc().from('chain_words').insert({ word, fresh: !!fresh })); }
+export async function chainAdd(word, fresh) { must(await sbc().from('chain_words').insert({ word, fresh: !!fresh })); pushPoke(); }
 export async function chainUndo(id) { must(await sbc().from('chain_words').delete().eq('id', id)); }
 export async function myBalance() { if (!uid) return null; const r = must(await withTimeout(sbc().from('balance_votes').select('side').eq('uid', uid).eq('day', today()).maybeSingle())); return r ? r.side : null; }
 export async function balancePick(side) { const r = await sbc().from('balance_votes').insert({ side }); if (r.error) { if (r.error.code !== '23505') throw r.error; must(await sbc().from('balance_votes').update({ side }).eq('uid', uid).eq('day', today())); } }
@@ -533,3 +533,12 @@ const weekStart = () => { const d = new Date(Date.parse(today() + 'T00:00:00Z'))
 export async function fishScore(score) { must(await sbc().from('play_scores').insert({ game: 'fish', score })); }
 export async function fishRank() { return must(await withTimeout(sbc().from('play_scores').select('uid,name,score').eq('game', 'fish').eq('week', weekStart()).order('score', { ascending: false }).order('updated_at').limit(10))).map((x) => ({ by: x.uid, who: x.name, score: x.score })); }
 supports.play = true;
+
+// ───────── Day 207: 휴대폰 알림 ─────────
+async function pushFn(body) { const { data } = await sbc().auth.getSession(); const t = data.session && data.session.access_token; if (!t) return {}; const r = await withTimeout(fetch(`${cfg.supabaseUrl}/functions/v1/push`, { method: 'POST', headers: { apikey: cfg.supabaseKey, 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) }), 20000); return r.json(); }
+export async function pushKey() { const j = await pushFn({ act: 'key' }); if (!j.key) throw new Error('key'); return j.key; }
+export async function pushSave(sub) { const j = sub.toJSON ? sub.toJSON() : sub; return !!must(await sbc().rpc('push_save', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth })); }
+export async function pushDrop(endpoint) { must(await sbc().rpc('push_drop', { p_endpoint: endpoint })); }
+// 줄에 쌓인 알림을 보내 달라고 서버를 깨움(내용은 모름). 잇달아 불려도 한 번만
+let pokeT = null; export function pushPoke() { clearTimeout(pokeT); pokeT = setTimeout(() => { pushFn({ act: 'send' }).catch(() => {}); }, 1200); }
+supports.push = true;
