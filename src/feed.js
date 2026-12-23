@@ -262,10 +262,10 @@ export const openWritePost = (topic, after) => write(typeof topic === 'string' ?
 export const postCard = (p) => T.card(p, (t) => C.esc(t));
 function openUpload(target) {
   if (!C.state.me) { closeFeed(); return C.join('영상·사진을 올릴 내 방부터 만들어요'); }
-  fd.uploadTo = target || (fd.mode === 'group' && fd.group ? { group: fd.group } : null);
+  fd.upStory = false; fd.uploadTo = target || (fd.mode === 'group' && fd.group ? { group: fd.group } : null);
   const gname = fd.uploadTo && fd.uploadTo.group ? (fd.groups.find((g) => g.id === fd.uploadTo.group) || {}).name : '';
-  C.openSheet('영상·사진 올리기', `세로 영상은 ${MAX_SEC}초·${MAX_MB}MB까지 올릴 수 있어요.${gname ? ` '${gname}' 그룹에 올라가요.` : ''}`, `<div class="actions"><button class="btn primary" id="upPick">파일 고르기</button></div><div id="upForm"></div>`);
-  C.$('upPick').onclick = () => { const i = C.$('mediaInput'); i.value = ''; i.click(); };
+  C.openSheet('사진·영상 올리기', gname ? `'${gname}' 그룹에 올라가요.` : '피드에 남기거나 스토리로 하루만 보여 줘요.', `<div id="upBox"><button type="button" class="upDrop" id="upPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.500" width="14" height="13" rx="2.800"/><circle cx="8" cy="11" r="1.500"/><path d="M3.500 17.500l4-3.500 3 2.500 2.500-2 4 3.500M7.500 3.500h10a3 3 0 013 3v9"/></svg><b>앨범에서 고르기</b><span>사진은 바로, 세로 영상은 ${MAX_SEC}초·${MAX_MB}MB까지</span></button></div><div id="upForm"></div>`);
+  const pick = () => { const i = C.$('mediaInput'); i.value = ''; i.click(); }, dz = C.$('upPick'); dz.onclick = pick; dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over'); dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('over'); if (e.dataTransfer.files[0]) onPick.call({ files: e.dataTransfer.files }); };
 }
 async function onPick() {
   const f = this.files && this.files[0]; if (!f) return;
@@ -274,7 +274,7 @@ async function onPick() {
     if (f.size > MAX_MB * 1024 * 1024) return C.toast(`영상은 ${MAX_MB}MB까지 올릴 수 있어요`);
     let vw = 0, vh = 0; const dur = await new Promise((res) => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => { vw = v.videoWidth; vh = v.videoHeight; res(v.duration); URL.revokeObjectURL(v.src); }; v.onerror = () => res(NaN); v.src = URL.createObjectURL(f); });
     if (!(dur > 0)) return C.toast('이 영상은 열 수 없어요. mp4로 올려 주세요');
-    if (dur > MAX_SEC + 0.5) return C.toast(`이 영상은 ${Math.round(dur)}초예요. ${MAX_SEC}초까지 올릴 수 있어서, 휴대폰 사진 앱에서 잘라 주세요 ✂️`);
+    if (dur > MAX_SEC + 0.5) return C.toast(`이 영상은 ${Math.round(dur)}초예요. ${MAX_SEC}초까지 올릴 수 있어서, 휴대폰 사진 앱에서 잘라 주세요`);
     pending = { kind: 'video', blob: f, preview: URL.createObjectURL(f), info: { dur, mb: f.size / 1048576, vw, vh } };
     pending.thumbBlob = await videoThumb(pending.preview).catch(() => null);
   } else if (f.type.startsWith('image/')) {
@@ -282,8 +282,10 @@ async function onPick() {
     pending = { kind: 'photo', blob, preview: URL.createObjectURL(blob) };
   } else return C.toast('영상이나 사진만 올릴 수 있어요');
   const inGroup = fd.uploadTo && fd.uploadTo.group;
-  C.$('upForm').innerHTML = `<div class="upPrev">${pending.kind === 'video' ? `<video src="${pending.preview}" muted playsinline autoplay loop></video>` : `<img src="${pending.preview}" alt="올릴 사진 미리보기">`}</div><form id="upF" class="noteForm"><label for="upCap">한 줄 설명 (150자)</label><input id="upCap" maxlength="150" autocomplete="off" placeholder="#도어리 오늘 내 방"><label class="dySecret"><input type="checkbox" id="upFriends"> 🔒 열쇠친구만 보기</label><label for="upBgm">배경음</label><select id="upBgm"><option value="">${pending.kind === 'video' ? '없음(영상 소리 그대로)' : '없음'}</option>${C.bgmChoices().map(([k, n]) => `<option value="${k}">${C.esc(n)}</option>`).join('')}</select><div class="upWhere" role="radiogroup" aria-label="어디에 올릴까요">${inGroup ? '<label><input type="radio" name="upW" value="post" checked> 그룹 피드</label>' : '<label><input type="radio" name="upW" value="post" checked> 피드</label><label><input type="radio" name="upW" value="story"> 스토리(24시간)</label>'}</div><div class="actions"><button class="btn primary" type="submit">올리기</button></div></form>`;
-  if (pending.info) { const { dur, mb, vw, vh } = pending.info, tall = vh > vw, sq = vw && Math.abs(vw - vh) < 20; const box = document.createElement('p'); box.className = 'upInfo'; box.innerHTML = `🎬 ${Math.round(dur)}초 / ${MAX_SEC}초 · ${mb.toFixed(1)}MB / ${MAX_MB}MB${vw ? ` · ${vw}×${vh}` : ''}<br>${tall ? '✅ 세로 영상이라 꽉 차게 보여요' : sq ? '◻️ 정사각형 영상이에요' : '↔️ 가로 영상이라 위아래가 비어 보일 수 있어요'}`; C.$('upF').before(box); }
+  if (!C.$('upForm')) return; C.$('upBox').hidden = true; const seg = (n, l, cls = '') => `<div class="upSeg ${cls}" role="radiogroup" aria-label="${n}">${l.map(([nm, v, t, d, id], i) => `<label><input type="radio" name="${nm}" value="${v}"${id ? ` id="${id}"` : ''}${i ? '' : ' checked'}><span><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span></label>`).join('')}</div>`;
+  C.$('upForm').innerHTML = `<div class="upPrev2"><i style="background-image:url(${pending.kind === 'video' ? '' : pending.preview})"></i>${pending.kind === 'video' ? `<video src="${pending.preview}" muted playsinline autoplay loop></video>` : `<img src="${pending.preview}" alt="올릴 사진 미리보기">`}<button type="button" id="upRe">다시 고르기</button></div><form id="upF" class="upF">${seg('어디에 올릴까요', inGroup ? [['upW', 'post', '그룹 피드', '']] : [['upW', 'post', '피드', '계속 남아요'], ['upW', 'story', '스토리', '24시간 뒤 사라져요']], inGroup ? 'one' : '')}<div class="upCapB"><textarea id="upCap" maxlength="150" rows="2" aria-label="한 줄 설명 (150자)" placeholder="${pending.kind === 'video' ? '어떤 순간인가요?' : '이 사진에 얽힌 이야기를 적어요'} #태그 @친구"></textarea><small id="upN"></small></div><div class="upRow"><span>누가 볼까요</span>${seg('누가 볼까요', [['upA', 'all', '모두', ''], ['upA', 'friends', '열쇠친구', '', 'upFriends']], 'sm')}</div><div class="upRow" id="upBgR"><label for="upBgm">배경음</label><select id="upBgm"><option value="">${pending.kind === 'video' ? '영상 소리 그대로' : '없음'}</option>${C.bgmChoices().map(([k, n]) => `<option value="${k}">${C.esc(n)}</option>`).join('')}</select></div><button class="btn primary upGo" type="submit">피드에 올리기</button></form>`;
+  C.$('upRe').onclick = () => C.$('upPick').click(); const cap = C.$('upCap'), lab = () => { const st = (C.$('upF').querySelector('input[name=upW]:checked') || {}).value === 'story'; C.$('upF').querySelector('.upGo').textContent = st ? '스토리에 올리기' : inGroup ? '그룹에 올리기' : '피드에 올리기'; C.$('upBgR').hidden = st; }; for (const r of C.$('upF').querySelectorAll('input[name=upW]')) { r.onchange = lab; if (fd.upStory && r.value === 'story') r.checked = true; } lab(); cap.addEventListener('input', () => { cap.style.height = 'auto'; cap.style.height = cap.scrollHeight + 'px'; C.$('upN').textContent = cap.value.length > 100 ? `${cap.value.length} / 150` : ''; });
+  if (pending.info) { const { dur, mb, vw, vh } = pending.info, tall = vh > vw, sq = vw && Math.abs(vw - vh) < 20; const box = document.createElement('p'); box.className = 'upInfo'; box.innerHTML = `${Math.round(dur)}초 / ${MAX_SEC}초 · ${mb.toFixed(1)}MB / ${MAX_MB}MB${vw ? ` · ${vw}×${vh}` : ''}<br>${tall ? '세로 영상이라 꽉 차게 보여요' : sq ? '정사각형 영상이에요' : '가로 영상이라 위아래가 비어 보일 수 있어요'}`; C.$('upF').before(box); }
   C.$('upF').addEventListener('submit', doUpload); if (C.$('upCap')) mentionPicker(C.$('upCap'));
 }
 function videoThumb(src) {
@@ -324,7 +326,7 @@ async function loadStories() {
   const seen = seenStories();
   const others = [...by.entries()].filter(([o]) => o !== me).sort((a, b) => (allSeen(a[1], seen) ? 1 : 0) - (allSeen(b[1], seen) ? 1 : 0));
   st.innerHTML = `<button class="stBub mine" id="stMine">${ava(C.state.me ? C.state.me.name : '나', C.state.me && C.state.me.shirt, null, me)}<i>${mine ? '' : '＋'}</i><span>내 스토리</span></button>` + others.map(([o, l]) => `<button class="stBub ${allSeen(l, seen) ? 'seen' : ''}" data-st="${C.esc(o)}">${ava(l[0].name, l[0].shirt, l[0].hair, o)}<span>${C.esc(l[0].name)}</span></button>`).join('');
-  C.$('stMine').onclick = () => (mine ? openStory(me) : openUpload());
+  C.$('stMine').onclick = () => { if (mine) return openStory(me); openUpload(); fd.upStory = true; };
   for (const b of st.querySelectorAll('[data-st]')) b.onclick = () => openStory(b.dataset.st);
 }
 const seenStories = () => { try { return new Set(JSON.parse(localStorage.getItem('doory.storySeen') || '[]')); } catch (e) { return new Set(); } };
