@@ -34,7 +34,7 @@ async function seal(text: string, p256dh: string, auth: string) {
   const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']), cat(te.encode(text), new Uint8Array([2]))));
   return cat(salt, new Uint8Array([0, 0, 16, 0, 65]), as, c);
 }
-const TEXT: Record<string, [string, string]> = { note: ['방명록에 쪽지를 붙였어요', 'gb'], dm: ['1:1 대화를 보냈어요', 'dm'], ask: ['열쇠친구를 신청했어요', 'bell'], friend: ['열쇠친구 신청을 받아 줬어요', 'bell'], comment: ['댓글을 남겼어요', 'bell'], reply: ['내 댓글에 답글을 남겼어요', 'bell'], bell: ['우리 집 초인종을 눌렀어요', 'bell'], chain: ['끝말잇기를 이었어요. 내 차례예요!', 'play'], gift: ['문 앞에 선물을 두고 갔어요', 'gift'], secret: ['내가 숨긴 비밀 쪽지를 찾았어요', 'secret'], draw: ['내 그림을 맞혔어요', 'draw'] };
+const TEXT: Record<string, [string, string]> = { note: ['방명록에 쪽지를 붙였어요', 'gb'], dm: ['1:1 대화를 보냈어요', 'dm'], ask: ['열쇠친구를 신청했어요', 'bell'], friend: ['열쇠친구 신청을 받아 줬어요', 'bell'], comment: ['댓글을 남겼어요', 'bell'], reply: ['내 댓글에 답글을 남겼어요', 'bell'], bell: ['우리 집 초인종을 눌렀어요', 'bell'], chain: ['끝말잇기를 이었어요. 내 차례예요!', 'play'], gift: ['문 앞에 선물을 두고 갔어요', 'gift'], secret: ['내가 숨긴 비밀 쪽지를 찾았어요', 'secret'], draw: ['내 그림을 맞혔어요', 'draw'], attic: ['다락방에 낙서를 남겼어요', 'attic'] };
 
 // 방이 없어진 사람의 파일 치우기(탈퇴했는데 파일이 남는 일이 없게)
 let tidied = 0;

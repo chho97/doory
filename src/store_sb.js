@@ -483,6 +483,10 @@ supports.stays = true;
 const toGift = (g) => ({ id: g.id, by: g.by, who: g.who, at: Date.parse(g.at), open: g.open, kind: g.kind, body: g.body || '' });
 export async function giftsOf(room) { return (must(await withTimeout(sbc().rpc('room_gifts_of', { p_room: room }))) || []).map(toGift); }
 export async function giftSend(room, kind, body) { const r = must(await sbc().rpc('room_gift_send', { p_room: room, p_kind: kind, p_body: String(body || '').slice(0, 40) })); pushPoke(); return r; }
+export async function atticOf(room) { return must(await withTimeout(sbc().rpc('attic_of', { p_room: room }))); }
+export async function atticSet(style, items) { must(await sbc().rpc('attic_set', { p_style: style, p_items: items })); }
+export async function atticSay(room, body) { must(await sbc().rpc('attic_say', { p_room: room, p_body: body })); pushPoke(); }
+export async function atticUnsay(id) { must(await sbc().rpc('attic_unsay', { p_id: id })); }
 export async function drawList() { return (must(await withTimeout(sbc().rpc('draw_list'))) || []).map((q) => ({ ...q, at: Date.parse(q.at) })); }
 export async function drawPost(word, art) { return must(await sbc().rpc('draw_post', { p_word: word, p_art: art })); }
 export async function drawGuess(id, word) { const r = must(await sbc().rpc('draw_guess', { p_id: id, p_word: String(word).slice(0, 10) })); if (r.ok) pushPoke(); return r; }

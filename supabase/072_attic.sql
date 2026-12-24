@@ -1,0 +1,30 @@
+-- 도어리 072: 다락방 — 열쇠친구만 올라오는 비밀 공간. 벽에 낙서를 남겨요
+create table if not exists public.attics (uid uuid primary key references public.rooms(user_id) on delete cascade, style text not null check (style in ('book','star','fort','work','granny')), items jsonb not null default '[]'::jsonb check (jsonb_typeof(items) = 'array' and jsonb_array_length(items) <= 8), updated_at timestamptz not null default now());
+create table if not exists public.attic_notes (id uuid primary key default gen_random_uuid(), room uuid not null references public.attics(uid) on delete cascade, author uuid not null references public.rooms(user_id) on delete cascade, body text not null check (char_length(body) between 1 and 60), created_at timestamptz not null default now());
+create index if not exists attic_notes_room on public.attic_notes (room, created_at desc); create index if not exists attic_notes_author on public.attic_notes (author);
+alter table public.attics enable row level security; alter table public.attic_notes enable row level security; revoke all on public.attics, public.attic_notes from public, anon, authenticated;
+create or replace function doory_private.attic_ok(p uuid) returns boolean language sql stable security definer set search_path = '' as $$ select (select auth.uid()) is not null and (p = (select auth.uid()) or (exists (select 1 from public.ilchons i where i.status = 'accepted' and ((i.requester = p and i.target = (select auth.uid())) or (i.target = p and i.requester = (select auth.uid())))) and not exists (select 1 from public.blocks b where (b.blocker = p and b.blocked = (select auth.uid())) or (b.blocker = (select auth.uid()) and b.blocked = p)))) $$;
+revoke all on function doory_private.attic_ok(uuid) from public, anon, authenticated;
+create or replace function public.attic_of(p_room uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare a public.attics; ok boolean := doory_private.attic_ok(p_room);
+begin
+  select * into a from public.attics x where x.uid = p_room; if not found then return jsonb_build_object('has', false, 'ok', ok); end if; if not ok then return jsonb_build_object('has', true, 'ok', false); end if;
+  return jsonb_build_object('has', true, 'ok', true, 'style', a.style, 'items', a.items, 'notes', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'by', q.author, 'who', q.name, 'text', q.body, 'at', q.created_at) order by q.created_at desc), '[]'::jsonb) from (select n.*, r.name from public.attic_notes n join public.rooms r on r.user_id = n.author where n.room = p_room and (n.author = (select auth.uid()) or doory_private.reports_of('attic', n.id::text) < 3) and not exists (select 1 from public.blocks b where b.blocker = (select auth.uid()) and b.blocked = n.author) order by n.created_at desc limit 60) q));
+end $$;
+create or replace function public.attic_set(p_style text, p_items jsonb) returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin if me is null then raise exception 'login'; end if; if not exists (select 1 from public.rooms r where r.user_id = me) then raise exception 'need_room'; end if;
+  if exists (select 1 from jsonb_array_elements(p_items) e where jsonb_typeof(e) <> 'string' or (e #>> '{}') !~ '^[a-z0-9]{2,16}$') then raise exception 'bad_items'; end if;
+  insert into public.attics (uid, style, items) values (me, p_style, p_items) on conflict (uid) do update set style = excluded.style, items = excluded.items, updated_at = now(); end $$;
+create or replace function public.attic_say(p_room uuid, p_body text) returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); b text := btrim(coalesce(p_body, ''));
+begin if not doory_private.attic_ok(p_room) then raise exception 'no_room'; end if; if not exists (select 1 from public.rooms r where r.user_id = me) then raise exception 'need_room'; end if;
+  if b = '' or char_length(b) > 60 then raise exception 'long'; end if; if public.doory_bad(b) then raise exception 'bad_words'; end if;
+  if (select count(*) from public.attic_notes n where n.room = p_room and n.author = me and n.created_at > now() - interval '1 day') >= 20 then raise exception 'enough'; end if;
+  insert into public.attic_notes (room, author, body) values (p_room, me, b); perform doory_private.push_add(p_room, me, 'attic'); end $$;
+create or replace function public.attic_unsay(p_id uuid) returns void language sql security definer set search_path = '' as $$ delete from public.attic_notes n where n.id = p_id and (n.author = (select auth.uid()) or n.room = (select auth.uid())) $$;
+revoke all on function public.attic_of(uuid), public.attic_set(text, jsonb), public.attic_say(uuid, text), public.attic_unsay(uuid) from public, anon; grant execute on function public.attic_of(uuid), public.attic_set(text, jsonb), public.attic_say(uuid, text), public.attic_unsay(uuid) to authenticated;
+alter table public.reports drop constraint reports_kind_check; alter table public.reports add constraint reports_kind_check check (kind in ('room','post','comment','story','note','salon','dm','salonroom','stay','design','wish','photo','pcomment','diary','dcomment','chain','timeline','draw','attic'));
+do $$ declare d text; begin select pg_get_functiondef('public.memory_box()'::regprocedure) into d; if position('attic_notes' in d) = 0 then
+  execute replace(d, 'union all select ''home''', 'union all select ''attic'', a.created_at, a.author, r.name, null, a.body from public.attic_notes a join public.rooms r on r.user_id = a.author, me where a.room = me.id and a.author <> me.id' || chr(10) || '    union all select ''home'''); end if; end $$;
+select jsonb_typeof(public.memory_box()) as t, position('attic_notes' in pg_get_functiondef('public.memory_box()'::regprocedure)) > 0 as ok, (select count(*) from pg_proc where proname like 'attic\_%') as fn, has_table_privilege('authenticated','public.attics','select') as leak, public.attic_of(gen_random_uuid()) as x;
