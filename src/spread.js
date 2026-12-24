@@ -1,5 +1,5 @@
 // 방이 커질 때 가구를 새 크기에 맞게 옮겨요. 붙어 있던 가구끼리는 한 덩어리로 움직여요
-const R = { bed: 1.75, sofa: 1.7, desk: 1.45, tv: 1.3, piano: 1.6, sleigh: 1.6, tent: 1.7, swing: 1.4, bathtub: 1.5, sink: 1.3, vanity: 1.1, arcade: 0.9, bike: 1.2, fireplace: 1.3, xtree: 1.3, shelf: 0.9, plant: 0.7, lamp: 0.6, chair: 0.8, cushion: 0.6, screen: 1.4 }, FLAT = new Set(['rug', 'starrug']);
+const R = { kotatsu: 1.7, drum: 1.7, hammock: 1.8, bed: 1.75, sofa: 1.7, desk: 1.45, tv: 1.3, piano: 1.6, sleigh: 1.6, tent: 1.7, swing: 1.4, bathtub: 1.5, sink: 1.3, vanity: 1.1, arcade: 0.9, bike: 1.2, fireplace: 1.3, xtree: 1.3, shelf: 0.9, plant: 0.7, lamp: 0.6, chair: 0.8, cushion: 0.6, screen: 1.4 }, FLAT = new Set(['rug', 'starrug']);
 export const OLD = [0, 2, 4], NEW = [5, 8, 11];
 export function spread(items, g0, g1, walls) {
   const N = 5, a = 2 * N + g0, b = 2 * N + g1; if (a === b) return items; const L = items.map((d) => ({ ...d })), F = L.filter((d) => d && d.type && d.type[0] !== '_' && !walls.has(d.type)), r = (d) => R[d.type] || 0.85;
