@@ -483,6 +483,10 @@ supports.stays = true;
 const toGift = (g) => ({ id: g.id, by: g.by, who: g.who, at: Date.parse(g.at), open: g.open, kind: g.kind, body: g.body || '' });
 export async function giftsOf(room) { return (must(await withTimeout(sbc().rpc('room_gifts_of', { p_room: room }))) || []).map(toGift); }
 export async function giftSend(room, kind, body) { return must(await sbc().rpc('room_gift_send', { p_room: room, p_kind: kind, p_body: String(body || '').slice(0, 40) })); }
+export async function secretInfo(room) { return must(await withTimeout(sbc().rpc('secret_info', { p_room: room }))) || { on: false }; }
+export async function secretSet(spot, body) { must(await sbc().rpc('secret_set', { p_spot: spot, p_body: body })); }
+export async function secretTry(room, spot) { return must(await sbc().rpc('secret_try', { p_room: room, p_spot: spot })); }
+export async function roomCards(ids) { return must(await withTimeout(sbc().rpc('room_cards', { p_ids: ids }))) || {}; }
 export async function giftOpen(id) { return toGift(must(await sbc().rpc('room_gift_open', { p_id: id }))); }
 export async function staysOf(room) { return must(await withTimeout(sbc().from('stays').select('*').eq('room', room).order('created_at', { ascending: false }).limit(8))).map((s) => ({ by: s.author, text: s.body, x: s.x, z: s.z, who: s.name, shirt: s.shirt, hair: s.hair, wear: s.wear, at: Date.parse(s.created_at) })); }
 export async function stayDel(room, author) { must(await sbc().from('stays').delete().eq('room', room).eq('author', author)); }
