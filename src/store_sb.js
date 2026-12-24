@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 
 const cfg = (typeof window !== 'undefined' && window.DOORY_CONFIG) || {};
 let client = null;
-const sbc = () => (client = client || createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } }));
+const sbc = () => (client = client || createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, ...(typeof window !== 'undefined' && window.__toss ? { storage: window.__toss.storage } : {}) } }));
 export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const withTimeout = (p, ms = 10000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
 const must = ({ data, error }) => { if (error) throw error; return data; };
@@ -613,3 +613,5 @@ export async function homeLook(p) { return must(await sbc().rpc('home_look', { p
 export async function homeBell(to) { must(await sbc().rpc('home_bell', { p_to: to })); pushPoke(); }
 export async function myBells() { if (!uid) return []; const L = must(await withTimeout(sbc().from('home_bells').select('a,at').order('at', { ascending: false }).limit(20))), nm = await namesOf(L.map((x) => x.a)); return L.map((x) => ({ by: x.a, who: (nm[x.a] && nm[x.a].name) || '이웃', at: Date.parse(x.at) })); }
 supports.town = true;
+// 토스판: 아이디 로그인·공개 대화·1:1 대화·브라우저 알림은 토스 규정에 맞춰 뺐어요
+if (cfg.toss) for (const k of ['account', 'salon', 'dm', 'push']) supports[k] = false;
