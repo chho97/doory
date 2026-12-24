@@ -154,7 +154,13 @@ const room = () => (tryOn ? tryOn : view === 'surf' ? visiting() : view === 'onb
 const maxItems = () => AREAS[sizeOf(state.me)].max, fullMsg = () => `가구는 ${maxItems()}개까지 놓을 수 있어요${sizeOf(state.me) < 2 ? '. 방을 넓히면 더 놓을 수 있어요' : ''}`;
 const snap = () => JSON.stringify({ items: state.me.items, wall: state.me.wall, floor: state.me.floor, shirt: state.me.shirt, hair: state.me.hair });
 let undoStack = [], redoStack = [], lastSnap = null;
-const save = (now) => { if (state.me && view === 'decorate') { const cur = snap(); if (lastSnap && lastSnap !== cur) { undoStack.push(lastSnap); redoStack = []; if (undoStack.length > 40) undoStack.shift(); } lastSnap = cur; } const deco = view === 'decorate'; if (deco) saveChip('ing'); const p = store.saveMyRoom(state.me, now); Promise.resolve(p).then((ok) => { if (deco || $('saveChip')?.classList.contains('show')) saveChip(ok === false ? 'fail' : 'ok'); }); return p; };
+// 내 방의 마지막 모습을 이 기기에 적어 두고, 다음에 들어올 때 서버를 기다리는 동안 먼저 보여 줘요
+const LAST_KEYS = ['id', 'name', 'bio', 'tags', 'wall', 'floor', 'shirt', 'hair', 'items', 'mood', 'bgm', 'photoPath', 'photoDay', 'createdAt'];
+let early = false;
+const keepLast = () => { const r = state.me; if (!r || !r.id) return; try { localStorage.setItem('doory.myroom', JSON.stringify(Object.fromEntries(LAST_KEYS.map((k) => [k, r[k]])))); } catch (e) {} };
+const lastMine = () => { try { if (urlRoom || urlSalon || urlPost || urlSet) return null; const r = JSON.parse(localStorage.getItem('doory.myroom') || 'null'), k = Object.keys(localStorage).find((x) => /^sb-.*auth-token$/.test(x)), u = k && JSON.parse(localStorage.getItem(k)); return r && Array.isArray(r.items) && u && u.user && u.user.id === r.id ? r : null; } catch (e) { return null; } };
+const openEnd = () => { early = false; document.body.classList.remove('opening'); };
+const save = (now) => { keepLast();  if (state.me && view === 'decorate') { const cur = snap(); if (lastSnap && lastSnap !== cur) { undoStack.push(lastSnap); redoStack = []; if (undoStack.length > 40) undoStack.shift(); } lastSnap = cur; } const deco = view === 'decorate'; if (deco) saveChip('ing'); const p = store.saveMyRoom(state.me, now); Promise.resolve(p).then((ok) => { if (deco || $('saveChip')?.classList.contains('show')) saveChip(ok === false ? 'fail' : 'ok'); }); return p; };
 function saveChip(st) {
   let el = document.getElementById('saveChip'); if (!el) { el = document.createElement('div'); el.id = 'saveChip'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
   el.className = 'show ' + st; el.textContent = st === 'ing' ? '저장 중…' : st === 'ok' ? '저장됨' : !navigator.onLine ? '인터넷 연결되면 저장할게요' : '저장 안 됨 ⚠'; clearTimeout(el._t); if (st === 'ok') el._t = setTimeout(() => el.classList.remove('show'), 1600);
@@ -1072,6 +1078,7 @@ function renderCard() {
   document.body.classList.toggle('sampleRoom', !!(r && r.sample)); // 예시 방엔 방문자 수를 보이지 않아요
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-current', (b.dataset.go === 'town' ? townOn() || (view === 'surf' && !state.salon) : townOn() ? false : b.dataset.go === 'salon' ? view === 'surf' && state.salon : b.dataset.go === view && !(view === 'surf' && state.salon)) || (b.dataset.go === 'me' && view === 'decorate') ? 'page' : 'false');
   const card = $('card'); const oldDrawer = card.querySelector('.drawer'); const keepScroll = oldDrawer ? oldDrawer.scrollLeft : 0; const keepTab = decoTab;
+  if (view === 'loading' && early) { card.innerHTML = `<div class="who"><h1>${esc(r.name || '내')}의 방</h1><p>방명록과 소식을 가져오는 중이에요</p></div><div class="skel"></div><div class="skel s2"></div>`; return; }
   if (view === 'loading') { card.innerHTML = '<div class="who"><h1>문 여는 중…</h1><p>방을 불러오고 있어요.</p></div>'; return; }
   if (view === 'onboard') return renderOnboard(card);
   card.dataset.theme = (view === 'me' || view === 'surf') && r ? cardOf(r) : 'basic';
@@ -2549,14 +2556,14 @@ $('nightBtn').addEventListener('click', () => setNight(!night));
 // =============== loop ===============
 // 방이 화면을 꽉 채우게: 카드를 내리면 더 크게
 let nearOn = pref('near') !== '0', nearFit = 0, nearBox = null, nearAt = '';
-const isNear = () => nearOn && !tryOn && !topView && (view === 'me' || (view === 'surf' && !state.salon) || (view === 'decorate' && !moveOn && !sideDeco() && decoTab !== 'me')) && (cardStop[cardKey()] ?? 1) < 2;
+const isNear = () => nearOn && !tryOn && !topView && (view === 'me' || (view === 'loading' && early) || (view === 'surf' && !state.salon) || (view === 'decorate' && !moveOn && !sideDeco() && decoTab !== 'me')) && (cardStop[cardKey()] ?? 1) < 2;
 function roomPx(cam, w, h) { const k = N / 2, kg = k + G, v = new THREE.Vector3(); let t = 1e9, b = -1e9, l = 1e9, r = -1e9; for (const p of [[-k, H, -k], [kg, H, -k], [-k, H, kg], [kg, 0, kg], [-k, 0, kg], [kg, 0, -k]]) { v.set(...p).project(cam); const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h; t = Math.min(t, y); b = Math.max(b, y); l = Math.min(l, x); r = Math.max(r, x); } return { t, b, l, r }; }
 function measureNear() { const w = stage.clientWidth, h = stage.clientHeight; if (!isNear() || !h) return; const st = stage.getBoundingClientRect(), side = sideDeco(), low = (side ? st.bottom - 74 : innerHeight - document.querySelector('.tabs').offsetHeight - (cardH[cardStop[cardKey()] ?? 1] || 150)) - st.top, free = Math.max(160, low - 78), key = [w, h, G, Math.round(free / 6), view === 'decorate'].join(); if (key === nearAt) return; nearAt = key;
   const c = new THREE.PerspectiveCamera(camera.fov, w / h, 0.1, 200), q = G / 2; c.position.set(17 + q, 15, 17 + q); c.lookAt(q, 1.4, q); c.updateMatrixWorld(); const b = roomPx(c, w, h), byH = free / (b.b - b.t), byW = (side ? w - 400 : w) / (b.r - b.l); nearFit = Math.max(w < 520 ? byW * 1.02 : 0, Math.min(byH * (side || view === 'decorate' ? 1.04 : 1.34), byW * (side ? 1.06 : view === 'decorate' ? 1.4 : 2.15))) / camera.userData.base0; }
 // 가로로 넘치는 만큼만 미니미 쪽으로 화면을 옮겨요
 function measureSide() { if (sideDeco()) return 190; if (!isNear() || previewK > 0.01 || duoFocus) return 0; const w = stage.clientWidth, h = stage.clientHeight, had = camera.view && camera.view.enabled ? { ...camera.view } : null; camera.clearViewOffset(); camera.updateMatrixWorld(); const b = roomPx(camera, w, h), a = view === 'decorate' ? (selected >= 0 && itemMeshes[selected] && !itemMeshes[selected].userData.hidden ? itemMeshes[selected] : null) : walker(); let x = (b.l + b.r) / 2 - w / 2; if (b.r - b.l > w) { if (a) { const v = a.getWorldPosition(new THREE.Vector3()).project(camera); x += ((v.x + 1) / 2 * w - w / 2 - x) * (view === 'surf' ? 0.55 : 0.9); } x = Math.max(b.l - 12, Math.min(b.r - w + 12, x)); } if (had) camera.setViewOffset(had.fullWidth, had.fullHeight, had.offsetX, had.offsetY, had.width, had.height); return x; }
 const fitWant = () => (isNear() && nearFit ? nearFit : fitWant0() / (1 + G * 0.084));
-function fitWant0() { const w = stage.clientWidth, k = cardStop[cardKey()] ?? 1; if (sideDeco()) return 1.08; if (view === 'onboard' || view === 'loading') return 1.06; return w < 520 ? (view === 'decorate' ? (moveOn || k === 0 ? 1.2 : 1.12) : k === 0 ? 1.34 : 1.15) : (k === 0 ? 1.18 : 1); }
+function fitWant0() { const w = stage.clientWidth, k = cardStop[cardKey()] ?? 1; if (sideDeco()) return 1.08; if (view === 'onboard' || (view === 'loading' && !early)) return 1.06; return w < 520 ? (view === 'decorate' ? (moveOn || k === 0 ? 1.2 : 1.12) : k === 0 ? 1.34 : 1.15) : (k === 0 ? 1.18 : 1); }
 function stepFit(dt) { stepShell(dt); measureNear(); const u = camera.userData, q = fitWant(); if (u.fit == null || Math.abs(q - u.fit) < 0.002) return; u.fit = reduce.matches ? q : u.fit + (q - u.fit) * Math.min(1, dt * 6); if (Math.abs(q - u.fit) < 0.002) u.fit = q; u.baseZoom = u.base0 * u.fit; if (previewK <= 0.002) { camera.zoom = u.baseZoom; camera.updateProjectionMatrix(); } }
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
@@ -2660,7 +2667,7 @@ function tick() {
   if (walk && walk.m) { const m = walk.m, dx = walk.x - m.position.x, dz = walk.z - m.position.z, d = Math.hypot(dx, dz);
     limbs(m, d >= 0.05, t);
     if (d < 0.05) { m.userData.heading = m.rotation.y; if (walk.sit) sitDown(m, walk.sit); if (walk.greet && owner && m === visitor) { const ang = Math.atan2(owner.position.x - m.position.x, owner.position.z - m.position.z); m.rotation.y = ang; owner.rotation.y = ang + Math.PI; owner.userData.heading = owner.rotation.y; if (owner.userData.npc) owner.userData.npc.next = clock.getElapsedTime() + 6; showEmote(m, 'hi'); setTimeout(() => { if (!owner) return; showEmote(owner, 'hi'); const gt = greetOf(visiting()); showSay(owner, gt || '어서 와요!'); }, 450); } walk = null; } else { const st = Math.min(d, (walk.run ? 6.4 : 3.2) * dt); m.position.x += dx / d * st; m.position.z += dz / d * st; if (!m.userData.seated) { stepAcc += st; if (stepAcc > 0.45) { stepAcc = 0; dropStep(m); } } m.rotation.y = Math.atan2(dx, dz); m.userData.fq = walk.run ? 15 : 9; m.userData.body.position.y = Math.abs(Math.sin(t * (walk.run ? 15 : 9))) * (walk.run ? 0.18 : 0.12); } }
-  if (splashEl && view !== 'loading') { const el = splashEl; splashEl = null; setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 250); }
+  if (splashEl && (early || view !== 'loading')) { const el = splashEl; splashEl = null; setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 250); }
   if (glowU.tick && !reduce.matches) glowU.tick(t); if (keyMesh) keyTick(t);
   if (steps.children.length) fadeSteps();
   { const target = curtainShut ? 1 : 0; if (Math.abs(curtainK - target) > 0.001) { curtainK += (target - curtainK) * Math.min(1, dt * 6); for (const c of curtains) { c.position.z = THREE.MathUtils.lerp(c.userData.open, c.userData.shut, curtainK); c.scale.z = THREE.MathUtils.lerp(1, c.userData.wShut, curtainK); } } }
@@ -2713,11 +2720,12 @@ async function boot() {
   view = 'loading';
   state.draft = { id: 'draft', name: '', bio: '', tags: [], wall: 'sky', floor: 'wood', shirt: SHIRTS[0], hair: HAIRS[0], items: starterItems(), pick: 0 }; wearStarter(STARTERS[Math.floor(Math.random() * STARTERS.length)]);
   const iP = store.init(), mP = iP.then(() => loadMineRetry()); iP.catch(() => {}); mP.catch(() => {}); // 방을 그리는 동안 내 방도 같이 불러와요
-  if (freshVisitor()) lazyRoom = true; else { rebuild(); tick(); } try { performance.mark('doory:scene'); } catch (e) {}
-  try { await iP; try { performance.mark('doory:auth'); } catch (e) {} } catch (e) { $('card').innerHTML = '<div class="who"><h1>문을 열지 못했어요</h1><p>잠시 뒤 새로고침해 주세요.</p></div>'; if (window.__spShow) window.__spShow('net'); return; }
+  const last = lastMine(); if (last) { state.draft = last; early = true; document.body.classList.add('opening'); const h = JSON.parse(pref('cardH') || 'null'); if (Array.isArray(h) && h[0] === innerWidth && h[1] === innerHeight) document.body.style.setProperty('--lastCard', h[2] + 'px'); }
+  if (freshVisitor()) lazyRoom = true; else { try { rebuild(); } catch (e) { if (!last) throw e; try { localStorage.removeItem('doory.myroom'); } catch (x) {} } tick(); } try { performance.mark('doory:scene'); } catch (e) {}
+  try { await iP; try { performance.mark('doory:auth'); } catch (e) {} } catch (e) { openEnd(); $('card').innerHTML = '<div class="who"><h1>문을 열지 못했어요</h1><p>잠시 뒤 새로고침해 주세요.</p></div>'; if (window.__spShow) window.__spShow('net'); return; }
   let mine = null;
   try { mine = await mP; try { performance.mark('doory:room'); } catch (e) {} }
-  catch (e) {
+  catch (e) { openEnd();
     $('card').innerHTML = '<div class="who"><h1>방을 불러오지 못했어요</h1><p>연결이 잠시 불안정해요. 다시 시도해 주세요.</p></div><div class="actions"><button class="btn primary" id="retry">다시 시도</button></div>';
     $('retry').onclick = () => { $('card').innerHTML = ''; bootLoad(); }; if (window.__spShow) window.__spShow('room');
     return;
@@ -2737,7 +2745,8 @@ const TOWN_HOMES = 80;
 function gotHomes(h) { const u = store.info().uid, full = h.filter((x) => x.uid), was = state.homeless; state.homeless = !!state.me && !full.some((x) => x.uid === u); state.emptyHomes = TOWN_HOMES - full.length; state.homeSpot = state.homeless ? freeSpot(h) : null; return was !== state.homeless; }
 const eul = (s) => { const c = String(s).charCodeAt(String(s).length - 1) - 0xac00; return c >= 0 && c < 11172 ? (c % 28 ? '을' : '를') : '을(를)'; };
 function checkHome() { if (store.supports.town && state.me) store.townHomes().then((h) => { if (gotHomes(h) && view === 'me' && !townOn()) renderUI(); }).catch(() => {}); }
-function afterLoad(mine) { setTimeout(loadHandle, 0); if (mine) setTimeout(keepPull, 3000);
+function afterLoad(mine) { openEnd(); if (!mine) { try { localStorage.removeItem('doory.myroom'); } catch (e) {} if (state.draft && state.draft.id !== 'draft') { state.draft = { id: 'draft', name: '', bio: '', tags: [], wall: 'sky', floor: 'wood', shirt: SHIRTS[0], hair: HAIRS[0], items: starterItems(), pick: 0 }; wearStarter(STARTERS[Math.floor(Math.random() * STARTERS.length)]); } }
+  setTimeout(loadHandle, 0); if (mine) setTimeout(keepPull, 3000);
   if (!TOSS && mine && Date.now() < Date.parse('2027-01-05T00:00:00+09:00') && pref('terms1229') !== '1') setTimeout(() => { if (document.getElementById('termsBar')) return; const b = document.createElement('div'); b.id = 'termsBar'; b.setAttribute('role', 'status'); b.innerHTML = '📄 12월 29일부터 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>·<a href="terms.html" target="_blank" rel="noopener">이용약관</a>이 바뀌어요 (새 기능 내용 추가) <button aria-label="안내 닫기">닫기</button>'; document.body.appendChild(b); const close = () => { setPref('terms1229', '1'); b.remove(); }; b.querySelector('button').onclick = close; for (const l of b.querySelectorAll('a')) l.addEventListener('click', () => setPref('terms1229', '1')); }, 9000);
   if (mine) setTimeout(checkHome, 1200);
   if (mine) setTimeout(() => { checkPickedMe().finally(checkNewBadges); }, 6000);
@@ -2746,7 +2755,7 @@ function afterLoad(mine) { setTimeout(loadHandle, 0); if (mine) setTimeout(keepP
   if (window.__doory_moved && mine) setTimeout(() => toast(`${mine.name}의 방으로 옮겨 왔어요`), 1500);
   if (window.__doory_moveFailed) setTimeout(() => toast('옮기기 링크가 이미 쓰였거나 만료됐어요'), 1500);
   const target = urlRoom && (!mine || urlRoom !== mine.id) ? urlRoom : null; if (urlSalon) { state.toSalon = true; if (!mine) setTimeout(() => { if (view === 'onboard') { state.toSalon = false; enterSalon(); } }, 300); }
-  if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 60) : starterItems() }; state.returnTo = target; startMine(); }
+  if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 60) : starterItems() }; setTimeout(keepLast, 1500); setTimeout(() => { const c = $('card'); if (view === 'me' && !townOn() && innerWidth < 760 && (cardStop.me ?? 1) === 1 && c.offsetHeight > 80) setPref('cardH', JSON.stringify([innerWidth, innerHeight, c.offsetHeight])); }, 3500); state.returnTo = target; startMine(); }
   else if (target) { view = 'surf'; enterRoomById(target); }
   else { view = 'onboard'; obStep = 0; if (!lazyRoom) rebuild(); if (store.supports.town && pref('townSkip') !== '1' && !urlSalon && !urlPost && !urlSet) openTown({ first: true }); }
   if (urlSet) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => receiveSet(urlSet), 1500); }
