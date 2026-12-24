@@ -20,6 +20,8 @@ import { initNews, drawNews } from './news.js';
 import * as LK from './look.js';
 import * as RM from './room.js';
 import * as FN from './fun.js';
+import { THEMES } from './themes.js';
+import { spread, OLD as G_OLD, NEW as G_NEW } from './spread.js';
 import { stickerSvg, STICKERS as WSTK } from './stickers.js';
 import { initProfile, openProfile, cleanPro, packPro } from './profile.js';
 import { FACE_FR, clean as cleanDeco } from './deco.js';
@@ -100,7 +102,7 @@ const CATALOG = [
   { type: 'shelf', name: '책장' }, { type: 'bed', name: '침대' }, { type: 'desk', name: '컴퓨터 책상' }, { type: 'chair', name: '의자' },
 ];
 const it = (type, x, z, r = 0, color) => (color === undefined ? { type, x, z, r } : { type, x, z, r, color });
-const starterItems = () => [it('bed', -3.3, 2.6), it('desk', -2.2, -4.0), it('chair', -2.5, -2.6, Math.PI), it('shelf', 4.1, -4.35), it('rug', 0.6, 0.9), it('plant', -4.2, -1.4), it('lamp', 4.3, -1.6)];
+const starterItems = () => [it('bed', -3.3, 7.0), it('desk', -2.2, -4.0), it('chair', -2.5, -2.6, Math.PI), it('plant', -4.2, -0.4), it('shelf', 5.2, -4.35), it('shelf', 6.9, -4.35), it('plant', 8.9, -4.0), it('sofa', 8.7, 1.6, -Math.PI / 2, 0x9fc6e8), it('cocoa', 6.0, 1.7), it('rug', 5.7, 1.7, 0, 0xffd9a8), it('lamp', 9.0, 4.4), it('rug', -0.8, 6.6), it('poster', 8.2, -5), { type: '_wear', x: 0, z: 0, r: 0, big: 1 }];
 const SAMPLES = [
   { id: 'sample:seoyeon', sample: true, name: '서연', bio: '필름 카메라, 시티팝, 식물 키우기. 주말엔 문 열어둬요.', tags: ['필름사진', '시티팝', '식집사'], wall: 'mint', floor: 'walnut', shirt: 0xffd166, hair: 0x2e2420,
     items: [it('sofa', -3.6, 0.8, Math.PI / 2), it('tv', -1.4, -4.1, 0), it('plant', -4.3, -3.0), it('plant', 4.3, -2.4), it('rug', 0.2, 0.8), it('shelf', 4.1, -4.35), it('cat', 1.4, 2.0, -0.6), it('lamp', -4.2, 3.4), it('turntable', 4.0, 1.8)],
@@ -112,23 +114,7 @@ const SAMPLES = [
     items: [it('desk', -2.2, -4.0), it('desk', 1.6, -4.0), it('chair', -2.2, -2.6, Math.PI), it('shelf', 4.1, -4.35), it('beanbag', 2.6, 2.2, -0.5), it('plant', -4.2, -1.6), it('bed', -3.3, 2.6), it('lamp', 4.3, 0.2)],
     notes: [] },
 ];
-const PRESETS = {
-  cafe: { name: '카페', wall: 'mint', floor: 'walnut', items: [it('sofa', -3.6, 0.8, Math.PI / 2), it('rug', 0.2, 0.8), it('turntable', 4.0, 1.8), it('plant', -4.3, -3.0), it('plant', 4.3, -2.4), it('lamp', -4.2, 3.4), it('easel', -1.4, -4.1), it('shelf', 4.1, -4.35), it('cat', 1.4, 2.0, -0.6)] },
-  gamer: { name: '게이머', wall: 'lav', floor: 'wood', items: [it('desk', -2.2, -4.0), it('chair', -2.5, -2.6, Math.PI, 0xff6b9a), it('tv', 2.2, -4.1, 0), it('beanbag', 2.2, -1.6, Math.PI, 0xc7a0ff), it('bed', -3.3, 2.6, 0, 0xc7a0ff), it('lamp', 4.3, 1.0), it('shelf', 4.1, -4.35), it('rug', 1.2, 0.6, 0, 0xc7a0ff)] },
-  camp: { name: '캠핑', wall: 'mint', floor: 'walnut', items: [it('beanbag', 0.6, 1.2, 0.4, 0x7cc576), it('guitar', -1.2, 2.0, 0.8), it('plant', -4.3, -3.0), it('plant', -4.3, 3.6), it('plant', 4.3, -2.4), it('fishbowl', -1.6, -4.1), it('lamp', 4.3, 1.6), it('rug', 0.4, 0.8, 0, 0xe9a35b), it('bed', -3.3, 0.2, 0, 0x7cc576)] },
-  winter: { name: '겨울밤', wall: 'sky', floor: 'wood', items: [it('xtree', 3.6, 2.8), it('snowman', 1.4, 3.6, 0.3), it('gift', 2.4, 1.4, 0.4), it('sofa', -3.6, 0.8, Math.PI / 2, 0x8ec5ff), it('rug', 0.4, 0.8, 0, 0xff6b6b), it('lamp', -4.2, 3.4), it('bed', -3.3, -2.4, 0), it('shelf', 4.1, -4.35)] },
-  grandma: { name: '할머니 댁', wall: 'flower', floor: 'ondol', curtain: '#f4e3b0', items: [it('tv', -2.6, -4.1), it('wallshelf', -0.4, -5), it('shelf', 4.3, -4.35), it('fridge', -4.2, 3.6, Math.PI / 2), it('cushion', 0.2, 0.2, 0, 0xe98aa6), it('cushion', 2.2, 1.2, -1.2, 0x9ccb74), it('cushion', -0.4, 2.4, 2.6, 0xffd166), it('cocoa', 0.8, 1.3), it('plant', -4.3, -3.4), it('cat', 2.8, 3.2, -0.7), it('lamp', 4.3, 2.6)] },
-  study: { name: '넓은 서재', area: 1, wall: 'panel', floor: 'walnut', curtain: '#f6e8d3', items: [it('shelf', -4.35, 3.0, Math.PI / 2), it('shelf', -4.35, 4.7, Math.PI / 2), it('shelf', 4.5, -4.35), it('shelf', 6.1, -4.35), it('desk', -2.4, -4.0), it('chair', -2.6, -2.5, Math.PI, 0x6b8f71), it('rug', 2.2, 2.0, 0, 0xc9a27a), it('sofa', 5.6, 2.0, -Math.PI / 2, 0x6b8f71), it('cocoa', 2.4, 2.0), it('lamp', 5.8, -0.8), it('plant', -4.2, -2.6), it('plant', 5.9, 5.4), it('cat', 2.6, 4.4, 0.5), it('easel', -1.2, 5.6, 2.6)] },
-  loft: { name: '넓은 원룸', area: 1, wall: 'grid', floor: 'herring', curtain: '#eef1f5', items: [it('bed', -3.3, -2.8, 0, 0xdfe5ec), it('desk', -0.1, -4.05), it('chair', -0.3, -2.6, Math.PI, 0x5b6b8c), it('fridge', 6.1, -4.2), it('shelf', 4.4, -4.35), it('sofa', 1.4, 5.5, Math.PI, 0xb9c3d0), it('rug', 1.4, 3.2, 0, 0xcfd6df), it('tv', 5.9, 2.8, -Math.PI / 2), it('beanbag', -2.4, 3.8, 1.6, 0x8fb7a5), it('plant', -4.2, 5.6), it('plant', 6.0, 5.8), it('lamp', -4.2, 1.6), it('turntable', 6.0, -0.6, -Math.PI / 2), it('fishbowl', 5.9, -2.2)] },
-  garden: { name: '온실 정원', area: 2, wall: 'leaf', floor: 'grass', curtain: '#f3f4e3', items: [it('plant', -4.2, -4.0), it('plant', -2.6, -4.2), it('plant', -4.2, 3.0), it('plant', -4.2, 5.2), it('plant', -4.1, 7.6), it('plant', 5.0, -4.2), it('plant', 6.8, -4.1), it('plant', 8.1, -2.2), it('plant', 8.0, 3.4), it('plant', 7.8, 8.0), it('hangplant', -0.6, -4.2), it('hangplant', 8.0, 0.6), it('rug', 2.4, 2.6, 0, 0xf3e3b5), it('cocoa', 2.4, 2.6), it('cushion', 0.6, 2.6, 1.6, 0xffd166), it('cushion', 4.2, 2.6, -1.6, 0xff9a52), it('beanbag', 2.4, 5.6, Math.PI, 0xe98aa6), it('easel', -1.4, 6.4, 2.4), it('guitar', 6.0, 6.0, -0.8), it('fishbowl', 6.2, 1.2), it('cat', -1.6, 1.2, 0.9)] },
-  hanok: { name: '한옥 사랑채', wall: 'changho', floor: 'ondol', curtain: '#f3e6cc', glow: 'lanterns', items: [it('screen', -2.2, -3.9), it('soban', 0.7, 0.4), it('cushion', -0.7, 1.0, 0.4, 0xd9536a), it('cushion', 2.0, 0.6, -0.4, 0x4f8a6a), it('lantern', 2.3, -5), it('plant', -4.2, 3.5), it('shelf', -4.35, 1.6, Math.PI / 2), it('cat', 1.6, 2.4, -0.4)] },
-  campnight: { name: '캠핑장의 밤', wall: 'midnight', floor: 'grass', curtain: '#39427a', glow: 'firefly', items: [it('tent', -2.6, -2.2, 0.5), it('telescope', 2.7, -3.4), it('guitar', -0.4, 1.6, 0.7), it('beanbag', 1.6, 1.0, -0.6, 0x7cc576), it('plant', -4.2, 3.4), it('cactus', 4.2, 0.6), it('bike', 1.6, 3.6, 0.2)] },
-  bubble: { name: '거품 목욕탕', wall: 'grid', floor: 'pinktile', curtain: '#ffffff', glow: 'bulbs', items: [it('bathtub', -3.4, 1.0, 0, 0xffffff), it('vanity', -1.4, -4.1, 0, 0xffe1e8), it('mirror', 4.2, -3.8, -0.5), it('plantshelf', 4.1, -0.6, -Math.PI / 2), it('rug', 0.4, 0.8, 0, 0x9fd0f0), it('hangplant', -4.2, -3.6)] },
-  kitchen: { name: '꼬마 부엌', wall: 'gingham', floor: 'checker', curtain: '#ffe08a', items: [it('sink', -2.2, -4.2), it('fridge', 0.4, -4.3), it('soban', 0.9, 0.9), it('cushion', -0.4, 1.3, 0.3, 0xffd166), it('cushion', 2.2, 1.0, -0.3, 0xff8fab), it('photos', -5, 3.4), it('plantshelf', -4.3, 3.0, Math.PI / 2), it('cat', 2.4, 2.8, -0.6)] },
-  beach: { name: '바닷가 별장', wall: 'wave', floor: 'sand', curtain: '#ffffff', items: [it('swing', -3.2, 2.4, 0.7), it('bike', 1.4, -3.9, 0.05, 0xff8f6b), it('cactus', 4.2, -2.6), it('dream', -5, -3.2), it('guitar', 3.6, 0.6, -0.6), it('starrug', 0.6, 1.0, 0, 0xffb08a), it('fishbowl', -4.0, -0.8), it('worldmap', -2.6, -5)] },
-  space: { name: '우주 기지', area: 1, wall: 'midnight', floor: 'night', curtain: '#232a55', glow: 'star', items: [it('telescope', -3.2, 2.6, 0.6), it('globe', 3.0, 3.0), it('arcade', -4.0, -3.6, 0.3), it('vending', 5.4, -4.2, 0, 0x4f6fd0), it('bed', -3.2, -0.6, 0, 0x8a7fd8), it('discoball', 4.8, 0.6), it('desk', -0.6, -4.0), it('chair', -0.8, -2.6, Math.PI, 0xc7a0ff), it('starrug', 1.2, 1.2, 0, 0xffe08a), it('worldmap', -5, 4.6)] },
-  party: { name: '별밤 파티룸', area: 2, wall: 'star', floor: 'checker', curtain: '#ffd166', items: [it('garland', -2.4, -5), it('garland', 6.0, -5), it('turntable', -2.2, -4.1), it('tv', 5.4, -4.1), it('sofa', -3.9, 3.6, Math.PI / 2, 0xc7a0ff), it('sofa', 2.2, 7.8, Math.PI, 0xff8fab), it('sofa', 8.0, 3.4, -Math.PI / 2, 0x7ec8e3), it('starrug', 2.2, 3.4), it('cake', 2.2, 3.4), it('cushion', 0.2, 1.4, 0.8, 0xffd166), it('cushion', 4.4, 1.4, -0.8, 0xff9a52), it('beanbag', -2.4, 7.2, 2.4, 0xffd166), it('beanbag', 6.8, 7.2, -2.4, 0x7dd3a8), it('lamp', -4.2, 0.4), it('lamp', 8.1, -2.6), it('gift', 5.6, 5.6, 0.4, 0xff6b9a), it('plant', 8.1, -4.1), it('fridge', -4.3, -3.4, Math.PI / 2)] },
-};
+const PRESETS = THEMES;
 const presetPic = (k) => { const K = Object.keys(PRESETS); return `<span class="sw pic" style="background-image:url(furn.themes1.webp);background-size:${K.length * 100}% 100%;background-position:${K.indexOf(k) / (K.length - 1) * 100}% 0"></span>`; };
 const WALL_TYPES = ['poster', 'wallshelf', 'garland', 'neon', 'sunrise', ...RM.WALL_TYPES2];
 const COLORABLE = ['poster', 'garland', 'bed', 'chair', 'rug', 'sofa', 'beanbag', 'cat', 'gift', 'fridge', 'cushion', 'starrug', ...RM.COLORABLE2];
@@ -196,7 +182,7 @@ const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
 camera.position.set(17, 15, 17);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 1.4, 0);
-Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, enablePan: false, minDistance: 14, maxDistance: 34, minPolarAngle: 0.55, maxPolarAngle: 1.25, minAzimuthAngle: -0.15, maxAzimuthAngle: Math.PI / 2 + 0.15, rotateSpeed: 0.7 });
+Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, enablePan: false, minDistance: 12, maxDistance: 46, minPolarAngle: 0.55, maxPolarAngle: 1.25, minAzimuthAngle: -0.15, maxAzimuthAngle: Math.PI / 2 + 0.15, rotateSpeed: 0.7 });
 
 // =============== helpers ===============
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...o });
@@ -220,17 +206,21 @@ Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, n
 sun.shadow.bias = -0.0004; sun.shadow.radius = 4; scene.add(sun);
 
 // =============== fixed shell ===============
-const N = 10, H = 6.2, T = 0.35;
+const N = 10, H = 6.9, T = 0.35;
 const floorMat = mat(0xffffff, { roughness: 0.6 });
 const wallMatL = mat(0xffffff), wallMatR = mat(0xffffff);
 const wx0 = -1.6, wx1 = 1.6, wy0 = 2.2, wy1 = 5.0, dx0 = 1.2, dx1 = 3.4, dh = 4.4;
 // Day 189: 방 크기 — 뒤쪽 벽·창문·문은 그대로, 앞쪽으로 G만큼 넓어져요
-const AREAS = [{ name: '기본 방', g: 0, max: 30 }, { name: '넓은 방', g: 2, max: 40 }, { name: '아주 넓은 방', g: 4, max: 50 }];
+// Day 242: 방을 통째로 키웠어요(기본 방이 예전의 2.2배 넓이). 예전 방은 roomy()가 가구를 새 크기에 맞게 옮겨요
+const AREAS = [{ name: '기본 방', g: G_NEW[0], max: 40 }, { name: '넓은 방', g: G_NEW[1], max: 48 }, { name: '아주 넓은 방', g: G_NEW[2], max: 55 }];
+const WALLSET = new Set(['poster', 'wallshelf', 'garland', 'neon', 'sunrise', ...RM.WALL_TYPES2]);
+function roomy(r) { if (!r || !Array.isArray(r.items)) return r; let w = r.items.find((d) => d && d.type === '_wear'); if (w && w.big) return r; const k = w && AREAS[+w.area] ? +w.area : 0; r.items = spread(r.items, G_OLD[k], r.salon ? 2 : G_NEW[k], WALLSET); w = r.items.find((d) => d && d.type === '_wear'); if (w) w.big = 1; else r.items.push({ type: '_wear', x: 0, z: 0, r: 0, big: 1 }); return r; }
 const sizeOf = (r) => { const k = +wearRaw(r).area || 0; return AREAS[k] ? k : 0; };
 let G = 0, camSh = 0;
 const skirtL = { material: mat(0xa7d2f5) }, skirtR = { material: mat(0xf3d9b8) }, shell = new THREE.Group(); scene.add(shell); scene.add(sun.target);
 // 무늬가 벽 조각마다 늘어나지 않게 실제 길이로 입혀요(벽 2칸 = 무늬 한 장, 바닥 5칸 = 한 장)
 function worldUV(geo, px, py, pz, s) { const p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + px + N / 2, y = p.getY(i) + py, z = p.getZ(i) + pz + N / 2; if (Math.abs(n.getX(i)) > 0.5) u.setXY(i, z / s, y / s); else if (Math.abs(n.getZ(i)) > 0.5) u.setXY(i, x / s, y / s); else u.setXY(i, x / s, z / s); } return geo; }
+const W2 = [5.1, 8.7, 1.5, 5.3], win2 = new THREE.Group(); scene.add(win2);
 function buildShell(g) {
   G = g; for (const c of [...shell.children]) { shell.remove(c); c.geometry.dispose(); }
   const L = N + G, c0 = G / 2, e = N / 2 + G, put = (m, x, y, z) => add(m, x, y, z, shell);
@@ -238,7 +228,7 @@ function buildShell(g) {
   { const f = new THREE.PlaneGeometry(L - 0.1, L - 0.1); f.rotateX(-Math.PI / 2); put(new THREE.Mesh(worldUV(f, c0, 0, c0, 5), floorMat), c0, 0.005, c0); }
   const wall = (w, h, d, m, x, y, z) => put(new THREE.Mesh(worldUV(new THREE.BoxGeometry(w, h, d), x, y, z, 2), m), x, y, z);
   const pL = (z0, z1, y0, y1) => wall(T, y1 - y0, z1 - z0, wallMatL, -N / 2 - T / 2, (y0 + y1) / 2, (z0 + z1) / 2), pB = (x0, x1, y0, y1) => wall(x1 - x0, y1 - y0, T, wallMatR, (x0 + x1) / 2, (y0 + y1) / 2, -N / 2 - T / 2);
-  pL(-N / 2, wx0, 0, H); pL(wx1, e, 0, H); pL(wx0, wx1, 0, wy0); pL(wx0, wx1, wy1, H);
+  pL(-N / 2, wx0, 0, H); if (g < 4) pL(wx1, e, 0, H); else { const a = W2[0], b = W2[1]; pL(wx1, a, 0, H); pL(b, e, 0, H); pL(a, b, 0, W2[2]); pL(a, b, W2[3], H); } win2.visible = g >= 4; pL(wx0, wx1, 0, wy0); pL(wx0, wx1, wy1, H);
   pB(-N / 2 - T, dx0, 0, H); pB(dx1, e, 0, H); pB(dx0, dx1, dh, H);
   put(rbox(T + 0.06, 0.12, L + T + 0.06, 0xffffff, 0.04), -N / 2 - T / 2, H + 0.06, c0 - T / 2); put(rbox(L + T + 0.06, 0.12, T + 0.06, 0xffffff, 0.04), c0 - T / 2, H + 0.06, -N / 2 - T / 2);
   const s1 = rbox(0.08, 0.35, L, 0xffffff, 0.03), s2 = rbox(L, 0.35, 0.08, 0xffffff, 0.03); s1.material = skirtL.material; s2.material = skirtR.material; put(s1, -N / 2 + 0.04, 0.18, c0); put(s2, c0, 0.18, -N / 2 + 0.04);
@@ -292,6 +282,9 @@ const curtains = [wx0 - 0.5, wx1 + 0.5].map((z, i) => { const cg = new THREE.Pla
 let curtainShut = false, curtainK = 0;
 function toggleCurtain() { curtainShut = !curtainShut; bgm.jingle('click'); toast(curtainShut ? '커튼을 쳤어요' : '커튼을 걷었어요'); }
 add(cyl(0.04, 0.04, wx1 - wx0 + 2.2, 0xd9b48f), -N / 2 + 0.3, 5.45, 0).rotation.x = Math.PI / 2;
+{ const [a, b, y0, y1] = W2, m = (a + b) / 2, h = y1 - y0, sk = new THREE.Mesh(new THREE.PlaneGeometry(b - a, h), skyMat); sk.rotation.y = Math.PI / 2; sk.position.set(-N / 2 - T, (y0 + y1) / 2, m); win2.add(sk);
+  for (const y of [y0, y1]) add(rbox(0.22, 0.18, b - a + 0.34, FW, 0.05), -N / 2 + 0.05, y, m, win2); for (const z of [a, b]) add(rbox(0.22, h, 0.18, FW, 0.05), -N / 2 + 0.05, (y0 + y1) / 2, z, win2); for (const u of [1 / 3, 2 / 3]) add(rbox(0.12, h, 0.08, FW, 0.03), -N / 2 + 0.02, (y0 + y1) / 2, a + (b - a) * u, win2); add(rbox(0.12, 0.08, b - a, FW, 0.03), -N / 2 + 0.02, y0 + h * 0.68, m, win2); add(rbox(0.72, 0.14, b - a + 0.7, FW, 0.05), -N / 2 + 0.34, y0 - 0.1, m, win2);
+  const P = new THREE.Mesh(new THREE.PlaneGeometry(b - a, 3.6), new THREE.MeshBasicMaterial({ color: 0xffefc9, transparent: true, opacity: 0.2, depthWrite: false })); P.rotation.set(-Math.PI / 2, 0, Math.PI / 2); P.position.set(-N / 2 + 2.1, 0.03, m); P.userData.sunny = 1; win2.add(P); win2.userData.sun = P; }
 // door
 const glowTex = canvasTex(128, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff8d6'); gr.addColorStop(1, '#ffc96b'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
 const glow = new THREE.Mesh(new THREE.PlaneGeometry(dx1 - dx0, dh), new THREE.MeshBasicMaterial({ map: glowTex })); glow.position.set((dx0 + dx1) / 2, dh / 2, -N / 2 - T); scene.add(glow);
@@ -772,7 +765,7 @@ function keyTick(t) { if (!keyMesh) return; const { K, st } = keyMesh.userData; 
 async function takeKey() { const r = visiting(); if (!r || !keyMesh || keyBusy) return; keyBusy = true; try { const n = await FN.take(r.id); if (keyMesh) { roomGroup.remove(keyMesh); keyMesh = null; } confetti(); bgm.jingle('coin'); refreshCoins(); openSheet('열쇠를 찾았어요!', `오늘 ${n === 1 ? '첫' : n} 번째로 찾았어요. 열쇠코인 3개를 받았어요.`, `<div class="kyBig">${stickerSvg('key')}</div><div class="actions"><button class="btn" id="kfN">방명록 남기기</button><button class="btn primary" id="kfA">도어리 상 보기</button></div>`); $('kfN').onclick = () => { sheet.classList.remove('open'); openNotes(); }; $('kfA').onclick = () => openPlay('prize'); } catch (e) { toast('열쇠를 줍지 못했어요. 잠시 뒤 다시 눌러 주세요'); } finally { keyBusy = false; } }
 let wsMesh = [], glowU = { tick: null }, wsSel = -1, wsDrag = null;
 const wake = () => { actAt = performance.now(); }, wsOf = (r) => RM.cleanWS(wearRaw(r).st, G, N, H);
-function rebuild() { const r = room(); { const g = r ? AREAS[sizeOf(r)].g : 0; if (g !== G) buildShell(g); } camHome();
+function rebuild() { const r = room(); roomy(r); { const g = r ? (r.salon ? 2 : AREAS[sizeOf(r)].g) : 0; if (g !== G) buildShell(g); } camHome();
   for (const c of [...roomGroup.children]) { roomGroup.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   itemMeshes = []; lamps = []; spinners = []; blinkers = []; swimmers = []; flames = [];
   r.items.forEach((d, i) => {
@@ -1006,6 +999,7 @@ function measureLift() { if (sideDeco()) return stage.clientHeight * 0.02; const
   const eb = document.querySelector('.emoteBar'), er = eb && eb.getBoundingClientRect(); const cr = card.getBoundingClientRect(), up = view !== 'decorate' && (cardStop[cardKey()] ?? 1) === 2 && cardH[1] ? cr.bottom - cardH[1] : cr.top; const floor = up - st.top + (view === 'onboard' || view === 'decorate' ? -4 : 6);
   const cc = document.getElementById('decoCoach'), head = cc ? cc.getBoundingClientRect().bottom - st.top + 8 : 84;
   if (view !== 'onboard' && view !== 'decorate' && bot - top <= floor - head) return (top + bot) / 2 - (head + floor) / 2; // 남는 자리가 있으면 가운데
+  if (isNear() && view !== 'decorate' && view !== 'onboard' && bot - top > floor - head) { const a = walker(); if (a) { const had2 = camera.view && camera.view.enabled ? { ...camera.view } : null; camera.clearViewOffset(); a.getWorldPosition(v); v.y += 1; v.project(camera); if (had2) camera.setViewOffset(had2.fullWidth, had2.fullHeight, had2.offsetX, had2.offsetY, had2.width, had2.height); const want = (1 - v.y) / 2 * h - (head + (floor - head) * 0.62); return Math.max(top - head - 6, Math.min(bot - floor + 4, want)); } }
   return Math.max(base, Math.min(bot - floor, top - head)); }
 function stepLift(dt) { const n = performance.now(); if (dragging || twist) return; if (n > liftAt) { liftAt = n + (walk ? 90 : 300); sideWant = measureSide(); if (previewK < 0.01 && !duoFocus) { const m = measureLift(); liftWant = view === 'decorate' && liftView === 'decorate' && liftMini === cardStop.decorate + (moveOn ? 9 : 0) ? Math.max(liftWant, m) : m; liftView = view; liftMini = cardStop.decorate + (moveOn ? 9 : 0); } else liftWant = stage.clientHeight * (stage.clientWidth < 520 ? 0.07 : 0.06); } if (Math.abs(liftWant - lift) < 0.4) { if (lift === liftWant && camera.view && camera.view.offsetY === lift && camera.view.enabled && camera.view.offsetX === sideX && Math.abs(sideX - sideWant) < 0.6) return; lift = liftWant; } else lift = reduce.matches ? liftWant : lift + (liftWant - lift) * Math.min(1, dt * 7);
   const w = stage.clientWidth, h = stage.clientHeight; { const x = sideWant; sideX = Math.abs(x - sideX) < 0.5 || reduce.matches ? x : sideX + (x - sideX) * Math.min(1, dt * (walk ? 3.5 : 6)); if (Math.abs(x - sideX) > 0.6) wake(); } camera.setViewOffset(w, h, sideX, lift, w, h); }
@@ -1131,7 +1125,7 @@ function renderCard() {
     for (const b of card.querySelectorAll('[data-preset]')) b.onclick = () => {
       const k = b.dataset.preset, p = PRESETS[k];
       openSheet(`'${p.name}' 테마로 바꿀까요?`, '벽지·바닥과 가구 배치가 이 테마로 통째로 바뀌어요. 미니미 옷은 그대로예요.', '<div class="actions"><button class="btn primary" id="pYes">바꾸기</button></div>');
-      $('pYes').onclick = () => { const wear = state.me.items.filter((x) => x.type && x.type[0] === '_').map((x) => (x.type === '_wear' ? { ...x, wallC: '', floorC: '', curtain: p.curtain || '', area: p.area || 0, glow: p.glow || 'none' } : x)); if (!wear.some((x) => x.type === '_wear')) wear.push({ type: '_wear', x: 0, z: 0, r: 0, curtain: p.curtain || '', area: p.area || 0, glow: p.glow || 'none' }); state.me.wall = p.wall; state.me.floor = p.floor; state.me.items = [...p.items.map((x) => ({ ...x })), ...wear]; selected = -1; sheet.classList.remove('open'); save(); rebuild(); toast(`'${p.name}' 테마로 바꿨어요`); };
+      $('pYes').onclick = () => { const wear = state.me.items.filter((x) => x.type && x.type[0] === '_').map((x) => (x.type === '_wear' ? { ...x, wallC: '', floorC: '', curtain: p.curtain || '', area: p.area || 0, big: 1, glow: p.glow || 'none' } : x)); if (!wear.some((x) => x.type === '_wear')) wear.push({ type: '_wear', x: 0, z: 0, r: 0, curtain: p.curtain || '', area: p.area || 0, big: 1, glow: p.glow || 'none' }); state.me.wall = p.wall; state.me.floor = p.floor; state.me.items = [...p.items.map((x) => ({ ...x })), ...wear]; selected = -1; sheet.classList.remove('open'); save(); rebuild(); toast(`'${p.name}' 테마로 바꿨어요`); };
     };
     $('dUndo').onclick = undo; $('dRedo').onclick = redo; if ($('dMove')) $('dMove').onclick = moveStart;
     if ($('dSlots')) $('dSlots').onclick = openSlots;
@@ -1241,7 +1235,7 @@ function renderOnboard(card) {
     for (const b of card.querySelectorAll('[data-ob]')) b.onclick = () => { d.pick = -1; draftWear()[b.dataset.ob] = b.dataset.v; redo(); };
   } else {
     card.innerHTML = `<div class="ob">${dots}<h1>어떤 방에서 시작할까요?</h1><p>나중에 얼마든지 바꿀 수 있어요.</p><p class="legal">방을 만들면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의하는 것으로 봐요. 만 14세 이상만 쓸 수 있어요.</p><div class="drawer"><button class="item ${d.start ? '' : 'sel'}" data-start="" aria-pressed="${!d.start}"><span class="sw pic" style="background-image:url(${surfPic('w', 'sky')})"></span>포근한 방</button>${Object.entries(PRESETS).map(([k, p]) => `<button class="item ${d.start === k ? 'sel' : ''}" data-start="${k}" aria-pressed="${d.start === k}">${presetPic(k)}${p.name}</button>`).join('')}</div><div class="actions"><button class="btn" id="obBack">이전</button><button class="btn primary" id="obNext">이 방으로 시작</button></div></div>`;
-    for (const b of card.querySelectorAll('[data-start]')) b.onclick = () => { const k = b.dataset.start, p = PRESETS[k], x = card.querySelector('.drawer').scrollLeft; d.start = k; d.wall = p ? p.wall : 'sky'; d.floor = p ? p.floor : 'wood'; const lk = {}, w0 = draftWear(); for (const q of [...LOOK_KEYS, 'skin']) if (w0[q] !== undefined) lk[q] = w0[q]; d.items = [...(p ? p.items.map((q) => ({ ...q })) : starterItems()).filter((q) => q.type !== '_wear'), { type: '_wear', x: 0, z: 0, r: 0, ...lk, curtain: (p && p.curtain) || '', area: (p && p.area) || 0, glow: (p && p.glow) || 'none' }]; rebuild(); const dr = card.querySelector('.drawer'); if (dr) dr.scrollLeft = x; };
+    for (const b of card.querySelectorAll('[data-start]')) b.onclick = () => { const k = b.dataset.start, p = PRESETS[k], x = card.querySelector('.drawer').scrollLeft; d.start = k; d.wall = p ? p.wall : 'sky'; d.floor = p ? p.floor : 'wood'; const lk = {}, w0 = draftWear(); for (const q of [...LOOK_KEYS, 'skin']) if (w0[q] !== undefined) lk[q] = w0[q]; d.items = [...(p ? p.items.map((q) => ({ ...q })) : starterItems()).filter((q) => q.type !== '_wear'), { type: '_wear', x: 0, z: 0, r: 0, ...lk, curtain: (p && p.curtain) || '', area: (p && p.area) || 0, glow: (p && p.glow) || 'none', big: 1 }]; rebuild(); const dr = card.querySelector('.drawer'); if (dr) dr.scrollLeft = x; };
   }
   const back = $('obBack'); if (back) back.onclick = () => { obStep--; renderUI(); };
   $('obNext').onclick = async () => {
@@ -1961,14 +1955,14 @@ function sizeSvg(i) { const q = [11, 14.5, 18][i], x = 24, y = 40 - q, p = (a, b
 const myWear = () => { let w = state.me.items.find((d) => d.type === '_wear'); if (!w) { w = { type: '_wear', x: 0, z: 0, r: 0 }; state.me.items.push(w); } return w; };
 function setSize(k) { if (!AREAS[k] || k === sizeOf(state.me)) return; if (state.me.items.length > AREAS[k].max) return toast(`${AREAS[k].name}에는 가구를 ${AREAS[k].max}개까지 놓을 수 있어요. ${state.me.items.length - AREAS[k].max}개를 먼저 빼 주세요`);
   const up = k > sizeOf(state.me); myWear().area = k; const hi = N / 2 + AREAS[k].g - 0.8; for (const d of state.me.items) if (d.type[0] !== '_') { d.x = Math.min(d.x, hi); d.z = Math.min(d.z, hi); } selected = -1; save(); rebuild(); toast(up ? '방이 앞쪽으로 넓어졌어요' : '방을 줄였어요. 밖에 있던 가구는 안으로 옮겼어요'); }
-const surfOf = (r) => { const w = wearRaw(r), o = {}; for (const k of ['wallC', 'floorC', 'curtain']) if (hexOk(w[k])) o[k] = w[k]; if (sizeOf(r)) o.area = sizeOf(r); o.glow = own(RM.GLOWS, w.glow) ? w.glow : 'none'; o.st = wsOf(r).map((s) => [s[0], s[1], ...s.slice(2).map((v) => Math.round(v * 100) / 100)]); return o; };
+const surfOf = (r) => { const w = wearRaw(r), o = { big: 1 }; for (const k of ['wallC', 'floorC', 'curtain']) if (hexOk(w[k])) o[k] = w[k]; if (sizeOf(r)) o.area = sizeOf(r); o.glow = own(RM.GLOWS, w.glow) ? w.glow : 'none'; o.st = wsOf(r).map((s) => [s[0], s[1], ...s.slice(2).map((v) => Math.round(v * 100) / 100)]); return o; };
 // 꾸밈만 갈아입기: 벽지·바닥·크기·가구. 미니미와 내 설정은 그대로
-function wearLook(L, items, keepSurf) { const mine = state.me.items.filter((d) => d.type && d.type[0] === '_'); state.me.wall = L.wall; state.me.floor = L.floor; state.me.items = mine; const w = myWear(); if (!keepSurf) { const f = L.surf || {}; for (const k of ['wallC', 'floorC', 'curtain']) w[k] = hexOk(f[k]) ? f[k] : ''; w.area = AREAS[f.area] ? f.area : 0; if (own(RM.GLOWS, f.glow)) w.glow = f.glow; if (Array.isArray(f.st)) w.st = f.st; } state.me.items = [...items.map((d) => ({ ...d })), ...state.me.items]; if (state.me.items.length > maxItems()) { const own = state.me.items.filter((d) => d.type[0] === '_'); state.me.items = [...state.me.items.filter((d) => d.type[0] !== '_').slice(0, maxItems() - own.length), ...own]; } }
+function wearLook(L, items, keepSurf) { const mine = state.me.items.filter((d) => d.type && d.type[0] === '_'); state.me.wall = L.wall; state.me.floor = L.floor; state.me.items = mine; const w = myWear(); const f0 = L.surf || {}; if (!f0.big) { const k0 = AREAS[f0.area] ? f0.area : 0; items = spread(items, G_OLD[k0], G_NEW[keepSurf ? sizeOf(state.me) : k0], WALLSET); } if (!keepSurf) { const f = L.surf || {}; for (const k of ['wallC', 'floorC', 'curtain']) w[k] = hexOk(f[k]) ? f[k] : ''; w.area = AREAS[f.area] ? f.area : 0; if (own(RM.GLOWS, f.glow)) w.glow = f.glow; if (Array.isArray(f.st)) w.st = f.st; } state.me.items = [...items.map((d) => ({ ...d })), ...state.me.items]; if (state.me.items.length > maxItems()) { const own = state.me.items.filter((d) => d.type[0] === '_'); state.me.items = [...state.me.items.filter((d) => d.type[0] !== '_').slice(0, maxItems() - own.length), ...own]; } }
 function canTake(items) { const had = new Set(state.me.items.map((d) => d.type)); const all = items.filter((d) => d.type && d.type[0] !== '_'), took = all.filter((d) => { const c = CATALOG.find((x) => x.type === d.type); return c && !(c.shop && !state.owned.has(c.shop)) && !(c.lv && !had.has(d.type) && levelOf(state.counts.total).lv < c.lv); }); return { all, took }; }
 const num = (v, a, b) => Math.max(a, Math.min(b, +v || 0));
-const plainItems = (items) => items.filter((d) => d && typeof d.type === 'string' && d.type[0] !== '_').map((d) => { const o = { type: d.type, x: num(d.x, -5, 9), z: num(d.z, -5, 9), r: num(d.r, -7, 7) }; if (Number.isInteger(d.color)) o.color = num(d.color, 0, 0xffffff); if (d.y) o.y = num(d.y, 0, 3); return o; });
+const plainItems = (items) => items.filter((d) => d && typeof d.type === 'string' && d.type[0] !== '_').map((d) => { const o = { type: d.type, x: num(d.x, -5, 16), z: num(d.z, -5, 16), r: num(d.r, -7, 7) }; if (Number.isInteger(d.color)) o.color = num(d.color, 0, 0xffffff); if (d.y) o.y = num(d.y, 0, 3); return o; });
 let tryOn = null; // 이웃의 꾸밈을 내 방에 미리 대 보기
-const lookRoom = (d) => ({ ...state.me, id: 'try:' + (d.id || 'me'), sample: true, name: (d.title || '내 꾸밈').slice(0, 10), photoDay: null, photoPath: null, photoId: null, photoLocal: null, mood: '', notes: [], wall: d.wall, floor: d.floor, items: [...plainItems(d.items), { ...wearRaw(state.me), type: '_wear', x: 0, z: 0, r: 0, wallC: '', floorC: '', curtain: '', area: 0, sign: null, voice: '', bday: '', ...d.surf }] });
+const lookRoom = (d) => ({ ...state.me, id: 'try:' + (d.id || 'me'), sample: true, name: (d.title || '내 꾸밈').slice(0, 10), photoDay: null, photoPath: null, photoId: null, photoLocal: null, mood: '', notes: [], wall: d.wall, floor: d.floor, items: [...plainItems(d.items), { ...wearRaw(state.me), type: '_wear', x: 0, z: 0, r: 0, wallC: '', floorC: '', curtain: '', area: 0, big: 0, sign: null, voice: '', bday: '', ...d.surf }] });
 // 가구·벽지·바닥만 있는 사진(사진 액자·쪽지·미니미는 빼고)
 // 방 전체가 네모 안에 꼭 맞는 카메라
 function fitCam() { const c0 = G / 2, cam = camera.clone(); cam.clearViewOffset(); cam.aspect = 1; cam.zoom = 1; cam.position.set(17 + c0, 15, 17 + c0); cam.lookAt(c0, 2.1, c0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -2413,7 +2407,7 @@ for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('c
   const g = b.dataset.go;
   if (view === 'onboard' || view === 'loading') return;
   if (!state.me && store.ensure && !store.info().uid) return needId().then(() => b.click(), () => toast('아직 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요'));
-  if (g === 'town') { sheet.classList.remove('open'); return townOn() ? undefined : openTown(); }
+  if (g === 'town') { sheet.classList.remove('open'); return townOn() ? undefined : openTown({ hall: 1 }); }
   if (g === 'me' && townOn() && view === 'me') return closeTown();
   if (g === 'salon' && townOn() && state.salon && view === 'surf') return closeTown();
   if (g === 'salon') { sheet.classList.remove('open'); return state.salon && view === 'surf' ? undefined : enterSalon(); }
@@ -2505,7 +2499,7 @@ renderer.domElement.addEventListener('pointerup', twistEnd, { capture: true }); 
 
 // =============== day / night ===============
 let night = (() => { const lk = pref('nightlock'); if (lk === 'night') return true; if (lk === 'day') return false; const h = +new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hourCycle: 'h23' }); return h >= 19 || h < 6; })();
-function setNight(v) { if (TOSS) v = false;
+function setNight(v) { if (TOSS) v = false; win2.userData.sun.visible = !v;
   night = v;
   document.body.classList.toggle('night', v);
   { const gw = wearRaw(room()).glow, lit = gw && gw !== 'none' && RM.GLOWS[gw]; hemi.intensity = v ? (lit ? 0.95 : 0.62) : 1.25; } hemi.color.set(v ? 0xa9b2f0 : 0xeaf4ff); hemi.groundColor.set(v ? 0xb08a78 : 0xc9a27a);
@@ -2523,7 +2517,7 @@ let nearOn = pref('near') !== '0', nearFit = 0, nearBox = null, nearAt = '';
 const isNear = () => nearOn && !tryOn && !topView && (view === 'me' || (view === 'surf' && !state.salon) || (view === 'decorate' && !moveOn && !sideDeco() && decoTab !== 'me')) && (cardStop[cardKey()] ?? 1) < 2;
 function roomPx(cam, w, h) { const k = N / 2, kg = k + G, v = new THREE.Vector3(); let t = 1e9, b = -1e9, l = 1e9, r = -1e9; for (const p of [[-k, H, -k], [kg, H, -k], [-k, H, kg], [kg, 0, kg], [-k, 0, kg], [kg, 0, -k]]) { v.set(...p).project(cam); const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h; t = Math.min(t, y); b = Math.max(b, y); l = Math.min(l, x); r = Math.max(r, x); } return { t, b, l, r }; }
 function measureNear() { const w = stage.clientWidth, h = stage.clientHeight; if (!isNear() || !h) return; const st = stage.getBoundingClientRect(), side = sideDeco(), low = (side ? st.bottom - 74 : innerHeight - document.querySelector('.tabs').offsetHeight - (cardH[cardStop[cardKey()] ?? 1] || 150)) - st.top, free = Math.max(160, low - 78), key = [w, h, G, Math.round(free / 6), view === 'decorate'].join(); if (key === nearAt) return; nearAt = key;
-  const c = new THREE.PerspectiveCamera(camera.fov, w / h, 0.1, 200), q = G / 2; c.position.set(17 + q, 15, 17 + q); c.lookAt(q, 1.4, q); c.updateMatrixWorld(); const b = roomPx(c, w, h), byH = free / (b.b - b.t), byW = (side ? w - 400 : w) / (b.r - b.l); nearFit = Math.max(w < 520 ? byW * 1.02 : 0, Math.min(byH, byW * (side ? 1.02 : view === 'decorate' ? 1.32 : 1.72))) / camera.userData.base0; }
+  const c = new THREE.PerspectiveCamera(camera.fov, w / h, 0.1, 200), q = G / 2; c.position.set(17 + q, 15, 17 + q); c.lookAt(q, 1.4, q); c.updateMatrixWorld(); const b = roomPx(c, w, h), byH = free / (b.b - b.t), byW = (side ? w - 400 : w) / (b.r - b.l); nearFit = Math.max(w < 520 ? byW * 1.02 : 0, Math.min(byH * (side || view === 'decorate' ? 1.04 : 1.34), byW * (side ? 1.06 : view === 'decorate' ? 1.4 : 2.15))) / camera.userData.base0; }
 // 가로로 넘치는 만큼만 미니미 쪽으로 화면을 옮겨요
 function measureSide() { if (sideDeco()) return 190; if (!isNear() || previewK > 0.01 || duoFocus) return 0; const w = stage.clientWidth, h = stage.clientHeight, had = camera.view && camera.view.enabled ? { ...camera.view } : null; camera.clearViewOffset(); camera.updateMatrixWorld(); const b = roomPx(camera, w, h), a = view === 'decorate' ? (selected >= 0 && itemMeshes[selected] && !itemMeshes[selected].userData.hidden ? itemMeshes[selected] : null) : walker(); let x = (b.l + b.r) / 2 - w / 2; if (b.r - b.l > w) { if (a) { const v = a.getWorldPosition(new THREE.Vector3()).project(camera); x += ((v.x + 1) / 2 * w - w / 2 - x) * (view === 'surf' ? 0.55 : 0.9); } x = Math.max(b.l - 12, Math.min(b.r - w + 12, x)); } if (had) camera.setViewOffset(had.fullWidth, had.fullHeight, had.offsetX, had.offsetY, had.width, had.height); return x; }
 const fitWant = () => (isNear() && nearFit ? nearFit : fitWant0() / (1 + G * 0.084));
@@ -2674,7 +2668,7 @@ async function checkFriendPosts() {
   const nw = l.filter((p) => fr.has(p.owner) && p.at > seen && !state.blocked.has(p.owner)); friendNewIds = nw.map((p) => String(p.id)); feedDot(nw.length);
 }
 // 방은 있는데 동네 집이 아직 없는 사람에게 집 고르기를 알려요
-const TOWN_HOMES = 38;
+const TOWN_HOMES = 80;
 function gotHomes(h) { const u = store.info().uid, full = h.filter((x) => x.uid), was = state.homeless; state.homeless = !!state.me && !full.some((x) => x.uid === u); state.emptyHomes = TOWN_HOMES - full.length; return was !== state.homeless; }
 const eul = (s) => { const c = String(s).charCodeAt(String(s).length - 1) - 0xac00; return c >= 0 && c < 11172 ? (c % 28 ? '을' : '를') : '을(를)'; };
 function checkHome() { if (store.supports.town && state.me) store.townHomes().then((h) => { if (gotHomes(h) && view === 'me' && !townOn()) renderUI(); }).catch(() => {}); }
