@@ -1719,7 +1719,7 @@ function openSay() { if (TOSS) return;
   setTimeout(() => $('sayIn') && $('sayIn').focus(), 50);
   $('sayF').addEventListener('submit', (e) => { e.preventDefault(); const v = $('sayIn').value.trim(); if (!v) return; if (Date.now() - lastSayAt < 1500) return toast('조금 천천히 말해 주세요'); lastSayAt = Date.now(); const a = myActor(); if (a) showSay(a, v); if (live) live.say(cleanSay(v)); logSay(state.me.name, v, true); sheet.classList.remove('open'); });
 }
-function doEmote(kind) { const a = myActor(); if (!a) return; if (a.userData.sit && ['sit', 'lie', 'dance', 'jump'].includes(kind)) standUp(a); if (walk && walk.m === a) walk = null; showEmote(a, kind); if (live) live.emote(kind); }
+function doEmote(kind) { const a = myActor(); if (!a) return; if (a.userData.sit && ['sit', 'lie', 'dance', 'wave', 'step', 'jump'].includes(kind)) standUp(a); if (walk && walk.m === a) walk = null; showEmote(a, kind); if (live) live.emote(kind); }
 for (const b of document.querySelectorAll('[data-emote]')) b.addEventListener('click', () => { doEmote(b.dataset.emote); $('faceRow').hidden = true; });
 if ($('sayBtn')) $('sayBtn').addEventListener('click', openSay);
 if ($('faceBtn')) $('faceBtn').addEventListener('click', () => { const row = $('faceRow'); row.hidden = !row.hidden; });
