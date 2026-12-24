@@ -543,3 +543,8 @@
 - Day 264 (12/25 새벽): 파티장 의자·방석 17자리에 앉기(두 기기 서로 보임 확인), 물결춤·발재간(방에서도), 멀리 있는 이름표 숨김(6명 넘을 때)
 - Day 265 (12/25 새벽): 파티장 '다 같이 사진'(셋 세고 모두 포즈, 각자 화면에 카드·저장, 서버에 안 올림)
 - Day 266 (12/25 새벽): 처음 온 사람은 안 보이는 방을 만들지 않고 바로 동네(첫 화면 약 1.5초 빨라짐). live1.py가 이웃 방에 들어가던 것 → 안 들어가게 고침
+- Day 267 (12/25 새벽): 사용자 01:12 '아침에 올려서 오후 6시까지 참여 의사가 있으면 9시에 연다' → 참여 신청(074_party_rsvp.sql, doory_private.party_day.open: null=모으는 중, 18:05부터 신청 1명 이상이면 자동으로 열림, true/false로 직접 정할 수 있음). 18시에 댓글까지 세어 open 정하기
+## 4일차 영상·포스터 (사용자 12/25 00:53, 01:12 "아침에 올려서 오후 6시까지 참여 의사가 있으면 9시에 연다")
+- /home/claude/d4: doory_day4.mp4(50.6초), cover.jpg, post.txt(글 6개), poster/doory_party_feed·story·square.png. 촬영 doory3d/capd4.py(/tmp/runb.sh), 조립 comp.py·audio.py·render.py
+- 올리기 전: score_today.json에 오늘 숫자 한 줄 추가(어제 줄은 그대로 → 늘어난 수 표시) → comp.py → render.py 0/1 score → list.txt로 이어 붙이기
+- 새벽 2~6시엔 미니미가 졸린 얼굴이 되니 촬영은 그 시각 피하거나 lateNight 끄기
