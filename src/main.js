@@ -2690,6 +2690,7 @@ function tick() {
   else selRing.visible = false;
   { let n = 0; if (view === 'decorate' && multiOn) for (const k of multiSel) { if (k === selected || !itemMeshes[k]) continue; let rg = multiRings[n]; if (!rg) { rg = new THREE.Mesh(selRing.geometry, new THREE.MeshBasicMaterial({ color: 0xff6b9a, transparent: true, opacity: 0.85, depthWrite: false })); rg.rotation.x = -Math.PI / 2; scene.add(rg); multiRings.push(rg); } const o = itemMeshes[k]; rg.visible = true; rg.position.set(o.position.x, 0.06, o.position.z); rg.scale.setScalar((o.userData.r || 1) * 0.9); n++; }
     for (let k = n; k < multiRings.length; k++) multiRings[k].visible = false; }
+  if (lazyRoom && !townOn()) lateRoom();
   if (townOn()) { townTick(t, dt); if (townShade() && ++shN >= GFX[gfx][1]) { shN = 0; renderer.shadowMap.needsUpdate = true; } renderer.render(townScene(), townCam()); townLabels(); requestAnimationFrame(tick); return; }
   stepTopView(dt); stepFit(dt);
   stepLift(dt);
@@ -2705,11 +2706,14 @@ async function loadMineRetry() {
   let last; for (let i = 0; i < 3; i++) { try { return await store.loadMyRoom(); } catch (e) { last = e; if (i < 2) { const sp = document.querySelector('#splash .spMsg, #splash small'); if (sp) sp.textContent = `연결이 느려요… 다시 시도하는 중 (${i + 2}/3)`; await new Promise((r) => setTimeout(r, 800 * (i + 1))); } } }
   throw last;
 }
+// 처음 온 사람은 바로 동네로 가요: 보이지 않을 방은 나중에, 정말 볼 때 만들어요
+let lazyRoom = false; const lateRoom = () => { if (lazyRoom) { lazyRoom = false; rebuild(); } };
+const freshVisitor = () => { try { return store.supports.town && !location.search.replace(/[?&]r=\w+/, '') && !location.hash && pref('townSkip') !== '1' && !Object.keys(localStorage).some((k) => /^sb-.*auth-token/.test(k)); } catch (e) { return false; } };
 async function boot() {
   view = 'loading';
   state.draft = { id: 'draft', name: '', bio: '', tags: [], wall: 'sky', floor: 'wood', shirt: SHIRTS[0], hair: HAIRS[0], items: starterItems(), pick: 0 }; wearStarter(STARTERS[Math.floor(Math.random() * STARTERS.length)]);
   const iP = store.init(), mP = iP.then(() => loadMineRetry()); iP.catch(() => {}); mP.catch(() => {}); // 방을 그리는 동안 내 방도 같이 불러와요
-  rebuild(); tick(); try { performance.mark('doory:scene'); } catch (e) {}
+  if (freshVisitor()) lazyRoom = true; else { rebuild(); tick(); } try { performance.mark('doory:scene'); } catch (e) {}
   try { await iP; try { performance.mark('doory:auth'); } catch (e) {} } catch (e) { $('card').innerHTML = '<div class="who"><h1>문을 열지 못했어요</h1><p>잠시 뒤 새로고침해 주세요.</p></div>'; if (window.__spShow) window.__spShow('net'); return; }
   let mine = null;
   try { mine = await mP; try { performance.mark('doory:room'); } catch (e) {} }
@@ -2718,9 +2722,9 @@ async function boot() {
     $('retry').onclick = () => { $('card').innerHTML = ''; bootLoad(); }; if (window.__spShow) window.__spShow('room');
     return;
   }
-  afterLoad(mine);
+  const w = lazyRoom; if (w && (mine || urlRoom || urlSalon || urlPost || urlSet)) lateRoom(); afterLoad(mine); if (w) tick();
 }
-async function bootLoad() { try { afterLoad(await loadMineRetry()); } catch (e) { toast('아직 연결이 안 돼요'); } }
+async function bootLoad() { try { const w = lazyRoom; lateRoom(); if (w) tick(); afterLoad(await loadMineRetry()); } catch (e) { toast('아직 연결이 안 돼요'); } }
 var friendNewIds = [];
 function feedDot(n) { const b = document.querySelector('[data-go=feed]'); if (!b) return; let d = b.querySelector('.navDot'); if (!n) { if (d) d.remove(); b.removeAttribute('aria-description'); return; } if (!d) { d = document.createElement('b'); d.className = 'navDot'; b.appendChild(d); } d.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-description', `열쇠친구 새 글 ${n}개`); }
 async function checkFriendPosts() {
@@ -2744,7 +2748,7 @@ function afterLoad(mine) { setTimeout(loadHandle, 0); if (mine) setTimeout(keepP
   const target = urlRoom && (!mine || urlRoom !== mine.id) ? urlRoom : null; if (urlSalon) { state.toSalon = true; if (!mine) setTimeout(() => { if (view === 'onboard') { state.toSalon = false; enterSalon(); } }, 300); }
   if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 60) : starterItems() }; state.returnTo = target; startMine(); }
   else if (target) { view = 'surf'; enterRoomById(target); }
-  else { view = 'onboard'; obStep = 0; rebuild(); if (store.supports.town && pref('townSkip') !== '1' && !urlSalon && !urlPost && !urlSet) openTown({ first: true }); }
+  else { view = 'onboard'; obStep = 0; if (!lazyRoom) rebuild(); if (store.supports.town && pref('townSkip') !== '1' && !urlSalon && !urlPost && !urlSet) openTown({ first: true }); }
   if (urlSet) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => receiveSet(urlSet), 1500); }
   if (urlPost && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ postId: urlPost }), 1200); }
 }
