@@ -15,7 +15,8 @@ self.addEventListener('fetch', (e) => {
   // 화면: 새 버전을 4초까지만 기다리고, 늦으면 저장해 둔 화면으로 먼저 열어요
   if (e.request.mode === 'navigate' && !/[^/]\.html$/.test(u.pathname.replace(/index\.html$/, '')) && !/[?&]r=/.test(u.search)) {
     const net = fetch(e.request).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put('./', copy)); } return r; }); net.catch(() => {});
-    const old = () => caches.match('./'), wait = new Promise((ok) => setTimeout(ok, 4000)).then(old).then((h) => h || net);
+    const old = async () => { const h = await caches.match('./'); if (!h) return h; const m = (await h.clone().text()).match(/src="(app\.[0-9a-f]+\.js)"/); return m && !(await caches.match(m[1])) ? undefined : h; }, // 앱 파일이 남아 있을 때만 저장해 둔 화면을 써요
+      wait = new Promise((ok) => setTimeout(ok, 4000)).then(old).then((h) => h || net);
     e.respondWith(Promise.race([net.catch(() => old().then((h) => h || Response.error())), wait])); return;
   }
   e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match('./'))));
