@@ -848,7 +848,7 @@ const sheetTitle = document.getElementById('sheetTitle'), sheetBody = document.g
 let lastFocus = null;
 var lastSheet = '';
 const TOSS = !!window.__toss;
-function openSheet(title, body, extraHTML = '') { if (TOSS && !window.__toss.touched()) { sheetExtra.innerHTML = extraHTML; return; } if (!sheet.classList.contains('open')) lastFocus = document.activeElement; sheetTitle.textContent = noEmo(title); sheetBody.textContent = body; sheetExtra.innerHTML = extraHTML; if (lastSheet !== title) { sheet.scrollTop = 0; sheetExtra.scrollTop = 0; } lastSheet = title; sheet.classList.add('open'); sheetTitle.tabIndex = -1; setTimeout(() => { if (!sheet.contains(document.activeElement)) sheetTitle.focus({ preventScroll: true }); }, 30); }
+function openSheet(title, body, extraHTML = '') { if (TOSS && !window.__toss.touched()) { sheetExtra.innerHTML = extraHTML; return; } if (!sheet.classList.contains('open')) lastFocus = document.activeElement; sheetBody.style.display = ''; sheetTitle.textContent = noEmo(title); sheetBody.textContent = body; sheetExtra.innerHTML = extraHTML; if (lastSheet !== title) { sheet.scrollTop = 0; sheetExtra.scrollTop = 0; } lastSheet = title; sheet.classList.add('open'); sheetTitle.tabIndex = -1; setTimeout(() => { if (!sheet.contains(document.activeElement)) sheetTitle.focus({ preventScroll: true }); }, 30); }
 document.getElementById('sheetClose').addEventListener('click', () => sheet.classList.remove('open'));
 const toastEl = document.getElementById('toast'); let toastT;
 let toastLock = 0;
