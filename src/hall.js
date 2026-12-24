@@ -61,5 +61,5 @@ export function openDoor(id, x, y, o) { const { pv, pn } = door.userData; pn.mat
 export function shutDoor() { if (door) door.visible = false; }
 export function hallTick(S, t, dt, cam, d) { const y = floorY(1) + S.y; if (door.visible) { door.userData.t = Math.min(1, door.userData.t + dt * 2.6); const q = door.userData.t; door.userData.pv.rotation.y = -1.75 * (1 - (1 - q) * (1 - q)); }
   arrow.position.set(unitX(S.i) + DX, floorY(S.f) + 3.08 + (C.calm() ? 0 : Math.abs(Math.sin(t * 3.4)) * 0.14), 0.45); arrow.rotation.y = C.calm() ? 0 : t * 1.4; sun.position.set(S.x + 6, y + 4.6, 13); sun.target.position.set(S.x, y + 1, 0.4); amb.position.set(S.x + 0.2, y + 2.9, 2.2);
-  for (const m of M.values()) { C.limbs(m, false, t); m.userData.body.position.y = Math.abs(Math.sin(t * 2 + m.userData.i)) * 0.05; }
+  for (const m of M.values()) { C.limbs(m, false, t); m.userData.body.position.y = 0; }
   cam.position.set(S.x + d * 0.3, y + 1.45 + d * 0.13, d * 0.944); cam.lookAt(S.x, y + 1.45, 0.3); cam.updateMatrixWorld(); }
