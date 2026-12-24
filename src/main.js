@@ -12,7 +12,7 @@ import { initPlay, openPlay, quit as quitPlay } from './play.js';
 import { initDiary, openDiaryBook } from './diary.js';
 import { initAlbum, openAlbum } from './album.js';
 import { _party } from './party.js';
-import { initTown, partyLink, townShade, townWishes, openFits, openTown, closeTown, townOn, freeSpot, townTick, townLabels, townBusy, townScene, townCam, settle as townSettle, size as townSize, _town } from './town.js';
+import { initTown, townShade, townWishes, openFits, openTown, closeTown, townOn, freeSpot, townTick, townLabels, townBusy, townScene, townCam, settle as townSettle, size as townSize, _town } from './town.js';
 import { initLife, openLife, openOpen, openFans, seg as audSeg, bindSeg as bindAud } from './life.js';
 import { initAccount, openJoin, openLogin, openAccount } from './account.js';
 import { BAD, hasBad, cleanSay, BadWordError } from './badwords.js';
@@ -2708,7 +2708,7 @@ async function loadMineRetry() {
 }
 // 처음 온 사람은 바로 동네로 가요: 보이지 않을 방은 나중에, 정말 볼 때 만들어요
 let lazyRoom = false; const lateRoom = () => { if (lazyRoom) { lazyRoom = false; rebuild(); } };
-const freshVisitor = () => { try { return store.supports.town && !location.search.replace(/[?&]r=\w+/, '') && (!location.hash || location.hash === '#party') && pref('townSkip') !== '1' && !Object.keys(localStorage).some((k) => /^sb-.*auth-token/.test(k)); } catch (e) { return false; } };
+const freshVisitor = () => { try { return store.supports.town && !location.search.replace(/[?&]r=\w+/, '') && !location.hash && pref('townSkip') !== '1' && !Object.keys(localStorage).some((k) => /^sb-.*auth-token/.test(k)); } catch (e) { return false; } };
 async function boot() {
   view = 'loading';
   state.draft = { id: 'draft', name: '', bio: '', tags: [], wall: 'sky', floor: 'wood', shirt: SHIRTS[0], hair: HAIRS[0], items: starterItems(), pick: 0 }; wearStarter(STARTERS[Math.floor(Math.random() * STARTERS.length)]);
@@ -2750,7 +2750,6 @@ function afterLoad(mine) { setTimeout(loadHandle, 0); if (mine) setTimeout(keepP
   else if (target) { view = 'surf'; enterRoomById(target); }
   else { view = 'onboard'; obStep = 0; if (!lazyRoom) rebuild(); if (store.supports.town && pref('townSkip') !== '1' && !urlSalon && !urlPost && !urlSet) openTown({ first: true }); }
   if (urlSet) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => receiveSet(urlSet), 1500); }
-  if (location.hash === '#party' && store.supports.town && !TOSS) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(partyLink, mine ? 900 : 300); }
   if (urlPost && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ postId: urlPost }), 1200); }
 }
 if (store.supports.news) initNews({ card: postCard, esc, ic, store, ago, me: () => state.me, blocked: (id) => state.blocked.has(id), friend: (id) => isFriend(id), face: (id) => `<span class="hubAva" data-face="${esc(id)}">${faceSvg(0xc7a0ff)}</span>`, fill: (el) => fillFaces(el),
