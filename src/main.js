@@ -121,7 +121,7 @@ const SAMPLES = [
     notes: [] },
 ];
 const PRESETS = THEMES;
-const presetPic = (k) => { const K = Object.keys(PRESETS); return `<span class="sw pic" style="background-image:url(furn.themes3.webp);background-size:${K.length * 100}% 100%;background-position:${K.indexOf(k) / (K.length - 1) * 100}% 0"></span>`; };
+const presetPic = (k) => { const K = [...Object.keys(PRESETS), '']; return `<span class="sw pic" style="background-image:url(furn.themes4.webp);background-size:${K.length * 100}% 100%;background-position:${K.indexOf(k) / (K.length - 1) * 100}% 0"></span>`; };
 const WALL_TYPES = ['poster', 'wallshelf', 'garland', 'neon', 'sunrise', ...RM.WALL_TYPES2];
 const COLORABLE = ['poster', 'garland', 'bed', 'chair', 'rug', 'sofa', 'beanbag', 'cat', 'gift', 'fridge', 'cushion', 'starrug', ...RM.COLORABLE2];
 const ITEM_COLORS = [0xff8fab, 0xffb3c6, 0xff6b6b, 0xff9f5a, 0xffd166, 0xfff1a8, 0x7cc576, 0x3fae8a, 0x7ec8e3, 0x8ec5ff, 0x4a6fd8, 0xc7a0ff, 0x9b6bd6, 0xe9a35b, 0x8a5a3c, 0x5a4d6b, 0x2b2340, 0xbfc5d2, 0xfff7ef, 0xffffff];
@@ -1245,7 +1245,7 @@ function renderOnboard(card) {
     for (const b of card.querySelectorAll('[data-skin]')) b.onclick = () => { draftWear().skin = +b.dataset.skin; redo(); };
     for (const b of card.querySelectorAll('[data-ob]')) b.onclick = () => { d.pick = -1; draftWear()[b.dataset.ob] = b.dataset.v; redo(); };
   } else {
-    card.innerHTML = `<div class="ob">${dots}<h1>어떤 방에서 시작할까요?</h1><p>나중에 얼마든지 바꿀 수 있어요.</p><div class="drawer"><button class="item ${d.start ? '' : 'sel'}" data-start="" aria-pressed="${!d.start}"><span class="sw pic" style="background-image:url(${surfPic('w', 'sky')})"></span>포근한 방</button>${Object.entries(PRESETS).map(([k, p]) => `<button class="item ${d.start === k ? 'sel' : ''}" data-start="${k}" aria-pressed="${d.start === k}">${presetPic(k)}${p.name}</button>`).join('')}</div><div class="actions"><button class="btn" id="obBack">이전</button><button class="btn primary" id="obNext">다음</button></div></div>`;
+    card.innerHTML = `<div class="ob">${dots}<h1>어떤 방에서 시작할까요?</h1><p>나중에 얼마든지 바꿀 수 있어요.</p><div class="drawer"><button class="item ${d.start ? '' : 'sel'}" data-start="" aria-pressed="${!d.start}">${presetPic('')}포근한 방</button>${Object.entries(PRESETS).map(([k, p]) => `<button class="item ${d.start === k ? 'sel' : ''}" data-start="${k}" aria-pressed="${d.start === k}">${presetPic(k)}${p.name}</button>`).join('')}</div><div class="actions"><button class="btn" id="obBack">이전</button><button class="btn primary" id="obNext">다음</button></div></div>`;
     for (const b of card.querySelectorAll('[data-start]')) b.onclick = () => { const k = b.dataset.start, p = PRESETS[k], x = card.querySelector('.drawer').scrollLeft; d.start = k; d.wall = p ? p.wall : 'sky'; d.floor = p ? p.floor : 'wood'; const lk = {}, w0 = draftWear(); for (const q of [...LOOK_KEYS, 'skin']) if (w0[q] !== undefined) lk[q] = w0[q]; d.items = [...(p ? p.items.map((q) => ({ ...q })) : starterItems()).filter((q) => q.type !== '_wear'), { type: '_wear', x: 0, z: 0, r: 0, ...lk, curtain: (p && p.curtain) || '', area: (p && p.area) || 0, glow: (p && p.glow) || 'none', big: 1 }]; rebuild(); const dr = card.querySelector('.drawer'); if (dr) dr.scrollLeft = x; };
   }
   const back = $('obBack'); if (back) back.onclick = () => { obStep--; renderUI(); };
@@ -1347,7 +1347,7 @@ function showGift() {
     setPref('gift' + k, '1'); refreshCoins();
     toast(ok ? '🎄 메리 크리스마스! 선물상자에서 열쇠코인 3개가 나왔어요 🔑×3' : '🎄 오늘 선물은 이미 열었어요. 내일 또 만나요!');
     setTimeout(() => b.remove(), reduce.matches ? 300 : 1600); };
-  document.body.appendChild(b); if (bgm && musicOn) bgm.jingle('bells');
+  ((innerWidth < 900 && document.querySelector('.roomActs')) || document.body).appendChild(b); if (bgm && musicOn) bgm.jingle('bells');
 }
 async function doCheckIn() {
   try { const ok = await store.checkIn(); if (!ok) return; const days = await store.myCheckins(); const n = streakOf(days); refreshCoins();
