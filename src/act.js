@@ -24,7 +24,7 @@ export function step(t, calm, dt = 0.05) { for (const m of [...live]) { const U 
     if (a.ry != null) { const w = Math.atan2(Math.sin(a.ry - m.rotation.y), Math.cos(a.ry - m.rotation.y)); m.rotation.y += w * (calm ? 1 : Math.min(1, dt * 9)); U.heading = m.rotation.y; }
     const inn = ease(e / 0.28), out = a.d ? ease((a.d - e) / 0.3) : 1, k = Math.min(inn, out), w = calm ? 0 : 1, A = U.arms, L = U.legs, B = U.body, H = U.head, mix = (p, q) => p + (q - p) * k; let l = [0, 0, -0.12], r = [0, 0, 0.12], y = 0, bx = 0, by = 0, bz = 0, hx = 0, hy = 0, hz = 0, g0 = 0, g1 = 0, px = 0; const S = Math.sin, s = (f, p = 0) => S(e * f + p) * w;
     if (a.k === 'hi') { r = [-0.2, 0, 2.02 + s(13) * 0.34]; l = [0, 0, -0.35]; bz = -0.05 + s(6.5) * 0.03; hz = 0.12; y = Math.abs(s(6.5)) * 0.05; }
-    else if (a.k === 'five') { l = [-0.35, 0, -2.1]; r = [-0.35, 0, 2.1]; y = Math.abs(s(8)) * 0.16; }
+    else if (a.k === 'five') { l = [-1.85, 0, -0.12]; r = [-1.85, 0, 0.12]; bx = 0.08; y = Math.abs(s(8)) * 0.16; }
     else if (a.k === 'heart') { l = [-0.2, 0, -2.2]; r = [-0.2, 0, 2.2]; bz = s(4.5) * 0.09; hz = -s(4.5) * 0.08; }
     else if (a.k === 'love') { l = [-1.75, 0, 0.42]; r = [-1.75, 0, -0.42]; bz = s(5) * 0.1; hz = 0.16 + s(5) * 0.06; g1 = -0.55 * Math.max(0, s(2.5)); y = Math.abs(s(5)) * 0.05; }
     else if (a.k === 'laugh') { l = [-1.05, 0, 0.42]; r = [-1.05, 0, -0.42]; bx = -0.16 + s(17) * 0.04; hx = -0.2 + s(17) * 0.06; y = Math.abs(s(17)) * 0.05; }
