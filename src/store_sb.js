@@ -482,12 +482,16 @@ export async function salonInvite(id, to) { await rpc('salon_invite', { p_room: 
 supports.stays = true;
 const toGift = (g) => ({ id: g.id, by: g.by, who: g.who, at: Date.parse(g.at), open: g.open, kind: g.kind, body: g.body || '' });
 export async function giftsOf(room) { return (must(await withTimeout(sbc().rpc('room_gifts_of', { p_room: room }))) || []).map(toGift); }
-export async function giftSend(room, kind, body) { return must(await sbc().rpc('room_gift_send', { p_room: room, p_kind: kind, p_body: String(body || '').slice(0, 40) })); }
+export async function giftSend(room, kind, body) { const r = must(await sbc().rpc('room_gift_send', { p_room: room, p_kind: kind, p_body: String(body || '').slice(0, 40) })); pushPoke(); return r; }
+export async function drawList() { return (must(await withTimeout(sbc().rpc('draw_list'))) || []).map((q) => ({ ...q, at: Date.parse(q.at) })); }
+export async function drawPost(word, art) { return must(await sbc().rpc('draw_post', { p_word: word, p_art: art })); }
+export async function drawGuess(id, word) { const r = must(await sbc().rpc('draw_guess', { p_id: id, p_word: String(word).slice(0, 10) })); if (r.ok) pushPoke(); return r; }
+export async function drawDel(id) { must(await sbc().rpc('draw_del', { p_id: id })); }
 export async function roomLike(room, on) { return must(await sbc().rpc('room_like', { p_room: room, p_on: !!on })); }
 export async function memoryBox() { return (must(await withTimeout(sbc().rpc('memory_box'))) || []).map((e) => ({ ...e, at: Date.parse(e.at), body: e.body || '' })); }
 export async function secretInfo(room) { return must(await withTimeout(sbc().rpc('secret_info', { p_room: room }))) || { on: false }; }
 export async function secretSet(spot, body) { must(await sbc().rpc('secret_set', { p_spot: spot, p_body: body })); }
-export async function secretTry(room, spot) { return must(await sbc().rpc('secret_try', { p_room: room, p_spot: spot })); }
+export async function secretTry(room, spot) { const r = must(await sbc().rpc('secret_try', { p_room: room, p_spot: spot })); if (r.hit) pushPoke(); return r; }
 export async function roomCards(ids) { return must(await withTimeout(sbc().rpc('room_cards', { p_ids: ids }))) || {}; }
 export async function giftOpen(id) { return toGift(must(await sbc().rpc('room_gift_open', { p_id: id }))); }
 export async function staysOf(room) { return must(await withTimeout(sbc().from('stays').select('*').eq('room', room).order('created_at', { ascending: false }).limit(8))).map((s) => ({ by: s.author, text: s.body, x: s.x, z: s.z, who: s.name, shirt: s.shirt, hair: s.hair, wear: s.wear, at: Date.parse(s.created_at) })); }
