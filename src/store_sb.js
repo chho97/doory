@@ -224,12 +224,14 @@ export function joinLive(roomId, me, h) {
       .on('broadcast', { event: 'emote' }, ({ payload }) => h.emote(payload))
       .on('broadcast', { event: 'say' }, ({ payload }) => h.say && h.say(payload))
       .on('broadcast', { event: 'poke' }, ({ payload }) => { if (payload && payload.to === uid && h.poke) h.poke(payload); })
+      .on('broadcast', { event: 'near' }, ({ payload }) => { if (payload && payload.to === uid && h.near) h.near(payload); })
       .subscribe(async (st) => { if (st === 'SUBSCRIBED') { try { await ch.track({ id: uid, ...me }); } catch (e) {} } });
   } catch (e) { return null; }
   return {
     move: (x, z, pose) => { me.x = x; me.z = z; me.pose = pose || null; ch.send({ type: 'broadcast', event: 'move', payload: { id: uid, x, z, pose: pose || null } }); ch.track({ id: uid, ...me }).catch(() => {}); },
     emote: (e) => ch.send({ type: 'broadcast', event: 'emote', payload: { id: uid, e } }),
     poke: (to) => ch.send({ type: 'broadcast', event: 'poke', payload: { id: uid, to, name: String(me.name || '').slice(0, 12) } }),
+    near: (to, k) => ch.send({ type: 'broadcast', event: 'near', payload: { id: uid, to, k } }),
     say: (text) => ch.send({ type: 'broadcast', event: 'say', payload: { id: uid, text: String(text).slice(0, 40) } }),
     leave: () => { try { sbc().removeChannel(ch); } catch (e) {} },
   };
