@@ -2673,7 +2673,10 @@ let glLost = 0;
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost) return; glLost = Date.now(); setPref('gfx', new Date().toDateString() + '|' + 2); let b = $('glBack'); if (!b) { b = document.createElement('div'); b.id = 'glBack'; b.setAttribute('role', 'status'); document.body.appendChild(b); } b.textContent = '방을 다시 그리는 중이에요'; b.hidden = false;
   const again = () => { if (!glLost) return; if (document.hidden) return setTimeout(again, 1500); let n = 0; try { n = +sessionStorage.getItem('doory.gl') || 0; sessionStorage.setItem('doory.gl', String(n + 1)); } catch (x) {} if (n < 2) location.reload(); else { b.innerHTML = '3D 화면을 띄우지 못했어요. <button>다시 열기</button>'; b.querySelector('button').onclick = () => location.reload(); } }; setTimeout(again, 3500); });
 renderer.domElement.addEventListener('webglcontextrestored', () => { glLost = 0; const b = $('glBack'); if (b) b.hidden = true; if (gfx < 2) setGfx(2); renderer.shadowMap.needsUpdate = true; rebuild(); wake(); });
-function tick() {
+// 한 장면에서 오류가 나도 화면이 멈추지 않게: 기록만 남기고 다음 장면을 이어 그려요
+let tickBad = 0;
+function tick() { try { tick0(); if (tickBad) tickBad--; } catch (e) { if (++tickBad < 60) { if (tickBad === 1) setTimeout(() => { throw e; }, 0); requestAnimationFrame(tick); } else throw e; } }
+function tick0() {
   if (glLost) { requestAnimationFrame(tick); return; }
   if (!paceOk()) { requestAnimationFrame(tick); return; }
   dancing = bgm.playing() !== 'off' && itemMeshes.some((g) => g.userData.spin);
