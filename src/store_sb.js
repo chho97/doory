@@ -14,9 +14,9 @@ export const setErrorHandler = (fn) => { onError = fn; };
 let freshUser = false;
 export async function init() {
   try { const mv = new URLSearchParams(location.search).get('move'); if (mv) { history.replaceState(null, '', location.pathname); const r = await sbc().auth.refreshSession({ refresh_token: mv }); if (r.error) window.__doory_moveFailed = true; else window.__doory_moved = true; } } catch (e) {}
-  let { data } = await sbc().auth.getSession();
+  let { data } = await withTimeout(sbc().auth.getSession(), 9000).catch(() => withTimeout(sbc().auth.getSession(), 9000));
   // 오래 비어 있어 지워진 손님 계정이면 이 기기에서 새로 시작해요(회원은 그대로)
-  if (data.session && data.session.user.is_anonymous !== false) { try { const g = await withTimeout(sbc().from('rooms').select('user_id').eq('user_id', data.session.user.id).maybeSingle(), 6000); if (!g.error && !g.data) { const u = await withTimeout(sbc().auth.getUser(), 6000); if (u.error && (u.error.status === 403 || u.error.status === 404 || /not.?found|does not exist/i.test(u.error.message || ''))) { await sbc().auth.signOut({ scope: 'local' }).catch(() => {}); data = { session: null }; } } } catch (e) {} }
+  if (data.session && data.session.user.is_anonymous !== false) { try { const g = await withTimeout(sbc().from('rooms').select('user_id').eq('user_id', data.session.user.id).maybeSingle(), 4000); if (!g.error && !g.data) { const u = await withTimeout(sbc().auth.getUser(), 4000); if (u.error && (u.error.status === 403 || u.error.status === 404 || /not.?found|does not exist/i.test(u.error.message || ''))) { await sbc().auth.signOut({ scope: 'local' }).catch(() => {}); data = { session: null }; } } } catch (e) {} }
   if (data.session) { uid = data.session.user.id; member = data.session.user.is_anonymous === false; }
   else if (/[?&](room|salon|post|set|inv|move)=/.test(location.search)) { await ensure(); freshUser = true; } // 링크로 온 손님은 바로 방에 들어가니 미리 만들어요
   return 'supabase';

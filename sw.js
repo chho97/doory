@@ -1,14 +1,22 @@
 // 도어리 오프라인 대비: 화면(HTML)은 새 버전을 먼저 받아 보고, 안 되면 저장해 둔 화면을 보여 줌.
 // 이름에 버전이 붙은 앱 파일(app.xxxx.js)과 글꼴은 한 번 받으면 저장해 두고 바로 씀(다시 받을 필요 없음).
 const CACHE = 'doory-v2';
+// 오래된 앱 파일·그림은 치워서 휴대폰 용량을 차지하지 않게 해요
+const trim = (c) => c.keys().then((ks) => { for (const [re, n] of [[/\/app\.[0-9a-f]+\.js$/, 3], [/\/furn\.[^/]+\.webp$/, 6]]) { const l = ks.filter((k) => re.test(new URL(k.url).pathname)); l.slice(0, Math.max(0, l.length - n)).forEach((k) => c.delete(k)); } });
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'icon-192.png']))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (/\/app\.[0-9a-f]+\.js$|\/fonts\/[^/]+\.woff2$/.test(u.pathname)) {
-    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; })));
+    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy).then(() => trim(c))); } return r; })));
     return;
+  }
+  // 화면: 새 버전을 4초까지만 기다리고, 늦으면 저장해 둔 화면으로 먼저 열어요
+  if (e.request.mode === 'navigate' && !/[^/]\.html$/.test(u.pathname.replace(/index\.html$/, '')) && !/[?&]r=/.test(u.search)) {
+    const net = fetch(e.request).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put('./', copy)); } return r; }); net.catch(() => {});
+    const old = () => caches.match('./'), wait = new Promise((ok) => setTimeout(ok, 4000)).then(old).then((h) => h || net);
+    e.respondWith(Promise.race([net.catch(() => old().then((h) => h || Response.error())), wait])); return;
   }
   e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match('./'))));
 });
