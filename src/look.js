@@ -1,24 +1,24 @@
 // Day 212: 미니미 디테일 — 무늬·하의·양말·새 옷·새 머리·눈동자 색·볼·머리핀·손에 든 것·등에 멘 것
-import * as W2 from './look2.js'; import * as W3 from './look3.js'; import * as W4 from './look4.js';
+import * as W2 from './look2.js'; import * as W3 from './look3.js'; import * as W4 from './look4.js'; import * as W5 from './look5.js';
 export { clearSkin, FC, FC0, okFc, fcFrom, fcHtml } from './look3.js'; export const sculpt = (g, head, fc, o) => W3.face(L, g, head, fc, o), LOCKS = (hs) => W3.own4(hs), lockHair = (hs, c, head) => W3.hair(L, hs, c, head);
-export { SKIRTS, SHOES2, GLASSES2, ERAS, FIT_KEYS, FIT0 } from './look2.js'; export { FACE_HAT5 } from './look4.js';
-export const HATS2 = { ...W2.HATS2, ...W4.HATS5 }, FITS = [...W4.FITS5, ...W2.FITS], sleeveCol = (top) => (top === 'santa' ? 0xcf2f3a : W2.sleeveCol(top));
+export { SKIRTS, SHOES2, GLASSES2, ERAS, FIT_KEYS, FIT0 } from './look2.js'; export const FACE_HAT5 = { ...W4.FACE_HAT5, ...W5.FACE_HAT6 };
+export const HATS2 = { ...W2.HATS2, ...W4.HATS5, ...W5.HATS6 }, FITS = [W4.FITS5[0], ...W5.FITS6, ...W4.FITS5.slice(1), ...W2.FITS], sleeveCol = (top) => (top === 'santa' ? 0xcf2f3a : top === 'apron' ? 0xfff8ec : top === 'space' ? 0xf3f5fa : W2.sleeveCol(top));
 let L = null; export const initLook = (ctx) => { L = ctx; L.patDot = (c) => patMat('dot', c, 8, 5); };
-export const shoeParts = (k, lg) => W2.shoeParts(L, k, lg), hatParts = (h, M, dome, head) => (W4.own(W4.HATS5, h) ? W4.hatParts(L, h, head) : W2.hatParts(L, h, M, dome, head)), glassParts = (k, head) => W2.glassParts(L, k, head);
+export const shoeParts = (k, lg) => W2.shoeParts(L, k, lg), hatParts = (h, M, dome, head) => (W5.own(W5.HATS6, h) ? W5.hatParts(L, h, head) : W4.own(W4.HATS5, h) ? W4.hatParts(L, h, head) : W2.hatParts(L, h, M, dome, head)), glassParts = (k, head) => W2.glassParts(L, k, head);
 export const PATS = { none: '무늬 없음', stripe: '줄무늬', gingham: '체크', dot: '물방울', heart: '하트', star: '별', flower: '꽃무늬', argyle: '마름모', smile: '스마일' };
 export const BOTS = { pants: '바지', jeans: '청바지', shorts: '반바지', skirt: '주름치마', wide: '통바지', ...W2.BOTS3 };
 export const SOCKS = { none: '없음', ankle: '발목 양말', knee: '긴 양말', stripe: '줄무늬 양말', warmer: '레그워머' };
 export const PINS = { none: '없음', clip: '실핀', star: '별 핀', heart: '하트 핀', flower: '꽃 핀', band: '머리띠', bow: '큰 리본' };
 export const CHEEKS = { none: '없음', freckle: '주근깨', mole: '눈물점', heart: '하트', star: '별', bandaid: '반창고' };
-export const HOLDS = { none: '빈손', coffee: '커피', bouquet: '꽃다발', balloon: '풍선', book: '책', teddy: '곰인형', bread: '붕어빵', camera: '카메라', lantern: '손전등', icecream: '아이스크림', ...W2.HOLDS3, ...W4.HOLDS5 };
+export const HOLDS = { none: '빈손', coffee: '커피', bouquet: '꽃다발', balloon: '풍선', book: '책', teddy: '곰인형', bread: '붕어빵', camera: '카메라', lantern: '손전등', icecream: '아이스크림', ...W2.HOLDS3, ...W4.HOLDS5, ...W5.HOLDS6 };
 export const BAGS = { none: '없음', scarf: '목도리', backpack: '배낭', cross: '크로스백', wings: '날개', cape: '망토', ...W4.BAGS5 };
-export const TOPS2 = { knit: '꽈배기 니트', overall: '멜빵바지', uniform: '교복', sailor: '세일러', jersey: '운동복', ...W2.TOPS3, ...W3.TOPS4, ...W4.TOPS5 };
+export const TOPS2 = { knit: '꽈배기 니트', overall: '멜빵바지', uniform: '교복', sailor: '세일러', jersey: '운동복', ...W2.TOPS3, ...W3.TOPS4, ...W4.TOPS5, ...W5.TOPS6 };
 export const HAIR2 = { part: '가르마', wave: '물결 머리', braid: '땋은 머리', curl: '뽀글 머리', hime: '일자 앞머리', wolf: '울프컷', ...W2.HAIR3, ...W3.HAIR4 };
 export const EYES2 = { spark: '별빛', cat: '고양이 눈', sleepy: '나른' };
 export const EYEC = [0, 0x7a4a2a, 0x2f6fb5, 0x3f8f5f, 0x8a5fb8, 0xb5402f, 0xc9962b];
 export const BOTC = [0x4f64c4, 0x3a3550, 0xc8a987, 0xf1ece2, 0x7a4a2a, 0xd9536a, 0x4f8a6a, 0xffb3c6];
 export const HSHAPE2 = { part: [50, 96, 112, 0, 3], wave: [63, 108, 96, 4, 6], braid: [62, 97, 112, 4, 5], curl: [62, 100, 112, 3, 9], hime: [72, 112, 96, 0.4, 18], wolf: [62, 98, 116, 7, 8], ...W2.HSHAPE3, ...W3.HSHAPE4 };
-export const LONG2 = ['knit', 'uniform', 'sailor', 'jersey', ...W2.LONG3, ...W3.LONG4, ...W4.LONG5];
+export const LONG2 = ['knit', 'uniform', 'sailor', 'jersey', ...W2.LONG3, ...W3.LONG4, ...W4.LONG5, ...W5.LONG6];
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 // 저장된 값에서 아는 것만 골라요
 export function lookOf(w) { const pick = (o, k, d) => (has(o, k) ? k : d); return { pat: pick(PATS, w.pat, 'none'), bot: pick(BOTS, w.bot, 'pants'), botC: BOTC[+w.botC] !== undefined && Number.isInteger(+w.botC) ? +w.botC : 0, sock: pick(SOCKS, w.sock, 'none'), pin: pick(PINS, w.pin, 'none'), cheek: pick(CHEEKS, w.cheek, 'none'), hold: pick(HOLDS, w.hold, 'none'), bag: pick(BAGS, w.bag, 'none'), eyeC: Number.isInteger(+w.eyeC) && EYEC[+w.eyeC] !== undefined ? +w.eyeC : 0, fc: null }; }
@@ -55,6 +55,7 @@ export function skirt(body, o, fold) { const c = BOTC[o.botC]; if (o.bot !== 'sk
 // ── 새 웃옷 ──
 export function topParts(top, shirt, body, o) {
   if (top === 'zipjk') return W3.zipjk(L, shirt, body);
+  if (W5.own(W5.TOPS6, top)) return W5.topParts(L, top, shirt, body, o, patMat);
   if (W4.own(W4.TOPS5, top)) return W4.topParts(L, top, shirt, body, o, patMat);
   if (W2.own(W2.TOPS3, top)) return W2.topParts(L, top, shirt, body, o, patMat);
   const { THREE, add, lathe, lat, mat, cloth, rbox, RoundedBoxGeometry } = L, C = (k) => new THREE.Color(shirt).lerp(new THREE.Color(0xffffff), k).getHex(), D = (k) => new THREE.Color(shirt).offsetHSL(0, 0.02, -k).getHex(), M = (g, m, x = 0, y = 0, z = 0) => add(new THREE.Mesh(g, m), x, y, z, body), W = mat(0xffffff, { roughness: 0.85 });
@@ -67,7 +68,7 @@ export function topParts(top, shirt, body, o) {
   else if (top === 'jersey') { torso(mat(shirt, { roughness: 0.62 }), 1.03); M(new RoundedBoxGeometry(0.018, 0.72, 0.016, 1, 0.005), mat(0xe9edf2, { metalness: 0.5, roughness: 0.35 }), 0, 0.97, 0.303).rotation.x = -0.05; const nk = M(lathe([[0.001, 0.075], [0.165, 0.07], [0.18, 0.02], [0.185, -0.03], [0.001, -0.04]]), mat(D(0.05), { roughness: 0.62 }), 0, 1.4); nk.scale.z = 0.88; const hm = M(new THREE.TorusGeometry(0.392, 0.022, 8, 36), W, 0, 0.62); hm.rotation.x = Math.PI / 2; hm.scale.y = 0.8; const lg = L.texOnce('jl', () => L.canvasTex(64, 64, (c) => { c.clearRect(0, 0, 64, 64); c.fillStyle = '#fff'; c.beginPath(); c.arc(24, 38, 15, 0, 7); c.fill(); c.fillRect(33, 8, 7, 45); }, [1, 1])); const l = M(new THREE.PlaneGeometry(0.12, 0.12), new THREE.MeshStandardMaterial({ map: lg, transparent: true }), 0.17, 1.12, 0.292); l.rotation.set(-0.08, 0.3, 0); l.castShadow = false; }
 }
 // 소매 줄(운동복)·소맷단(니트)
-export function sleeveParts(top, shirt, piv) { if (top === 'zipjk') return W3.zipSleeve(L, shirt, piv); if (W4.own(W4.TOPS5, top)) return W4.sleeveParts(L, top, shirt, piv); if (W2.own(W2.TOPS3, top)) return W2.sleeveParts(L, top, shirt, piv); const { THREE, add, mat } = L; if (top === 'jersey') for (const dx of [-0.03, 0.03]) { const s = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.36, 3, 6), mat(0xffffff)), 0.1 * Math.sign(piv.position.x), -0.19, dx, piv); s.castShadow = false; } if (top === 'knit' || top === 'sailor' || top === 'uniform') { const t = add(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 8, 22), mat(top === 'uniform' ? 0xffffff : new THREE.Color(shirt).offsetHSL(0, 0.02, -0.07).getHex(), { roughness: 0.95 })), 0, -0.395, 0, piv); t.rotation.x = Math.PI / 2; } }
+export function sleeveParts(top, shirt, piv) { if (top === 'zipjk') return W3.zipSleeve(L, shirt, piv); if (W5.own(W5.TOPS6, top)) return W5.sleeveParts(L, top, shirt, piv); if (W4.own(W4.TOPS5, top)) return W4.sleeveParts(L, top, shirt, piv); if (W2.own(W2.TOPS3, top)) return W2.sleeveParts(L, top, shirt, piv); const { THREE, add, mat } = L; if (top === 'jersey') for (const dx of [-0.03, 0.03]) { const s = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.36, 3, 6), mat(0xffffff)), 0.1 * Math.sign(piv.position.x), -0.19, dx, piv); s.castShadow = false; } if (top === 'knit' || top === 'sailor' || top === 'uniform') { const t = add(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 8, 22), mat(top === 'uniform' ? 0xffffff : new THREE.Color(shirt).offsetHSL(0, 0.02, -0.07).getHex(), { roughness: 0.95 })), 0, -0.395, 0, piv); t.rotation.x = Math.PI / 2; } }
 // ── 새 머리 ──
 export function hairParts(hs, hair, head, H) {
   if (W2.own(W2.HAIR3, hs)) return W2.hairParts(L, hs, hair, head, H);
@@ -109,7 +110,7 @@ export function eyeLid(kind, sx, skin, head) { const { THREE, add } = L; if (kin
 // ── 손에 든 것 (오른손) ──
 export function holdParts(k, arm) {
   const { THREE, add, lathe, mat, cloth, RoundedBoxGeometry } = L; if (k === 'none') return 0; const G = new THREE.Group(), T = -0.8; G.position.set(0, -0.5, 0.05); G.rotation.x = -T; arm.add(G); const M = (g, m, x = 0, y = 0, z = 0, p = G) => add(new THREE.Mesh(g, m), x, y, z, p), S = (r, c, x, y, z, s, o) => { const q = M(new THREE.SphereGeometry(r, 18, 12), mat(c, o || {}), x, y, z); if (s) q.scale.set(...s); return q; };
-  if (W4.own(W4.HOLDS5, k)) W4.holdParts(L, k, M, G); else if (W2.own(W2.HOLDS3, k)) W2.holdParts(L, k, M, G);
+  if (W5.own(W5.HOLDS6, k)) W5.holdParts(L, k, M, G); else if (W4.own(W4.HOLDS5, k)) W4.holdParts(L, k, M, G); else if (W2.own(W2.HOLDS3, k)) W2.holdParts(L, k, M, G);
   else if (k === 'coffee') { M(lathe([[0.001, 0.2], [0.085, 0.2], [0.066, -0.05], [0.001, -0.05]]), mat(0xfffaf0), 0, 0, 0.05); M(lathe([[0.001, 0.14], [0.086, 0.14], [0.074, 0.02], [0.001, 0.02]]), mat(0x9a6a44, { roughness: 0.95 }), 0, 0, 0.05); M(lathe([[0.001, 0.245], [0.07, 0.24], [0.095, 0.205], [0.095, 0.19], [0.001, 0.19]]), mat(0x3a3035, { roughness: 0.4 }), 0, 0, 0.05); }
   else if (k === 'bouquet') { const c = M(new THREE.ConeGeometry(0.17, 0.36, 24, 1, true), mat(0xf6e6cf, { side: THREE.DoubleSide, roughness: 0.9 }), 0, 0.12, 0.07); c.rotation.x = Math.PI; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? 0.105 : 0, x = Math.cos(a) * r, z = 0.07 + Math.sin(a) * r; S(0.058, [0xff7f9f, 0xffd166, 0xffffff, 0xc79bea][i % 4], x, 0.33 + (i ? 0 : 0.035), z, [1, 0.85, 1]); S(0.022, 0xffb52e, x, 0.385 + (i ? 0 : 0.03), z); } for (let i = 0; i < 7; i++) { const a = i * 0.9; S(0.05, 0x5aa66a, Math.cos(a) * 0.15, 0.29, 0.07 + Math.sin(a) * 0.15, [0.8, 0.4, 0.8]); } M(new THREE.TorusGeometry(0.055, 0.02, 8, 18), mat(0xe0506e), 0, 0.045, 0.07).rotation.x = Math.PI / 2; }
   else if (k === 'balloon') { const c = new THREE.CatmullRomCurve3([[0, -0.08, 0.05], [0.03, 0.4, 0.06], [0.0, 0.85, 0.03], [0.05, 1.3, 0]].map((p) => new THREE.Vector3(...p))); M(new THREE.TubeGeometry(c, 20, 0.006, 5), mat(0xffffff)); const b = S(0.27, 0xff5d6f, 0.05, 1.6, 0, [1, 1.16, 1], { roughness: 0.22 }); b.material.emissive = new THREE.Color(0x3a0a10); M(new THREE.ConeGeometry(0.04, 0.06, 12), mat(0xd9434f), 0.05, 1.285, 0); S(0.05, 0xffffff, -0.05, 1.74, 0.2, [0.8, 1.3, 0.3], { roughness: 0.2 }); }
