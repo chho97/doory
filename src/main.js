@@ -183,7 +183,7 @@ store.setErrorHandler((e) => { if (e && e.code === 'quota_exceeded') toast('ì €ì
 
 // =============== renderer ===============
 const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' }); }
 const SMALL = Math.min(screen.width, screen.height) < 600;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, SMALL ? 1.75 : 2));
 renderer.shadowMap.enabled = true;
