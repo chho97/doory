@@ -480,6 +480,10 @@ export async function salonSeat(id) { await rpc('salon_seat', { p_room: id || nu
 export async function salonLeave() { await rpc('salon_leave', {}); }
 export async function salonInvite(id, to) { await rpc('salon_invite', { p_room: id, p_to: to }); }
 supports.stays = true;
+const toGift = (g) => ({ id: g.id, by: g.by, who: g.who, at: Date.parse(g.at), open: g.open, kind: g.kind, body: g.body || '' });
+export async function giftsOf(room) { return (must(await withTimeout(sbc().rpc('room_gifts_of', { p_room: room }))) || []).map(toGift); }
+export async function giftSend(room, kind, body) { return must(await sbc().rpc('room_gift_send', { p_room: room, p_kind: kind, p_body: String(body || '').slice(0, 40) })); }
+export async function giftOpen(id) { return toGift(must(await sbc().rpc('room_gift_open', { p_id: id }))); }
 export async function staysOf(room) { return must(await withTimeout(sbc().from('stays').select('*').eq('room', room).order('created_at', { ascending: false }).limit(8))).map((s) => ({ by: s.author, text: s.body, x: s.x, z: s.z, who: s.name, shirt: s.shirt, hair: s.hair, wear: s.wear, at: Date.parse(s.created_at) })); }
 export async function stayDel(room, author) { must(await sbc().from('stays').delete().eq('room', room).eq('author', author)); }
 export async function staySet(room, body, x, z) { await stayDel(room, uid); must(await sbc().from('stays').insert({ room, body: String(body).slice(0, 20), x, z })); }
