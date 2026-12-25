@@ -137,7 +137,7 @@ const MOODS = ['😊 맑음', '🥱 졸려', '🔥 열일', '🌧 꿀꿀', '💗
 const state = { blocked: new Set(), owned: new Set(), extras: { id: null, diaries: [], pyeongs: [] }, me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [], stays: [], staysOf: null, ilchon: { friends: [], incoming: [], outgoing: [] }, ilchonN: 0, returnTo: null };
 const urlPost = (() => { try { return new URLSearchParams(location.search).get('post'); } catch (e) { return null; } })();
 const urlInv = (() => { try { return new URLSearchParams(location.search).get('inv'); } catch (e) { return null; } })();
-const urlPlay = (() => { try { return new URLSearchParams(location.search).get('play') === 'yut' ? 'yut' : null; } catch (e) { return null; } })();
+const urlPlay = (() => { try { const k = new URLSearchParams(location.search).get('play'); return ['yut', 'card'].includes(k) ? k : null; } catch (e) { return null; } })();
 const urlSet = (() => { try { return new URLSearchParams(location.search).get('set'); } catch (e) { return null; } })();
 const urlTl = (() => { try { return new URLSearchParams(location.search).get('tl'); } catch (e) { return null; } })();
 const urlSay = (() => { try { const v = new URLSearchParams(location.search).get('say'); return /^\d$/.test(v || '') ? +v : -1; } catch (e) { return -1; } })(); let sayShown = false;
@@ -2107,7 +2107,7 @@ let persisted = false; function askPersist() { if (persisted || !state.me) retur
 initDiary({ dv: dvOf, esc, ic, toast, openSheet, store, guard: (t) => store.checkText(t), me: () => state.me, sheetOpen: () => sheet.classList.contains('open'), top: () => { sheet.scrollTop = 0; sheetExtra.scrollTop = 0; }, blocked: (id) => state.blocked.has(id), report: (k, id, l) => askReport(k, id, l), face: (id) => `<span class="hubAva" data-face="${esc(id)}">${faceSvg(0xc7a0ff)}</span>`, fill: (el) => fillFaces(el), shrink: (f) => shrinkImg(f), saved: (t) => { todoMark('feel'); keepNudge(t); }, changed: () => { if (state.me) loadExtras(state.me); } });
 // ───────── Day 201: 성탄·새해 카드(12월 20일~1월 3일) ─────────
 const cardSeason = () => { const d = KST(), m = d.getUTCMonth(), q = d.getUTCDate(); return !!store.supports.feed && !!store.uploadMedia && ((m === 11 && q >= 20) || (m === 0 && q <= 3)); };
-initCards({ esc, toast, openSheet, guard: (t) => store.checkText(t), day: () => { const d = KST(); return { m: d.getUTCMonth(), d: d.getUTCDate() }; }, jingle: () => bgm.jingle('bells'),
+initCards({ me: () => state.me, esc, toast, openSheet, guard: (t) => store.checkText(t), day: () => { const d = KST(); return { m: d.getUTCMonth(), d: d.getUTCDate() }; }, jingle: () => bgm.jingle('bells'),
   friends: () => state.ilchon.friends.filter((f) => !state.blocked.has(f.other)).map((f) => ({ id: f.other, name: f.otherName })), upload: (b) => store.uploadMedia(b, 'doodle'),
   send: (id, text, pic) => store.addNote(id, { who: state.me.name, text, c: NOTE_COLORS[0], doodle: pic }),
   done: async (to) => { sheet.classList.remove('open'); if (!to || !(visiting() && visiting().id === to.id)) return; noteStick(NOTE_COLORS[0], '카드'); state.notes = await loadNotes(visiting()); buildHotspots(); openNotes(); } });
@@ -2819,7 +2819,7 @@ function afterLoad(mine) { openEnd(); if (!mine) { try { localStorage.removeItem
   if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 60) : starterItems() }; setTimeout(keepLast, 1500); setTimeout(() => { const c = $('card'); if (view === 'me' && !townOn() && innerWidth < 760 && (cardStop.me ?? 1) === 1 && c.offsetHeight > 80) setPref('cardH', JSON.stringify([innerWidth, innerHeight, c.offsetHeight])); }, 3500); state.returnTo = target; startMine(); }
   else if (target) { view = 'surf'; enterRoomById(target); }
   else { view = 'onboard'; obStep = 0; if (!lazyRoom) rebuild(); if (store.supports.town && pref('townSkip') !== '1' && !urlSalon && !urlPost && !urlSet) openTown({ first: true }); }
-  if (urlPlay) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openPlay(urlPlay), mine ? 900 : 500); }
+  if (urlPlay) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => (urlPlay === 'card' ? openCards() : openPlay(urlPlay)), mine ? 900 : 500); }
   if (urlSet) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => receiveSet(urlSet), 1500); }
   if (urlPost && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ postId: urlPost }), 1200); }
 }
