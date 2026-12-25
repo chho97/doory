@@ -2657,10 +2657,13 @@ function limbs(m, moving, t) { const L = m.userData.legs, A = m.userData.arms; i
   if (U.sway) for (const o of U.sway) { if (o._r == null) o._r = [o.rotation.x, o.rotation.z]; o.rotation.x = o._r[0] + 0.2 * k - c2 * 0.14 + br * 0.03; o.rotation.z = o._r[1] + c * 0.2 + sh * 0.05; } }
 let dancing = false;
 // Day 196: 가만히 있을 땐 덜 그리고(배터리), 느린 휴대폰에선 선명도·그림자를 조금 낮춰요
-let actAt = 0, gfx = 0, gfxN = 0, gfxT = 0, rafAt = 0, skipF = false, shN = 0; const PR0 = renderer.getPixelRatio(), GFX = [[9, 2], [1.4, 3], [1.15, 5], [1, 8]];
+let actAt = 0, gfx = 0, rafAt = 0, skipF = false, shN = 0; const PR0 = renderer.getPixelRatio(), GFX = [[9, 2], [1.4, 3], [1.15, 5], [1, 8]];
 for (const e of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchmove']) window.addEventListener(e, () => { actAt = performance.now(); }, { passive: true, capture: true });
+// 선명도 고르기: 계속 느리면 낮추고, 한참 넉넉하면 다시 올려요. 올렸다가 또 느려지면 그 뒤로는 안 올려요
+function makePace() { let n = 0, t = 0, good = 0, up = false, stop = false; return { clear() { n = t = 0; }, add(d, k) { if (d > 700) return k; n++; t += d; if (n < 90 && !(t > 3500 && n >= 8)) return k; const avg = t / n; n = t = 0; if (avg > 40) { good = 0; if (up) stop = true; return Math.min(3, k + (avg > 75 ? 2 : 1)); } if (avg < 24 && k > 0 && !stop) { if (++good >= 3) { good = 0; up = true; return k - 1; } } else good = 0; return k; } }; }
+const PACE = makePace(); let gfxQ = 0; window.__pace = makePace;
 function setGfx(k) { gfx = k; const w = Math.min(PR0, GFX[k][0]); if (renderer.getPixelRatio() !== w) { renderer.setPixelRatio(w); renderer.setSize(stage.clientWidth, stage.clientHeight, false); } }
-{ const [d, k] = (pref('gfx') || '').split('|'); if (d === new Date().toDateString() && GFX[+k]) setGfx(+k); }
+{ const [d, k] = (pref('gfx2') || '').split('|'); if (d === new Date().toDateString() && GFX[+k]) setGfx(+k); }
 // '나'를 꾸밀 때: 고르는 부위를 가까이서 비추고, 등에 멘 것은 뒷모습으로
 const meOn = () => view === 'decorate' && decoTab === 'me' && owner && !duoFocus && meSec !== 'mood';
 let pvZ = 0, pvY = 1.4, meTurn = 0, meSpin = 0;
@@ -2675,12 +2678,13 @@ function stepPreview(dt) {
 let pvMove = false;
 const busy = (now) => townBusy() || pvMove || Math.abs(meSpin - meTurn) > 0.02 || now - actAt < 2500 || walk || ACT.acting() || GF.moving() || cardDrag || dragging || emotes.length || careFx.length || duoFocus || camSh !== G / 2 || Math.abs(liftWant - lift) > 0.5 || (previewK > 0.002 && previewK < 0.998) || topPhi != null || view === 'loading';
 function paceOk() { const now = performance.now(), d = now - rafAt; rafAt = now; const on = busy(now);
-  if (on && d < 1500 && !document.hidden && pref('gfxlock') !== '1') { gfxT += d; if (++gfxN >= 90 || (gfxT > 2500 && gfxN >= 6)) { const avg = gfxT / gfxN; gfxN = gfxT = 0; if (avg > 30 && gfx < 3) { setGfx(Math.min(3, gfx + (avg > 65 ? 2 : 1))); setPref('gfx', new Date().toDateString() + '|' + gfx); } } } else if (!on) { gfxN = gfxT = 0; }
+  if (document.getElementById('splash')) gfxQ = now + 6000; // 막 열렸을 때의 버벅임은 휴대폰 탓이 아니라서 세지 않아요
+  if (on && now > gfxQ && !document.hidden && pref('gfxlock') !== '1') { const to = PACE.add(d, gfx); if (to !== gfx) { setGfx(to); gfxQ = now + 1500; setPref('gfx2', new Date().toDateString() + '|' + gfx); } } else if (!on) PACE.clear();
   if (on || d > 24) { skipF = false; return true; } skipF = !skipF; return !skipF; }
 addEventListener('dooryWake', () => wake());
 // 3D 화면이 꺼지면(메모리 부족) 가볍게 낮춰서 다시 그리고, 안 되면 새로 열어요
 let glLost = 0; window.__gl = () => { const m = renderer.info.memory; return `${document.hidden ? 'hidden' : 'seen'} ${townOn() ? 'town' : view} g${m.geometries} t${m.textures} q${gfx}`; };
-renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost) return; glLost = Date.now(); setPref('gfx', new Date().toDateString() + '|' + 2); let b = $('glBack'); if (!b) { b = document.createElement('div'); b.id = 'glBack'; b.setAttribute('role', 'status'); document.body.appendChild(b); } b.textContent = '방을 다시 그리는 중이에요'; b.hidden = false;
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost) return; glLost = Date.now(); setPref('gfx2', new Date().toDateString() + '|' + 2); let b = $('glBack'); if (!b) { b = document.createElement('div'); b.id = 'glBack'; b.setAttribute('role', 'status'); document.body.appendChild(b); } b.textContent = '방을 다시 그리는 중이에요'; b.hidden = false;
   const again = () => { if (!glLost) return; if (document.hidden) return setTimeout(again, 1500); let n = 0; try { n = +sessionStorage.getItem('doory.gl') || 0; sessionStorage.setItem('doory.gl', String(n + 1)); } catch (x) {} if (n < 2) location.reload(); else { b.innerHTML = '3D 화면을 띄우지 못했어요. <button>다시 열기</button>'; b.querySelector('button').onclick = () => location.reload(); } }; setTimeout(again, 3500); });
 renderer.domElement.addEventListener('webglcontextrestored', () => { glLost = 0; const b = $('glBack'); if (b) b.hidden = true; if (gfx < 2) setGfx(2); renderer.shadowMap.needsUpdate = true; rebuild(); wake(); });
 // 한 장면에서 오류가 나도 화면이 멈추지 않게: 기록만 남기고 다음 장면을 이어 그려요
