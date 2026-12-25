@@ -2671,6 +2671,7 @@ const busy = (now) => townBusy() || pvMove || Math.abs(meSpin - meTurn) > 0.02 |
 function paceOk() { const now = performance.now(), d = now - rafAt; rafAt = now; const on = busy(now);
   if (on && d < 1500 && !document.hidden && pref('gfxlock') !== '1') { gfxT += d; if (++gfxN >= 90 || (gfxT > 2500 && gfxN >= 6)) { const avg = gfxT / gfxN; gfxN = gfxT = 0; if (avg > 30 && gfx < 3) { setGfx(Math.min(3, gfx + (avg > 65 ? 2 : 1))); setPref('gfx', new Date().toDateString() + '|' + gfx); } } } else if (!on) { gfxN = gfxT = 0; }
   if (on || d > 24) { skipF = false; return true; } skipF = !skipF; return !skipF; }
+addEventListener('dooryWake', () => wake());
 // 3D 화면이 꺼지면(메모리 부족) 가볍게 낮춰서 다시 그리고, 안 되면 새로 열어요
 let glLost = 0; window.__gl = () => { const m = renderer.info.memory; return `${document.hidden ? 'hidden' : 'seen'} ${townOn() ? 'town' : view} g${m.geometries} t${m.textures} q${gfx}`; };
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost) return; glLost = Date.now(); setPref('gfx', new Date().toDateString() + '|' + 2); let b = $('glBack'); if (!b) { b = document.createElement('div'); b.id = 'glBack'; b.setAttribute('role', 'status'); document.body.appendChild(b); } b.textContent = '방을 다시 그리는 중이에요'; b.hidden = false;
