@@ -51,10 +51,15 @@ if ext:
     open(os.path.join(os.path.dirname(dest) or '.',fn),'wb').write(fw)
 if ext:
     import hashlib, glob
-    h=hashlib.sha1(bjs.encode()).hexdigest()[:10]; d=os.path.dirname(dest) or '.'
+    d=os.path.dirname(dest) or '.'; vtag=vpre=''
+    for old in glob.glob(os.path.join(d,'vendor.*.js')): os.remove(old)
+    if os.environ.get('SPLIT'):
+        bjs=open('bundle.app.js',encoding='utf-8').read(); v=open('vendor.js',encoding='utf-8').read(); vh=hashlib.sha1(v.encode()).hexdigest()[:10]; open(os.path.join(d,f'vendor.{vh}.js'),'w',encoding='utf-8').write(v)
+        vtag=f'<script src="vendor.{vh}.js" onerror="__spFail()"></script>\n'; vpre=f'<link rel="preload" href="vendor.{vh}.js" as="script">\n'
+    h=hashlib.sha1(bjs.encode()).hexdigest()[:10]
     for old in glob.glob(os.path.join(d,'app.*.js')): os.remove(old)
     open(os.path.join(d,f'app.{h}.js'),'w',encoding='utf-8').write(bjs)
-    out=src.replace('/*CONFIG*/',cfg).replace('/*FONTS*/','\n'.join(css)).replace('<script>/*BUNDLE*/</script>',f'<script src="app.{h}.js" onerror="__spFail()"></script>').replace('<meta charset="utf-8">',f'<meta charset="utf-8">\n<link rel="preload" href="app.{h}.js" as="script">\n'+(f'<link rel="preconnect" href="{json.loads(cfg.split("=",1)[1].rstrip(";").strip()).get("supabaseUrl","")}" crossorigin>\n' if 'supabaseUrl' in cfg else ''),1)
+    out=src.replace('/*CONFIG*/',cfg).replace('/*FONTS*/','\n'.join(css)).replace('<script>/*BUNDLE*/</script>',vtag+f'<script src="app.{h}.js" onerror="__spFail()"></script>').replace('<meta charset="utf-8">','<meta charset="utf-8">\n'+vpre+f'<link rel="preload" href="app.{h}.js" as="script">\n'+(f'<link rel="preconnect" href="{json.loads(cfg.split("=",1)[1].rstrip(";").strip()).get("supabaseUrl","")}" crossorigin>\n' if 'supabaseUrl' in cfg else ''),1)
 else:
     out=src.replace('/*CONFIG*/',cfg).replace('/*FONTS*/','\n'.join(css)).replace('/*BUNDLE*/',bjs.replace('</script','<\\/script'))
 open(dest,'w',encoding='utf-8').write(out)
