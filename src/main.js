@@ -343,6 +343,8 @@ const photoFrame = add(rbox(1.7, 1.4, 0.1, 0xfffaf2, 0.04), -3.3, 4.6, -N / 2 + 
 const photoMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
 const photo = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.15), photoMat); photo.position.set(-3.3, 4.6, -N / 2 + 0.11); scene.add(photo);
 const tape = add(rbox(0.6, 0.18, 0.03, 0xffd166, 0.02), -3.3, 5.28, -N / 2 + 0.13); tape.rotation.z = 0.12;
+// 사진을 걸면 액자를 키워 휴대폰에서도 보이게
+const sizePhoto = (big) => { const k = big ? 1.36 : 1, x = big ? -3.5 : -3.3, y = big ? 4.72 : 4.6; for (const m of [photoFrame, photo, tape]) { m.scale.set(k, k, 1); m.position.x = x; } photoFrame.position.y = photo.position.y = y; tape.position.y = y + 0.68 * k; };
 { add(rbox(1.0, 1.0, 0.1, FW, 0.04), -1.6, 4.9, -N / 2 + 0.05); const t = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff0a8'; g.fillRect(0, 0, w, h); g.fillStyle = '#7ec8e3'; g.beginPath(); g.arc(w / 2, h / 2 + 6, 30, 0, 7); g.fill(); }); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), mat(0xffffff, { map: t })); p.position.set(-1.6, 4.9, -N / 2 + 0.11); scene.add(p); }
 const clockHands = { h: new THREE.Group(), m: new THREE.Group() };
 { const c = add(cyl(0.45, 0.45, 0.1, 0xffffff), -N / 2 + 0.06, 4.0, -3.7); c.rotation.z = Math.PI / 2;
@@ -572,7 +574,7 @@ const SHOES = { none: '맨발', sneaker: '운동화', boots: '부츠', slipper: 
 const GLASSES = { none: '없음', round: '동그란 안경', sun: '선글라스', star: '별 안경', ...LK.GLASSES2 };
 const capOf = (r) => { const c = r && Array.isArray(r.items) ? r.items.find((d) => d.type === '_cap') : null; return c && typeof c.text === 'string' ? c.text.slice(0, 30) : ''; };
 function setCaption(text) { const items = state.me.items.filter((d) => d.type !== '_cap'); const t = String(text || '').trim().slice(0, 30); if (t) items.push({ type: '_cap', x: 0, z: 0, r: 0, text: t }); state.me.items = items; selected = -1; }
-function askCaption() { openSheet('사진에 한 줄', '오늘의 한 장 아래에 붙일 말이에요. 놀러 온 사람에게 보여요.', `${store.photoUrl(state.me) ? `<img class="capPic" src="${esc(store.photoUrl(state.me))}" alt="방금 건 사진">` : ''}<form id="capForm" class="noteForm"><label for="capIn">한 줄 (30자)</label><div class="row"><input id="capIn" maxlength="30" value="${esc(capOf(state.me))}" placeholder="예: 오늘 노을 미쳤다" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`); $('capForm').addEventListener('submit', (e) => { e.preventDefault(); setCaption($('capIn').value); sheet.classList.remove('open'); save(); rebuild(); toast('사진에 한 줄을 붙였어요'); }); }
+function askCaption(now) { openSheet('사진에 한 줄', '오늘의 한 장 아래에 붙일 말이에요. 놀러 온 사람에게 보여요.', `${now || store.photoUrl(state.me) ? `<img class="capPic" src="${esc(now || store.photoUrl(state.me))}" alt="방금 건 사진">` : ''}<form id="capForm" class="noteForm"><label for="capIn">한 줄 (30자)</label><div class="row"><input id="capIn" maxlength="30" value="${esc(capOf(state.me))}" placeholder="예: 오늘 노을 미쳤다" autocomplete="off"><button class="btn primary" type="submit">붙이기</button></div></form>`); $('capForm').addEventListener('submit', (e) => { e.preventDefault(); setCaption($('capIn').value); sheet.classList.remove('open'); save(); rebuild(); toast('사진에 한 줄을 붙였어요'); }); }
 const okWear = (w) => Object.fromEntries(Object.entries(w && typeof w === 'object' ? w : {}).filter(([, v]) => !(typeof v === 'string' && v in {})));
 const wearOf = (r) => { const w = okWear(r && Array.isArray(r.items) ? r.items.find((d) => d && d.type === '_wear') : null); return { hat: HATS[w.hat] ? w.hat : 'none', glasses: GLASSES[w.glasses] ? w.glasses : 'none', top: TOPS[w.top] ? w.top : 'tee', shoes: SHOES[w.shoes] ? w.shoes : 'sneaker', size: SIZES[w.size] ? w.size : 'm', eyes: EYES[w.eyes] ? w.eyes : 'dot', mouth: MOUTHS[w.mouth] ? w.mouth : 'smile', hairStyle: HSTYLES[w.hairStyle] ? w.hairStyle : 'bowl', skin: SKINS[w.skin] ? +w.skin : 0, ...LK.lookOf(w), pf: Object.prototype.hasOwnProperty.call(FACE_FR, w.pf) ? w.pf : '' }; };
 const LOOK_KEYS = ['hat', 'glasses', 'top', 'shoes', 'eyes', 'mouth', 'hairStyle', ...LK.LOOK_KEYS2];
@@ -843,7 +845,7 @@ function buildHotspots() {
   pin('pen', `방명록 쪽지 ${n}개`, n, new THREE.Vector3((dx0 + dx1) / 2, dh + 0.95, -N / 2), openNotes);
   const has = !!store.photoUrl(r) && (r.photoDay === store.today() || !!r.photoLocal);
   const cap = has ? capOf(r) : '';
-  if (has || view === 'me') pin('frame', has ? (cap ? `오늘의 한 장 “${cap}”` : '오늘의 한 장') : '오늘의 한 장 남기기', 0, new THREE.Vector3(-3.3, 5.6, -N / 2), () => {
+  sizePhoto(!!has); if (has || view === 'me') pin('frame', has ? (cap ? `오늘의 한 장 “${cap}”` : '오늘의 한 장') : '오늘의 한 장 남기기', 0, has ? new THREE.Vector3(-3.5, 6.45, -N / 2) : new THREE.Vector3(-3.3, 5.6, -N / 2), () => {
     if (view === 'me') { if (has) { openSheet('오늘의 한 장', cap ? `“${cap}”` : '사진에 한 줄을 붙여 보세요.', '<div class="actions"><button class="btn primary" id="phCap">한 줄 쓰기</button><button class="btn" id="phNew">사진 바꾸기</button></div>'); $('phCap').onclick = askCaption; $('phNew').onclick = () => { sheet.classList.remove('open'); pickPhoto(); }; } else pickPhoto(); }
     else openSheet('오늘의 한 장', has ? (cap ? `${r.name}님: “${cap}”` : `${r.name}님이 오늘 남긴 사진이 액자에 걸려 있어요.`) : `${r.name}님은 아직 오늘의 한 장을 안 남겼어요.`);
   });
@@ -1003,7 +1005,7 @@ fileIn.addEventListener('change', () => {
         const r = await store.uploadPhoto(blob, dataUrl);
         Object.assign(state.me, { photoId: r.photoId || null, photoPath: r.photoPath || null, photoLocal: r.photoLocal || null, photoDay: store.today() });
         if (r.photoPath) store.addPhotoHistory(r.photoPath).then(loadStreak).catch(() => {});
-        setCaption(''); await save(true); if (view !== 'me') { view = 'me'; } rebuild(); askCaption();
+        setCaption(''); await save(true); if (view !== 'me') { view = 'me'; } if (!sideDeco() && cardStop.me === 2) setStop(1); rebuild(); askCaption(dataUrl);
       } catch (e) { toast('사진을 올리지 못했어요'); }
     }, 'image/jpeg', 0.82);
   };
@@ -1130,7 +1132,7 @@ function renderCard() {
     if ($('sIl')) $('sIl').onclick = () => ilchonAction(r);
     if ($('sPy')) $('sPy').onclick = () => openPyeongs(r);
     if ($('sEx')) $('sEx').onclick = openExplore;
-    if ($('sDuo')) $('sDuo').onclick = () => ootdCard('v', true);
+    if ($('sDuo')) $('sDuo').onclick = () => { if (!sideDeco() && cardStop.surf === 2) setStop(1); ootdCard('v', true); };
     for (const b of card.querySelectorAll('[data-rtag]')) b.onclick = () => openTagRooms(b.dataset.rtag);
     for (const b of card.querySelectorAll('[data-vibe]')) b.onclick = () => openVibeRooms(b.dataset.vibe);
   } else if (view === 'decorate') {
