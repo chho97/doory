@@ -878,9 +878,12 @@ var m=document.getElementById('spHelp');if(!m){m=document.createElement('div');m
 m.innerHTML='<h1>'+T[0]+'</h1><p>'+T[1]+'</p><div><button type="button" id="spRe">다시 열기</button><button type="button" id="spCp">주소 복사</button></div><span id="spUrl">chho97.github.io/doory</span>';
 document.getElementById('spRe').onclick=function(){try{sessionStorage.removeItem('doory.re')}catch(e){}again()||location.reload()};
 document.getElementById('spCp').onclick=function(){var b=this,t='https://chho97.github.io/doory/',ok=function(){b.textContent='복사했어요'},no=function(){var r=document.createRange();r.selectNodeContents(document.getElementById('spUrl'));var q=getSelection();q.removeAllRanges();q.addRange(r);try{document.execCommand('copy')?ok():0}catch(e){}};navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(ok,no):no()}}
-window.__spFail=function(){if(!again())show('net')};window.__spShow=show;
-addEventListener('error',function(e){if(!el()||!e.message)return;if(/WebGL/i.test(e.message))show('gl');else if(/app\./.test(e.filename||''))setTimeout(function(){if(el())show('err')},4000)});
-var seen=0,sv=setInterval(function(){if(!el())return clearInterval(sv);if(!document.hidden)seen++;if(seen===14&&!done)show('slow');if(seen>=26){clearInterval(sv);if(done==='slow'||!done){window.__spWhy='slow26';if(!again())show('net')}}},1000);setInterval(function(){if(done==='slow'&&window.__doory&&!el())done=0},1000)})();
+// 앱 파일을 못 받으면: 화면을 새로 열기 전에 그 파일부터 몇 번 더 받아 봐요(바로 배포된 뒤나 연결이 끊길 때)
+var fixing=0;window.__spFail=function(s){if(fixing===1)return;if(document.readyState==='loading'){if(!fixing){fixing=2;document.addEventListener('DOMContentLoaded',function(){window.__spFail(s)})}return}var L=[].slice.call(document.querySelectorAll('script[src^="vendor."],script[src^="app."]')).map(function(x){return x.getAttribute('src').split('?')[0]}),i=s?Math.max(0,L.indexOf(s.getAttribute('src'))):0,n=0;fixing=1;
+var end=function(){fixing=0;if(!again())show('net')};if(!s||!L.length)return end();
+(function go(){var e=document.createElement('script');e.src=L[i]+(n?'?t='+Date.now().toString(36):'');e.onload=function(){n=0;if(++i<L.length)go();else fixing=0};e.onerror=function(){e.remove();if(++n>5)return end();setTimeout(go,[400,1000,2000,3000,5000][n-1])};document.body.appendChild(e)})()};window.__spShow=show;
+addEventListener('error',function(e){if(!el()||!e.message)return;if(/WebGL/i.test(e.message))show('gl');else if(/app\./.test(e.filename||''))setTimeout(function(){if(el()&&!fixing)show('err')},4000)});
+var seen=0,sv=setInterval(function(){if(!el())return clearInterval(sv);if(!document.hidden)seen++;if(seen===14&&!done)show('slow');if(seen>=26&&!fixing){clearInterval(sv);if(done==='slow'||!done){window.__spWhy='slow26';if(!again())show('net')}}},1000);setInterval(function(){if(done==='slow'&&window.__doory&&!el())done=0},1000)})();
 </script>
 <script>window.DOORY_CONFIG={"supabaseUrl": "https://orhxhtiioobkvqvvmuoc.supabase.co", "supabaseKey": "sb_publishable_Lf5nuTA6b_LI6lF7wz1F3g_4Xm6AwSB"};</script>
 <script>
@@ -903,7 +906,7 @@ function part(){try{var P=performance,a=0,r=P.getEntriesByType('resource'),i,s=P
 setTimeout(function go(){try{if(localStorage.getItem('doory.hpDay')===new Date().toDateString()&&!q)return}catch(e){}if(document.hidden||document.body.classList.contains('feedOpen'))return setTimeout(go,15000);var c=0,s=performance.now();(function f(){c++;if(performance.now()-s<5000)return requestAnimationFrame(f);if(document.hidden)return;var g=window.__doory&&__doory.gfx?__doory.gfx()[0]:'?';send('perf','fps '+Math.round(c/25)*5+', 그림단계 '+g+', 첫 화면 '+Math.min(open,20)+'초'+part());try{localStorage.setItem('doory.hpDay',new Date().toDateString())}catch(e){}})()},q?6000:25000)})();
 </script>
 <script>if ('serviceWorker' in navigator && /github\.io$|doory\.kr$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(function(){});</script>
-<script src="vendor.b27b9d3245.js" onerror="__spFail()"></script>
-<script src="app.4286f4eb5b.js" onerror="__spFail()"></script>
+<script src="vendor.b27b9d3245.js" onerror="__spFail(this)"></script>
+<script src="app.4286f4eb5b.js" onerror="__spFail(this)"></script>
 </body>
 </html>
