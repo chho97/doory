@@ -184,7 +184,8 @@ export async function heartPhoto(id, on) { const r = on ? await sbc().from('phot
 export async function myPhotoHearts(ids) { if (!uid || !ids.length) return new Set(); return new Set(must(await sbc().from('photo_hearts').select('photo').eq('liker', uid).in('photo', ids)).map((x) => x.photo)); }
 export async function albumActivity() { if (!uid) return []; const [c, h] = await Promise.all([sbc().from('photo_comments').select('photo,author,who,body,created_at,photos!inner(owner)').eq('photos.owner', uid).neq('author', uid).order('id', { ascending: false }).limit(20), sbc().from('photo_hearts').select('photo,liker,created_at,photos!inner(owner)').eq('photos.owner', uid).neq('liker', uid).order('created_at', { ascending: false }).limit(20)]); const hs = must(h), nm = await namesOf(hs.map((x) => x.liker)); return [...must(c).map((x) => ({ kind: 'cmt', at: Date.parse(x.created_at), by: x.author, who: x.who, body: x.body, photo: x.photo })), ...hs.map((x) => ({ kind: 'like', at: Date.parse(x.created_at), by: x.liker, who: (nm[x.liker] || {}).name || '이웃', photo: x.photo }))]; }
 export const postUrl = (id) => `${location.origin}${location.pathname}?post=${encodeURIComponent(id)}`;
-export const shareUrl = (id) => location.origin + location.pathname + '?room=' + encodeURIComponent(id) + (uid ? '&inv=' + encodeURIComponent(uid) : '');
+// 메신저 미리보기에 '친구가 초대했어요'가 나오는 다리 화면(hi.html)을 거쳐 방으로 가요
+export const shareUrl = (id) => (cfg.toss ? location.origin + location.pathname : new URL('hi.html', location.origin + location.pathname).href) + '?room=' + encodeURIComponent(id) + (uid ? '&inv=' + encodeURIComponent(uid) : '');
 export const supports = { ilchon: true, share: true, gallery: true, diary: true, pyeong: true, explore: true };
 // ───────── Day 4: 다이어리, 일촌평, 둘러보기 ─────────
 export async function listDiaries(roomId) {
