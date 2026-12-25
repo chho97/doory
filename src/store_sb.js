@@ -633,7 +633,7 @@ export async function townHomes() { return must(await withTimeout(sbc().rpc('tow
 export async function homeTake(spot) { return must(await sbc().rpc('home_take', { p_spot: spot })); }
 export async function snowTown(roll) { return must(await withTimeout(sbc().rpc('snow_town', { p_roll: !!roll }))); }
 export async function partyRsvp(join) { return must(await withTimeout(sbc().rpc('party_rsvp', join == null ? {} : { p_join: !!join }))); }
-export async function giftTown(n) { return must(await withTimeout(sbc().rpc('gift_town', n == null ? {} : { p_n: n }))); }
+export async function giftTown(n) { return must(await withTimeout(sbc().rpc('gift_town2', n == null ? {} : { p_n: n }))); }
 export async function homeLook(p) { return must(await sbc().rpc('home_look', { p })); }
 export async function homeBell(to) { must(await sbc().rpc('home_bell', { p_to: to })); pushPoke(); }
 export async function myBells() { if (!uid) return []; const L = must(await withTimeout(sbc().from('home_bells').select('a,at').order('at', { ascending: false }).limit(20))), nm = await namesOf(L.map((x) => x.a)); return L.map((x) => ({ by: x.a, who: (nm[x.a] && nm[x.a].name) || '이웃', at: Date.parse(x.at) })); }
