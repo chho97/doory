@@ -125,7 +125,7 @@ const SAMPLES = [
     notes: [] },
 ];
 const PRESETS = THEMES;
-const presetPic = (k) => { const K = [...Object.keys(PRESETS), '']; return `<span class="sw pic" style="background-image:url(furn.themes4.webp);background-size:${K.length * 100}% 100%;background-position:${K.indexOf(k) / (K.length - 1) * 100}% 0"></span>`; };
+const presetPic = (k) => { const K = [...Object.keys(PRESETS), '']; return `<span class="sw pic" style="background-image:url(furn.themes5.webp);background-size:${K.length * 100}% 100%;background-position:${K.indexOf(k) / (K.length - 1) * 100}% 0"></span>`; };
 const WALL_TYPES = ['poster', 'wallshelf', 'garland', 'neon', 'sunrise', ...RM.WALL_TYPES2];
 const COLORABLE = ['poster', 'garland', 'bed', 'chair', 'rug', 'sofa', 'beanbag', 'cat', 'gift', 'fridge', 'cushion', 'starrug', ...RM.COLORABLE2];
 const ITEM_COLORS = [0xff8fab, 0xffb3c6, 0xff6b6b, 0xff9f5a, 0xffd166, 0xfff1a8, 0x7cc576, 0x3fae8a, 0x7ec8e3, 0x8ec5ff, 0x4a6fd8, 0xc7a0ff, 0x9b6bd6, 0xe9a35b, 0x8a5a3c, 0x5a4d6b, 0x2b2340, 0xbfc5d2, 0xfff7ef, 0xffffff];
