@@ -2206,7 +2206,7 @@ function checkNewBadges() {
   const b = fresh[0]; confetti(); ntoast(`🏆 새 배지! ${b[1]} ${b[2]}${fresh.length > 1 ? ` 외 ${fresh.length - 1}개` : ''} — 미니홈피 배지 모음에서 볼 수 있어요`);
 }
 async function openHub(r, box) {
-  if (!box) return setStop(2);
+  if (!box) { sheet.classList.remove('open'); return setStop(2); }
   const mine = view === 'me', ex = state.extras.id === r.id ? state.extras : { diaries: [], pyeongs: [] }, notes = (mine ? state.myNotes : state.notes) || [], day0 = new Date(store.today() + 'T00:00:00+09:00').getTime(), nw = (l) => l.filter((x) => x.at >= day0).length;
   const L = levelOf(state.counts.total), song = (bgm.BGMS[r.bgm || 'lofi'] || bgm.BGMS.lofi).name, stays = state.staysOf === r.id ? state.stays : [];
   const tile = (k, icn, t, a, b) => `<button data-hub="${k}">${ic(icn)}<span>${t}</span><b>${b == null ? '' : `${a ? `<em>${a}</em> / ` : ''}${b}`}</b></button>`;
