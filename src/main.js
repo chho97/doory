@@ -968,7 +968,7 @@ async function openNotes() {
   if ($('cdOpen')) $('cdOpen').onclick = () => openCards({ id: r.id, name: r.name });
   const nyb = document.getElementById('nyStamp'); if (nyb) nyb.onclick = () => { const inp = document.getElementById('noteInput'); inp.value = greetStamp()[1]; inp.dispatchEvent(new Event('input')); bgm.jingle('bells'); f.requestSubmit ? f.requestSubmit() : f.querySelector('button[type=submit]').click(); };
   if (f) f.addEventListener('submit', async (e) => {
-    e.preventDefault(); const inp = document.getElementById('noteInput'); let v = inp.value.trim(); const drew = doodleDirty; if (!v && !drew) return; if (!v) v = '🎨 그림 쪽지';
+    e.preventDefault(); const inp = document.getElementById('noteInput'); let v = inp.value.trim(); const drew = doodleDirty; if (!v && !drew) { toast('쪽지에 할 말을 적어 주세요'); inp.focus(); return; } if (!v) v = '🎨 그림 쪽지';
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
     try { let doodle = null; if (drew) { const blob = await new Promise((res) => $('dwCv').toBlob(res, 'image/png')); doodle = await store.uploadMedia(blob, 'doodle'); } await store.addNote(r.id, { who: state.me.name, text: v, c: NOTE_COLORS[noteColor], doodle }); noteStick(NOTE_COLORS[noteColor], v); doodleDirty = false; toast(`${r.name}님 방 문에 쪽지를 붙였어요`); state.notes = await loadNotes(r); buildHotspots(); openNotes(); }
     catch (err) { btn.disabled = false; toast(err && err.code === 'quota_exceeded' ? '저장 공간이 가득 찼어요' : '쪽지를 붙이지 못했어요'); }
@@ -2793,7 +2793,7 @@ initFeed({ dv: dvOf, audSeg, bindAud, rooms: RF.draw, news: store.supports.news 
   goRoom: (id, from) => { if (state.me && id === state.me.id) return go('me'); state.feedBack = from ? { room: id, post: from } : null; enterRoomById(id); },
   profile: (id) => openProfile(state.me && id === state.me.id ? state.me : state.others.find((x) => x.id === id) || id), pinned: () => (state.me ? cleanPro(state.me.pro).pin : ''), pin: async (id) => { const o = cleanPro(state.me.pro); o.pin = id; const p = packPro(o); await store.savePro(p); state.me.pro = p; },
   onFeed: (open) => { if (open) { if (bgm.playing() !== 'off') { feedMuted = true; bgm.stop(); } } else if (feedMuted) { feedMuted = false; syncMusic(); } },
-  pauseBgm: () => { feedMuted = feedMuted || bgm.playing() !== 'off'; bgm.stop(); }, preview: (k) => { bgm.play(k); setTimeout(() => { if (bgm.playing() === k) syncMusic(); }, 8000); } });
+  pauseBgm: () => { feedMuted = feedMuted || bgm.playing() !== 'off'; bgm.stop(); }, preview: (k) => { if (!k) return syncMusic(); bgm.play(k); setTimeout(() => { if (bgm.playing() === k) syncMusic(); }, 8000); } });
 let feedMuted = false;
 const MCAT = [['all', '전체'], ['big', '큰 가구'], ['small', '소품'], ['plant', '식물'], ['wall', '벽'], ['key', '열쇠코인']], mKind = (c) => c.c || RM.KIND_OF[c.type] || 'small', mLv = (c) => c.lv && levelOf(state.counts.total).lv < c.lv, mOwn = (c) => !c.shop || (state.owned && state.owned.has(c.shop));
 const martApi = { cats: MCAT, list: (k) => seasonSorted(CATALOG).filter((c) => (k === 'all' ? true : k === 'key' ? c.shop : mKind(c) === k)), make: (t, c) => build(t, c), ready: (f) => { if (state.me && store.supports.shop) store.myPurchases().then((o) => { state.owned = new Set(o); f(); }).catch(() => {}); },
