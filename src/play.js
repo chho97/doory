@@ -1,7 +1,7 @@
 // Day 206: 사랑방 놀이 — 끝말잇기, 오늘의 둘 중 하나, 붕어빵 굽기. 따로 들어와도 함께 이어져요
-import { draw, initDraw, stop as stopDraw } from './draw.js';
+import { draw, initDraw, stop as stopDraw } from './draw.js'; import { yut, initYut, stop as stopYut } from './yut.js';
 let C = null, stopFish = null; const $ = (id) => document.getElementById(id);
-export const initPlay = (ctx) => { C = ctx; initDraw(ctx); };
+export const initPlay = (ctx) => { C = ctx; initDraw(ctx); initYut(ctx); };
 const PAIRS = [['붕어빵 팥', '붕어빵 슈크림'], ['평생 여름', '평생 겨울'], ['산으로 여행', '바다로 여행'], ['아침형 인간', '올빼미형 인간'], ['물냉면', '비빔냉면'], ['강아지', '고양이'], ['전화가 편해', '문자가 편해'], ['계획대로 여행', '발길 닿는 대로'], ['떡볶이', '순대'], ['혼자 영화 보기', '같이 영화 보기'], ['하늘을 나는 힘', '순간 이동하는 힘'], ['짜장면', '짬뽕'], ['과거로 가기', '미래로 가기'], ['커피', '차'], ['비 오는 날', '눈 오는 날'], ['책', '영화'], ['찍먹', '부먹'], ['집에서 쉬는 주말', '밖에서 노는 주말'], ['단짝 한 명', '친한 친구 열 명'], ['매운맛', '순한 맛'], ['고구마', '감자'], ['도시에 살기', '시골에 살기'], ['라면에 달걀', '라면에 치즈'], ['버스 창가 자리', '버스 뒷자리'], ['놀이공원', '수족관'], ['노래 잘하기', '춤 잘 추기'], ['민트초코 좋아', '민트초코 싫어'], ['여행 갈 때 짐 많이', '여행 갈 때 가볍게'], ['피자', '치킨'], ['봄', '가을'], ['그림 그리기', '글쓰기'], ['늦잠', '낮잠'], ['귤', '딸기'], ['캠핑', '호텔'], ['김밥', '주먹밥'], ['눈싸움', '물싸움'], ['달달한 간식', '짭짤한 간식'], ['동물과 말하기', '식물과 말하기'], ['편지 받기', '선물 받기'], ['해돋이', '해넘이'], ['군고구마', '군밤'], ['만두', '찐빵']];
 const pair = () => { const n = Math.floor(Date.parse(C.store.today()) / 864e5); return PAIRS[((n % PAIRS.length) + PAIRS.length) % PAIRS.length]; };
 const fishSvg = (k) => `<svg viewBox="0 0 64 44" aria-hidden="true"><path class="fB" d="M5 11c5 1 9 4 12 7C23 10 32 6 42 8c10 2 17 8 18 14-1 7-8 13-18 14-10 2-19-2-25-10-3 3-7 6-12 7 2-4 3-7 3-11S7 15 5 11z"/>${k ? '<g class="fL" fill="none" stroke-width="2" stroke-linecap="round"><path d="M45 12c-3 6-3 14 0 20M26 17q3 4 6 0t6 0M26 25q3 4 6 0t6 0M9 18l5 4M9 27l5-3"/></g><circle class="fE" cx="51" cy="19" r="2.200"/>' : ''}</svg>`;
@@ -9,6 +9,7 @@ const ago = (t) => C.ago(t);
 let foe = null; // 받은 도전장에 답하는 중
 // Day 258: 놀이를 한 줄 탭 대신 놀이판으로 — 그림과 한 줄 설명을 보고 골라요
 const GI = {
+  yut: ['#f6e3c3', '<g stroke="#8a5a2f" stroke-width="1.600"><rect x="9" y="10" width="9" height="44" rx="4.500" fill="#fff3da" transform="rotate(-14 13 32)"/><rect x="22" y="10" width="9" height="44" rx="4.500" fill="#b9783f" transform="rotate(-4 26 32)"/><rect x="34" y="10" width="9" height="44" rx="4.500" fill="#fff3da" transform="rotate(5 38 32)"/><rect x="47" y="10" width="9" height="44" rx="4.500" fill="#fff3da" transform="rotate(15 51 32)"/></g><path d="M23.500 22l5 4m0-4l-5 4m0 5l5 4m0-4l-5 4" stroke="#fff3da" stroke-width="1.800" stroke-linecap="round"/>'],
   hunt: ['#fff1c9', '<circle cx="24" cy="30" r="11" fill="none" stroke="#e0a21b" stroke-width="6"/><path d="M34 30h22M48 30v9M55 30v7" stroke="#e0a21b" stroke-width="6" stroke-linecap="round"/>'],
   duel: ['#ffe1e7', '<path d="M7 30L20 18l13 12v16H7z" fill="#ff8fab"/><path d="M31 34l12-12 14 12v14H31z" fill="#6fa8f0"/><path d="M17 36h7v10h-7zM40 38h7v10h-7z" fill="#fff"/>'],
   prize: ['#fdeccb', '<path d="M12 44V22l11 9 9-15 9 15 11-9v22z" fill="#f2b632"/><path d="M12 48h40" stroke="#d99a1c" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="14" r="4" fill="#ff7f8f"/>'],
@@ -18,17 +19,17 @@ const GI = {
   fish: ['#fbe6d0', '<path d="M8 20c6 1 10 5 13 9 6-8 14-11 23-9 8 2 14 7 15 13-1 6-7 11-15 13-9 2-17-1-23-9-3 4-7 8-13 9 3-5 4-9 4-13s-1-8-4-13z" fill="#d9954e"/><circle cx="50" cy="29" r="2.600" fill="#3a2620"/><path d="M26 27q3 4 6 0t6 0M26 36q3 4 6 0t6 0" fill="none" stroke="#a8662c" stroke-width="2.200" stroke-linecap="round"/>'],
   ten: ['#dff3f5', '<circle cx="32" cy="35" r="19" fill="#fff" stroke="#3f9fb0" stroke-width="5"/><path d="M32 24v11l7 5" fill="none" stroke="#ff6f61" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 9h12" stroke="#3f9fb0" stroke-width="5" stroke-linecap="round"/>'],
   chal: ['#e6e9fb', '<rect x="7" y="17" width="50" height="33" rx="5" fill="#7f8fe0"/><path d="M9 20l23 17 23-17" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="38" r="6.500" fill="#ff7f8f"/>'] };
-const GAMES = { hunt: ['열쇠 찾기', '이웃 방에 숨은 금열쇠'], duel: ['방 대결', '두 방 중 하나 고르기'], prize: ['도어리 상', '이번 주 1등은 누구?'], draw: ['그림 맞히기', '그리고, 서로 맞히고'], chain: ['끝말잇기', '이웃과 한 낱말씩'], pick: ['둘 중 하나', '매일 새 질문 하나'], fish: ['붕어빵 굽기', '30초 동안 몇 마리?'], ten: ['딱 10초', '눈 감고 세어 보기'], chal: ['도전장', '기록으로 이웃과 겨루기'] };
+const GAMES = { yut: ['윷놀이', '도리와, 또는 둘이서'], hunt: ['열쇠 찾기', '이웃 방에 숨은 금열쇠'], duel: ['방 대결', '두 방 중 하나 고르기'], prize: ['도어리 상', '이번 주 1등은 누구?'], draw: ['그림 맞히기', '그리고, 서로 맞히고'], chain: ['끝말잇기', '이웃과 한 낱말씩'], pick: ['둘 중 하나', '매일 새 질문 하나'], fish: ['붕어빵 굽기', '30초 동안 몇 마리?'], ten: ['딱 10초', '눈 감고 세어 보기'], chal: ['도전장', '기록으로 이웃과 겨루기'] };
 let cur = '';
 export async function openPlay(tab) {
-  foe = null; quit(); const L = ['hunt', 'duel', 'draw', 'fish', 'ten', 'pick', 'chain', 'chal', 'prize'].filter((k) => (['hunt', 'duel', 'prize'].includes(k) ? C.fun : k === 'draw' ? C.store.drawList : ['ten', 'chal'].includes(k) ? C.store.gameScore : true));
+  foe = null; quit(); const L = ['yut', 'hunt', 'duel', 'draw', 'fish', 'ten', 'pick', 'chain', 'chal', 'prize'].filter((k) => (['hunt', 'duel', 'prize'].includes(k) ? C.fun : k === 'draw' ? C.store.drawList : ['ten', 'chal'].includes(k) ? C.store.gameScore : true));
   C.openSheet('놀이', '같은 시간에 없어도 이웃과 이어서 놀 수 있어요.', '<div id="plHead"></div><div id="plBox"></div>');
   const lobby = () => { quit(); cur = ''; const first = C.fun ? C.first() : 'fish'; $('sheetTitle').textContent = '놀이'; $('sheetBody').style.display = ''; $('plHead').innerHTML = ''; box().innerHTML = `<div class="plG">${L.map((k) => `<button type="button" data-pl="${k}"><span style="background:${GI[k][0]}"><svg viewBox="0 0 64 64" aria-hidden="true">${GI[k][1]}</svg></span><b>${GAMES[k][0]}</b><small>${GAMES[k][1]}</small>${k === first ? '<i>오늘</i>' : ''}</button>`).join('')}</div>`; for (const b of box().querySelectorAll('[data-pl]')) b.onclick = () => { foe = null; go(b.dataset.pl); }; };
-  const go = go0 = (k) => { quit(); cur = k; $('sheetTitle').textContent = GAMES[k][0]; $('sheetBody').style.display = 'none'; $('plHead').innerHTML = '<button type="button" class="linkBtn plBk" id="plBk">‹ 다른 놀이</button>'; $('plBk').onclick = lobby; box().innerHTML = ''; if (C.fun && C.fun[k]) C.fun[k](box, () => on(k), need); else if (k === 'draw') draw(box, () => on('draw'), need); else ({ chain, pick, fish, ten, chal })[k](); };
+  const go = go0 = (k) => { quit(); cur = k; $('sheetTitle').textContent = GAMES[k][0]; $('sheetBody').style.display = 'none'; $('plHead').innerHTML = '<button type="button" class="linkBtn plBk" id="plBk">‹ 다른 놀이</button>'; $('plBk').onclick = lobby; box().innerHTML = ''; if (C.fun && C.fun[k]) C.fun[k](box, () => on(k), need); else if (k === 'draw') draw(box, () => on('draw'), need); else if (k === 'yut') yut(box, () => on('yut')); else ({ chain, pick, fish, ten, chal })[k](); };
   if (tab && L.includes(tab)) go(tab); else lobby();
 }
 let go0 = null;
-export function quit() { stopDraw(); if (stopFish) { stopFish(); stopFish = null; } }
+export function quit() { stopDraw(); stopYut(); if (stopFish) { stopFish(); stopFish = null; } }
 const box = () => $('plBox'), on = (k) => C.sheetOpen() && box() && cur === k;
 const need = () => { box().insertAdjacentHTML('beforeend', '<div class="actions"><button class="btn primary" id="plJoin">내 방 만들고 같이 놀기</button></div>'); $('plJoin').onclick = () => C.join(); };
 
