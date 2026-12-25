@@ -228,7 +228,7 @@ const REASONS = ['스팸', '욕설·괴롭힘', '음란물', '폭력·위험', '
 export function askReport(kind, target, label) {
   if (!C.store.supports.report) return C.toast('신고는 정식 사이트에서 할 수 있어요');
   C.openSheet('신고하기', `${label}을(를) 신고하는 이유를 골라 주세요. 신고한 사람은 상대에게 알려지지 않아요.`, `<div class="juke">${REASONS.map((r) => `<button data-rr="${r}">${r}</button>`).join('')}</div>`);
-  for (const b of C.sheetExtra.querySelectorAll('[data-rr]')) b.onclick = async () => { try { await C.store.report(kind, target, b.dataset.rr); C.closeSheet(); C.toast('신고를 받았어요. 확인할게요'); } catch (e) { C.toast('신고하지 못했어요'); } };
+  for (const b of C.sheetExtra.querySelectorAll('[data-rr]')) b.onclick = async () => { for (const x of C.sheetExtra.querySelectorAll('[data-rr]')) x.disabled = true; b.textContent = '보내는 중…'; try { await C.store.report(kind, target, b.dataset.rr); C.closeSheet(); C.toast('신고를 받았어요. 확인할게요'); } catch (e) { C.toast('신고하지 못했어요'); for (const x of C.sheetExtra.querySelectorAll('[data-rr]')) { x.disabled = false; x.textContent = x.dataset.rr; } } };
 }
 export function askBlock(id, name, after) {
   C.openSheet(`${name}님을 차단할까요?`, '차단하면 서로의 피드·방명록·댓글이 안 보이고, 그 사람은 내 방에 쪽지와 댓글을 남길 수 없어요. 차단 목록에서 언제든 풀 수 있어요.', '<div class="actions"><button class="btn primary" id="bYes">차단하기</button></div>');
