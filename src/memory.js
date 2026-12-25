@@ -12,7 +12,7 @@ export async function openBox(k = 'all', L) { if (!L) { C.sheet('추억 보관�
   C.sheet('추억 보관함', '', `<div class="gfQ mmT" role="group" aria-label="추억 종류">${Object.entries(TABS).map(([t, n]) => `<button data-mt="${t}" aria-pressed="${t === k}">${n}</button>`).join('')}</div>${days.length ? days.map((g) => `<section class="mmD"><h3>${DAYT(g.d)}</h3>${g.r.map(row).join('')}${vis(g.v)}</section>`).join('') : `<p class="muted">${{ gift: '아직 주고받은 선물이 없어요. 친구 방에 먼저 놓아 보세요.', secret: '아직 찾은 쪽지가 없어요. 이웃 방에서 찾아보세요.', note: '아직 방명록에 남은 말이 없어요.', visit: '아직 다녀간 사람이 없어요. 초대장을 보내 보세요.' }[k] || '추억이 생기면 여기에 차곡차곡 모여요.'}</p>`}`);
   for (const b of document.querySelectorAll('[data-mt]')) b.onclick = () => openBox(b.dataset.mt, L); for (const b of document.querySelectorAll('[data-mr]')) b.onclick = () => { C.close(); C.enter(b.dataset.mr); }; C.fill(); }
 // 초대장
-export const SAY = ['문 열어 뒀어. 놀러 와!', '방 새로 꾸몄어. 구경 올래?', '비밀 쪽지 숨겨 뒀어. 찾아봐!', '크리스마스 선물 놓고 가~', '오랜만이야. 잘 지내지?', '우리 여기서 만나자!'];
+export const SAY = ['문 열어 뒀어. 놀러 와!', '방 새로 꾸몄어. 구경 올래?', '비밀 쪽지 숨겨 뒀어. 찾아봐!', '선물 하나 놓고 가~', '오랜만이야. 잘 지내지?', '우리 여기서 만나자!'];
 let pic = null, doll = null, sty = 'letter'; const STY = { letter: '편지', door: '문', story: '스토리' };
 const fit = (g, t, max, z, w = 400) => { do { g.font = `${w} ${z}px Jua, sans-serif`; z -= 2; } while (g.measureText(t).width > max && z > 20); };
 const bub = (g, x, y, w, h, tx, ty, c = '#fff') => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, 46); g.fill(); g.beginPath(); g.moveTo(tx - 34, y + h - 4); g.quadraticCurveTo(tx - 6, y + h + 26, tx + 10, ty); g.quadraticCurveTo(tx + 26, y + h + 22, tx + 30, y + h - 4); g.fill(); };
