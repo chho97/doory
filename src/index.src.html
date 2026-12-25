@@ -800,7 +800,7 @@ function ver(){var s=document.querySelector('script[src^="app."]');return s?s.ge
 function send(k,m){try{fetch(U+'/rest/v1/rpc/health_note',{method:'POST',keepalive:true,headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({p_kind:k,p_msg:m,p_ver:ver(),p_dev:dev})}).catch(function(){})}catch(e){}}
 function err(m,at){m=String(m||'').replace(/https?:\/\/\S+/g,'(url)').replace(/[\uAC00-\uD7A3\u3131-\u318E]+/g,'(글)').replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g,'(id)').slice(0,170);if(!m||n>=5||seen[m]||/ResizeObserver|Script error|Load failed|Failed to fetch|NetworkError|AbortError|play\(\)/.test(m))return;seen[m]=1;n++;send('error',m+(at?' @'+at:''))}
 addEventListener('error',function(e){if(e.message)err(e.message,(e.lineno||0)+':'+(e.colno||0))});addEventListener('unhandledrejection',function(e){var r=e.reason||{},s=String(r.stack||'').match(/app\.[0-9a-f]+\.js:(\d+:\d+)/);err(r.message||r.code||(typeof r==='string'?r:''),s&&s[1])});
-document.addEventListener('webglcontextlost',function(){err('webgl context lost')},true);
+document.addEventListener('webglcontextlost',function(){var g='';try{g=' '+window.__gl()}catch(e){}err('webgl context lost'+g)},true);
 var t0=performance.now(),open=0,iv=setInterval(function(){var s=document.getElementById('splash');if(!s||s.classList.contains('off')||getComputedStyle(s).opacity==='0'||getComputedStyle(s).display==='none'){open=Math.round((performance.now())/500)/2;clearInterval(iv)}},250);
 // 어느 단계까지 갔는지: 하루에 한 번씩 숫자만 세요(기기 종류별 합계)
 (function(){var K0='doory.steps',day=new Date().toDateString(),o={};try{o=JSON.parse(localStorage.getItem(K0)||'{}')}catch(e){}if(o.d!==day)o={d:day,s:{}};
