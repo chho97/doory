@@ -1391,7 +1391,14 @@ initAccount({ store, ios: () => isIos(), state, esc, openSheet, toast, closeShee
 // 다른 기기에서 바꾼 방을 다시 볼 때 불러와요
 let syncAt = 0;
 async function syncMine() { if (!state.me || !store.roomNewer || document.hidden || view === 'decorate' || Date.now() - syncAt < 15000) return; syncAt = Date.now(); try { if (!(await store.roomNewer())) return; const m = await store.loadMyRoom(); if (!m || view === 'decorate') return; state.me = m; undoStack = []; redoStack = []; if (view === 'me') { rebuild(); toast('다른 기기에서 바꾼 방을 불러왔어요'); } } catch (e) {} }
-document.addEventListener('visibilitychange', syncMine); window.addEventListener('focus', syncMine);
+document.addEventListener('visibilitychange', syncMine);
+// 탭을 열어 둔 채 날짜가 바뀌면(30분 넘게 다른 데 갔다 오면) 새로 열어 동네·가구를 오늘 것으로 맞춰요. 쓰던 중이면 그대로 둬요
+{ const dayK = () => Math.floor((Date.now() + 324e5) / 864e5), d0 = dayK(); let hid = 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = Date.now(); return; }
+    const gone = hid ? Date.now() - hid : 0, a = document.activeElement; hid = 0;
+    if (gone < 18e5 || dayK() === d0 || view === 'decorate' || (view === 'onboard' && !townOn()) || view === 'loading' || state.salon || sheet.classList.contains('open') || document.body.classList.contains('feedOpen') || (a && /INPUT|TEXTAREA/.test(a.tagName)) || [...document.querySelectorAll('textarea,input[type=text],input:not([type])')].some((e) => e.offsetParent && e.value)) return;
+    const pt = window.__doory && __doory._party && __doory._party(); if (pt && pt.live && pt.live()) return;
+    location.reload(); }); } window.addEventListener('focus', syncMine);
 function openSettings() {
   setTimeout(() => { const q = $('setOpen'); if (q) q.onclick = openOpen; }, 0);
   const row = (k, label, desc, on) => `<label class="setRow"><span><b>${label}</b><small>${desc}</small></span><input type="checkbox" role="switch" data-set="${k}" ${on ? 'checked' : ''}></label>`;
