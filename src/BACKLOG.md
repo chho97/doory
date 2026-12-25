@@ -590,3 +590,5 @@
 - 핵심 지표: 이벤트가 실제로 쌓여야 고를 수 있음 → 새 버전 출시 뒤 '활성=2분 이상 체류, 전환=room_make_done'으로 등록(toss.js가 home_screen_view·town_house_tap·minimi_pick_view·room_name_view·room_make_done 보냄).
 - 새 묶음 올리기: mk_toss.sh → 3.5MB로 나눠 도우미 칸에 넣고 합쳐 .ait 칸에. 시험 shot330(토스판 화면·금지 낱말)·shot331(스크린샷).
 - steps/290(index.src.html dooryStep 이벤트, toss.js)은 웹에는 아직 배포 안 함(다음 배포에 함께).
+- 12/25 Day 288 배포(steps/290·291): 옷 구김 그림(fold)을 민무늬로 시작해 조금씩 나눠 그림(dooryWake로 다시 그리기), 처음 온 사람 미니미는 문이 완전히 열린 뒤, 동네 이웃은 한 명씩(comeIn). 재는 도구 prof1.py(CPU 4배 느리게·8Mbps)·prof2.py(함수별 시간), 화면 shot332.
+- 다음: 방 있는 사람 첫 화면도 prof로 재기(로그인된 상태), 토스 새 버전에 Day 288 넣기(검토 끝난 뒤), 'webgl lost' 새 기록 보기.
