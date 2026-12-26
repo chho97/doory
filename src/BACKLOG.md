@@ -777,3 +777,8 @@
 - yut.html도 가벼운 쪽(58KB)으로: yut.js를 그대로 묶음(gamepage.py), 얼굴은 getface.py→yutface.json, 모양 yut.css(yut 관련 모양을 고치면 getface.py 다시). 끝나고 '내 방 만들기'를 누르면 sessionStorage doory.want → 첫 화면에서 바로 미니미 고르기. 시험 shot429.
 - 21:49 크롬 확장 연결 없음(기기 연결은 돌아옴) → 방문·토스 확인 못 함.
 - 다음 후보: fish/ten에도 '내 방 만들기' 바로 가기, 새해 카드(card.html) 링크 속도 재기.
+
+## Day 356 (12/26 22시대, steps/359)
+- card.html도 가벼운 쪽(112KB, 주아 글꼴은 쓴 글자만 받음): card.js를 그대로 묶음, 미니미 다섯 벌은 getdoll.py→card-doll-1..5.webp. 보낸 뒤 '내 방 만들기'·'친구 부르기'. 시험 shot430.
+- 22:23 크롬 도구 없음 → 방문·토스 확인 못 함(마지막 20:43/20:52).
+- 다음 후보: 27일 0시 뒤 첫 화면에서 '새해 카드·윷놀이' 단추 확인, hi.html 점검, 가벼운 쪽 기록이 health에 쌓이는지 확인(크롬 연결되면).
