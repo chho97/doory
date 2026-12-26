@@ -169,7 +169,7 @@ const unsent = (m) => { try { const u = JSON.parse(localStorage.getItem('doory.u
 const save = (now) => { keepLast(); if (state.me && todoOn()) { const q = lookSig(); if (todoLook !== null && todoLook[0] === state.me.id && todoLook[1] !== q ) setTimeout(() => todoMark('dress'), view === 'decorate' ? 700 : 3200); todoLook = [state.me.id, q]; }  if (state.me && view === 'decorate') { const cur = snap(); if (lastSnap && lastSnap !== cur) { undoStack.push(lastSnap); redoStack = []; if (undoStack.length > 40) undoStack.shift(); } lastSnap = cur; } const deco = view === 'decorate'; if (deco) saveChip('ing'); const no = ++saveNo; try { if (store.roomStamp && state.me) localStorage.setItem('doory.unsent', JSON.stringify({ id: state.me.id, base: store.roomStamp() })); } catch (e) {} const p = store.saveMyRoom(state.me, now); Promise.resolve(p).then((ok) => { if (ok !== false && no === saveNo) try { localStorage.removeItem('doory.unsent'); } catch (e) {} if (deco || $('saveChip')?.classList.contains('show')) saveChip(ok === false ? 'fail' : 'ok'); }); return p; };
 function saveChip(st) {
   let el = document.getElementById('saveChip'); if (!el) { el = document.createElement('div'); el.id = 'saveChip'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
-  el.className = 'show ' + st; el.textContent = st === 'ing' ? '저장 중…' : st === 'ok' ? '저장됨' : !navigator.onLine ? '인터넷 연결되면 저장할게요' : '저장 안 됨 ⚠'; clearTimeout(el._t); if (st === 'ok') el._t = setTimeout(() => el.classList.remove('show'), 1600);
+  if (!navigator.onLine) { el.classList.remove('show'); return; } el.className = 'show ' + st; el.textContent = st === 'ing' ? '저장 중…' : st === 'ok' ? '저장됨' : !navigator.onLine ? '인터넷 연결되면 저장할게요' : '저장 안 됨 ⚠'; clearTimeout(el._t); if (st === 'ok') el._t = setTimeout(() => el.classList.remove('show'), 1600);
 }
 // Day 97: 쪽지·댓글·다이어리 쓰다 만 글 임시 저장(이 기기에만, 보내면 지움)
 const DRAFT_IDS = new Set(['noteInput', 'cmIn', 'dyIn']);
@@ -180,12 +180,12 @@ function restoreDrafts() { for (const id of DRAFT_IDS) { const el = document.get
 new MutationObserver(() => restoreDrafts()).observe(document.getElementById('sheetExtra'), { childList: true, subtree: true });
 let offPending = false;
 window.addEventListener('offline', () => { offPending = true; });
-window.addEventListener('online', () => { if (offPending && state.me) { offPending = false; setTimeout(() => { toast('다시 연결됐어요. 방을 저장할게요'); }, 50); saveChip('ing'); Promise.resolve(store.saveMyRoom(state.me, true)).then((ok) => saveChip(ok === false ? 'fail' : 'ok')); } });
+window.addEventListener('online', () => { if (offPending && state.me) { offPending = false; setTimeout(() => { toast('다시 연결됐어요. 방을 저장할게요'); }, 50); saveChip('ing'); Promise.resolve(save(true)).then((ok) => saveChip(ok === false ? 'fail' : 'ok')); } });
 function stepHist(from, to, msg, none) { if (moveOn) return moveEnd(false); if (!from.length) return toast(none); to.push(snap()); Object.assign(state.me, JSON.parse(from.pop())); lastSnap = snap(); selected = -1; multiSel.clear(); store.saveMyRoom(state.me); rebuild(); toast(msg); }
 function undo() { stepHist(undoStack, redoStack, '한 단계 되돌렸어요', '되돌릴 게 없어요'); }
 function redo() { stepHist(redoStack, undoStack, '다시 했어요', '다시 할 게 없어요'); }
 let saveErrAt = 0;
-store.setErrorHandler((e) => { if (e && e.code === 'quota_exceeded') toast('저장 공간이 가득 찼어요'); else if (e && e.code === 'invalid_argument') toast('이 화면에서는 방을 저장할 수 없어요'); else if (e && e.code === '42501') toast('방이 저장되지 않았어요. 이름·소개·태그에 고운 말만 써 주세요'); else if (Date.now() - saveErrAt > 15000) { saveErrAt = Date.now(); toast('방을 저장하지 못했어요. 인터넷 연결을 확인해 주세요 (다시 꾸미면 또 저장해요)'); } });
+store.setErrorHandler((e) => { if (e && e.code === 'quota_exceeded') toast('저장 공간이 가득 찼어요'); else if (e && e.code === 'invalid_argument') toast('이 화면에서는 방을 저장할 수 없어요'); else if (e && e.code === '42501') toast('방이 저장되지 않았어요. 이름·소개·태그에 고운 말만 써 주세요'); else if (navigator.onLine && Date.now() - saveErrAt > 15000) { saveErrAt = Date.now(); toast('방을 저장하지 못했어요. 인터넷 연결을 확인해 주세요 (다시 꾸미면 또 저장해요)'); } });
 
 // =============== renderer ===============
 const stage = document.getElementById('stage');
@@ -2907,7 +2907,7 @@ function maybeInstallHint() { if (TOSS || inApp()) return; if (sheet.classList.c
 }
 const offBar = $('offBar');
 window.addEventListener('offline', () => { if (offBar) offBar.hidden = false; });
-window.addEventListener('online', () => { if (offBar) offBar.hidden = true; toast('다시 연결됐어요'); if (state.me) { refreshCounts(); buildFeed(); } });
+window.addEventListener('online', () => { if (offBar) offBar.hidden = true; if (!state.me) toast('다시 연결됐어요'); if (state.me) { refreshCounts(); buildFeed(); } });
 if (!navigator.onLine && offBar) offBar.hidden = false;
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('open')) { sheet.classList.remove('open'); if (lastFocus && lastFocus.focus) lastFocus.focus(); } });
 boot();

@@ -55,7 +55,7 @@ function write(d, only, feel) {
     try { let photo; if (o.vis === 2) photo = null; else if (blob) photo = await C.store.uploadMedia(blob, 'photo'); else photo = had ? undefined : null; const v = { body, feel: o.feel, weather: o.weather, paper: o.paper, vis: o.vis, photo };
       if (d) await C.store.editDiary(d, v); else { await C.store.addDiary(body, C.me().mood, { ...v, secret: v.vis === 2, friends: v.vis === 1 }); draft(null); }
       drop(); off(); C.changed(); const L = await C.store.listDiaries(s.r.id); s.list = L; C.toast(d ? '일기를 고쳤어요' : '일기를 남겼어요'); if (!d) C.saved('일기를 남겼어요.'); if (!alive(s)) return; s.ym = ''; s.day = ''; const n = d ? L.find((x) => x.id === d.id) : null; if (n) page(n); else { home(); C.top(); }
-    } catch (er) { busy = false; if ($('dyGo')) { $('dyGo').disabled = false; $('dyGo').textContent = d ? '저장' : '남기기'; } if (!(er && er.code === 'BAD_WORDS')) C.toast('일기를 남기지 못했어요. 쓴 글은 그대로 있어요'); } };
+    } catch (er) { busy = false; if ($('dyGo')) { $('dyGo').disabled = false; $('dyGo').textContent = d ? '저장' : '남기기'; } if (!(er && er.code === 'BAD_WORDS')) C.toast(navigator.onLine ? '일기를 남기지 못했어요. 쓴 글은 그대로 있어요' : '인터넷이 끊겨 아직 못 남겼어요. 쓴 글은 그대로 있어요'); } };
 }
 function page(d) {
   const s = S, me = C.me(), L = s.list, i = L.indexOf(d); s.pick = d;
