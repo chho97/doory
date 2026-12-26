@@ -493,7 +493,7 @@ export async function salonInvite(id, to) { await rpc('salon_invite', { p_room: 
 supports.stays = true;
 const toGift = (g) => ({ id: g.id, by: g.by, who: g.who, at: Date.parse(g.at), open: g.open, kind: g.kind, body: g.body || '' });
 export async function giftsOf(room) { return (must(await withTimeout(sbc().rpc('room_gifts_of', { p_room: room }))) || []).map(toGift); }
-export async function giftSend(room, kind, body) { const r = must(await sbc().rpc('room_gift_send', { p_room: room, p_kind: kind, p_body: String(body || '').slice(0, 40) })); pushPoke(); return r; }
+export async function giftSend(room, kind, body) { const r = must(await sbc().rpc('room_gift_send', { p_room: room, p_kind: kind, p_body: String(body || '').slice(0, 40) })); ping(room); pushPoke(); return r; }
 export async function atticOf(room) { return must(await withTimeout(sbc().rpc('attic_of', { p_room: room }))); }
 export async function atticSet(style, items) { must(await sbc().rpc('attic_set', { p_style: style, p_items: items })); }
 export async function atticSay(room, body) { must(await sbc().rpc('attic_say', { p_room: room, p_body: body })); pushPoke(); }
@@ -628,8 +628,11 @@ export async function pollCounts(ids) { const o = {}; for (const r of must(await
 export async function gameScore(game, score) { must(await sbc().from('play_scores').insert({ game, score })); }
 export async function gameRank(game) { return must(await withTimeout(sbc().from('play_scores').select('uid,name,score').eq('game', game).eq('week', weekStart()).order('score', { ascending: false }).order('updated_at').limit(10))).map((x) => ({ by: x.uid, who: x.name, score: x.score })); }
 export async function chalList() { if (!uid) return []; const L = must(await withTimeout(sbc().from('challenges').select('*').order('created_at', { ascending: false }).limit(40))), nm = await namesOf(L.flatMap((x) => [x.a, x.b])); return L.map((x) => { const me = x.a === uid, o = me ? x.b : x.a; return { id: x.id, game: x.game, sent: me, other: o, who: (nm[o] || {}).name || '이웃', as: x.a_score, bs: x.b_score, at: Date.parse(x.created_at), done: x.done_at ? Date.parse(x.done_at) : 0 }; }); }
-export async function chalSend(to, game, score) { return must(await sbc().rpc('chal_send', { p_to: to, p_game: game, p_score: score })); }
-export async function chalPlay(id, score) { return must(await sbc().rpc('chal_play', { p_id: id, p_score: score })); }
+// Day 368: 새 소식이 생겼다고 상대에게 살짝 알려 줘요. 내용은 보내지 않고, 받은 쪽이 자기 소식을 다시 읽어요
+export async function ping(to) { if (!uid || !to || to === uid || String(to).startsWith('sample:')) return; const ch = sbc().channel('ping:' + to); const end = () => { try { sbc().removeChannel(ch); } catch (e) {} }; ch.subscribe(async (st) => { if (st !== 'SUBSCRIBED') return; try { await ch.send({ type: 'broadcast', event: 'new', payload: {} }); } catch (e) {} setTimeout(end, 800); }); setTimeout(end, 9000); }
+export function onPing(cb) { const ch = sbc().channel('ping:' + uid).on('broadcast', { event: 'new' }, () => cb()).subscribe(); return () => { try { sbc().removeChannel(ch); } catch (e) {} }; }
+export async function chalSend(to, game, score) { const q = must(await sbc().rpc('chal_send', { p_to: to, p_game: game, p_score: score })); ping(to); return q; }
+export async function chalPlay(id, score, to) { const q = must(await sbc().rpc('chal_play', { p_id: id, p_score: score })); if (to) ping(to); return q; }
 export async function chalStat(room) { return must(await withTimeout(sbc().rpc('chal_stat', { p_room: room }))) || {}; }
 supports.life = true;
 
@@ -640,7 +643,7 @@ export async function snowTown(roll) { return must(await withTimeout(sbc().rpc('
 export async function partyRsvp(join) { return must(await withTimeout(sbc().rpc('party_rsvp', join == null ? {} : { p_join: !!join }))); }
 export async function giftTown(n) { return must(await withTimeout(sbc().rpc('gift_town2', n == null ? {} : { p_n: n }))); }
 export async function homeLook(p) { return must(await sbc().rpc('home_look', { p })); }
-export async function homeBell(to) { must(await sbc().rpc('home_bell', { p_to: to })); pushPoke(); }
+export async function homeBell(to) { must(await sbc().rpc('home_bell', { p_to: to })); ping(to); pushPoke(); }
 export async function myBells() { if (!uid) return []; const L = must(await withTimeout(sbc().from('home_bells').select('a,at').order('at', { ascending: false }).limit(20))), nm = await namesOf(L.map((x) => x.a)); return L.map((x) => ({ by: x.a, who: (nm[x.a] && nm[x.a].name) || '이웃', at: Date.parse(x.at) })); }
 supports.town = true;
 // 토스판: 아이디 로그인·공개 대화·1:1 대화·브라우저 알림은 토스 규정에 맞춰 뺐어요

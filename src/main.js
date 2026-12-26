@@ -726,7 +726,7 @@ let blinkers = [], swimmers = [], flames = [];
 const pref = (k) => { try { return localStorage.getItem('doory.' + k); } catch (e) { return null; } };
 const setPref = (k, v) => { try { localStorage.setItem('doory.' + k, v); } catch (e) {} };
 if (pref('bigtext') === 'on') document.body.classList.add('bigText');
-const ntoast = (m) => { if (pref('quiet') !== 'on') toast(m); else { const b = $('bellBtn'); if (b) { b.classList.add('ping'); setTimeout(() => b.classList.remove('ping'), 1200); } } };
+const ntoast = (m, act) => { if (pref('quiet') !== 'on') toast(m, act); else { const b = $('bellBtn'); if (b) { b.classList.add('ping'); setTimeout(() => b.classList.remove('ping'), 1200); } } };
 let balloons = [];
 let splashEl = document.getElementById('splash');
 let itemMeshes = [], owner = null, visitor = null, lamps = [], spinners = [];
@@ -1569,6 +1569,7 @@ function startMine2() {
   setTimeout(showGift, 4000); setTimeout(checkNewYearGuest, 6000); nyCountdown(); setInterval(() => { if (!document.getElementById('nyCd')) nyCountdown(); }, 60000);
   setTimeout(bdayNotice, 6500); setTimeout(checkAge, 9000);
   if (store.supports.feed && !replyWatch) replyWatch = store.watchMyReplies((ev) => { ntoast(`내 쪽지에 답글이 달렸어요: ${ev.reply}`); buildFeed(); });
+  if (store.onPing && !state.pingWatch) state.pingWatch = store.onPing(onPinged);
   if (store.watchCares && !state.careWatch) state.careWatch = store.watchCares((c) => { if (state.blocked.has(c.by)) return; ntoast(c.kind === 'water' ? `💧 ${c.who}님이 내 화분에 물을 줬어요` : `🐟 ${c.who}님이 물고기 먹이를 줬어요`); buildFeed(); });
   if (store.watchNoteHearts && !state.heartWatch) state.heartWatch = store.watchNoteHearts((ev) => (buildFeed(), ntoast(ev.kind === 'mine' ? '내가 남긴 쪽지에 누군가 하트를 눌렀어요 💗' : '내 방명록 쪽지에 누군가 하트를 눌렀어요 💗')));
   if (store.supports.feed && !postWatch) postWatch = store.watchMyPosts((ev) => { ntoast(ev.kind === 'like' ? '누군가 내 영상에 좋아요를 눌렀어요 ❤️' : ev.kind === 'reply' ? `↩️ ${ev.who}님이 내 댓글에 답글: ${ev.body}` : `${ev.who}님이 댓글을 남겼어요: ${ev.body}`); buildFeed(); refreshCoins(); });
@@ -1863,6 +1864,9 @@ async function buildFeed() {
   await Promise.all(tasks);
   feed = items.sort((a, b) => b.at - a.at).slice(0, 40); renderBell();
 }
+// Day 368: 도전장·선물·초인종은 화면을 새로 열지 않아도 바로 알려 줘요
+let pingAt = 0, pingT = null;
+function onPinged() { clearTimeout(pingT); pingT = setTimeout(async () => { pingAt = Date.now(); const old = new Set(feed.map((f) => f.text + f.at)); await buildFeed(); const f = feed.find((q) => !old.has(q.text + q.at) && Date.now() - q.at < 3e5 && /🥊|🎁|🔔/.test(q.icon)); if (!f || (f.icon === '🎁' && Date.now() - (giftIn[f.go] || 0) < 15000) || (f.icon === '🔔' && townOn())) return; ntoast(f.text, f.act === 'chal' ? { label: '보기', run: () => openPlay('chal') } : undefined); }, Math.max(700, pingAt + 6000 - Date.now())); }
 function renderBell() { const b = $('bellBtn'); if (!b) return; const seen = getSeen(); const n = feed.filter((f) => f.at > seen).length; b.innerHTML = `${ic('bell')}${n ? `<i class="badge">${n > 9 ? '9+' : n}</i>` : ''}`; b.hidden = !state.me || !store.supports.explore; }
 var bellFilter = 'all';
 const BELL_KINDS = { all: ['전체', () => true], heart: ['하트·좋아요', (f) => /💗|❤️/.test(f.icon)], talk: ['쪽지·댓글', (f) => /📝|💬|↩️/.test(f.icon)], friend: ['친구', (f) => /💌|🎉|👣|🛋|⭐/.test(f.icon)], play: ['놀이', (f) => /🔑|👑|🥊/.test(f.icon)] };
