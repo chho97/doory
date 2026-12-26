@@ -1769,7 +1769,7 @@ function openSay() { if (TOSS) return;
 }
 function doEmote(kind) { const a = myActor(); if (!a) return; if (a.userData.sit && ['sit', 'lie', 'dance', 'wave', 'step', 'jump'].includes(kind)) standUp(a); if (walk && walk.m === a) walk = null; showEmote(a, kind); if (live) live.emote(kind); duoReply(a, kind); }
 // Day 341: 친구 방에서 동작을 하면 방 주인 미니미가 몸짓으로 받아 줘요(주인이 진짜로 와 있으면 그 사람이 하는 대로 둬요). 다섯 가지를 해 보면 짝! 하고 같이 사진을 찍어요
-const DUO = { hi: 'hi', heart: 'love', laugh: 'laugh', jump: 'jump', dance: 'dance', sit: 'sit', lie: 'lie', love: 'heart', cry: 'heart', wow: 'wow', angry: 'cry', wave: 'wave', step: 'step' }, LONG = ['dance', 'sit', 'lie', 'wave', 'step'];
+const DUO = { bow: 'bow', hi: 'hi', heart: 'love', laugh: 'laugh', jump: 'jump', dance: 'dance', sit: 'sit', lie: 'lie', love: 'heart', cry: 'heart', wow: 'wow', angry: 'cry', wave: 'wave', step: 'step' }, LONG = ['dance', 'sit', 'lie', 'wave', 'step'];
 var duoRV = ''; let duoR = '', duoS = new Set(), duoT = 0, duoE = 0;
 // 지금 같이 놀 짝: 친구 방에서는 방 주인, 내 방에서는 오늘의 손님(진짜 친구가 와 있으면 자동으로 안 움직여요)
 const duoPair = () => { if (state.salon || townOn() || tryOn || !owner) return null; if (view === 'surf') { const r = visiting(); return visitor && r && !liveState[r.id] ? { id: r.id, name: `${r.name}님 미니미`, me: visitor, you: owner, room: r } : null; } if (view !== 'me' || ghosts.size) return null; const v = VG.who(); return v ? { id: v.id, name: v.name, me: owner, you: v.m, vg: v } : null; };
@@ -1790,6 +1790,7 @@ function duoReply(a, kind) { const P = duoPair(); if (!P || a !== P.me || (P.vg 
   duoS.add(kind); duoHead(); if (fresh && duoS.size === 5) setTimeout(() => { if (!same()) return; clearTimeout(duoT); clearTimeout(duoE); for (const m of [own, a]) { standUp(m); if (m.userData.act) ACT.stop(m); } showEmote(a, 'five'); if (P.vg) ACT.start(own, 'five', clock.getElapsedTime()); faceEach(a, own); confetti(); bgm.jingle('coin');
     if (P.vg) return P.vg.met ? toast(`${P.name}${wa(P.name)} 짝! 신나게 놀았어요`) : toast(`${P.name}${wa(P.name)} 짝! 이야기도 나눠 볼까요?`, { label: '말 걸기', keep: true, run: () => { if (view === 'me') { $('faceRow').hidden = true; VG.chat(); } } });
     toast(state.me ? `${P.name}와 짝! 기념사진 찍을까요?` : `${P.name}와 짝! 내 방이 있으면 같이 사진도 찍어요`, state.me ? { label: '같이 찰칵', keep: true, run: () => { if (view === 'surf' && visiting() && visiting().id === id) { if (!sideDeco() && cardStop.surf === 2) setStop(1); ootdCard('v', true); } } } : { label: '내 방 만들기', keep: true, run: () => joinHome(P.room) }); }, 2600); }
+{ const d = KST(), m9 = d.getUTCMonth(), d9 = d.getUTCDate(), bb = document.querySelector('#faceRow [data-emote=angry]'); if (bb && !window.__toss && ((m9 === 11 && d9 >= 27) || (m9 === 0 && d9 <= 3))) { bb.dataset.emote = 'bow'; bb.innerHTML = '<span aria-hidden="true">🙇</span>세배'; } }
 for (const b of document.querySelectorAll('[data-emote]')) b.addEventListener('click', () => { const keep = duoFits() && !$('faceRow').hidden; doEmote(b.dataset.emote); if (!keep) $('faceRow').hidden = true; });
 if ($('sayBtn')) $('sayBtn').addEventListener('click', openSay);
 if ($('faceBtn')) $('faceBtn').addEventListener('click', () => { const row = $('faceRow'); row.hidden = !row.hidden; if (!row.hidden) { duoRV = view + (view === 'surf' && visiting() ? visiting().id : ''); duoHead(); duoStand(); } liftAt = 0; wake(); });
