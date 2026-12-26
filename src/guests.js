@@ -52,3 +52,7 @@ function talk() { const k = key, g = G[k], b = book(); C.face2(mesh); C.act(mesh
   for (const q of document.querySelectorAll('[data-vg]')) q.onclick = () => { const a = g[5][+q.dataset.vg], first = !b.k.includes(k), Q = [...b.k.filter((x) => x !== k), k]; C.stamp({ k: Q, d: C.today(), b: [...b.b.slice(-2), [k, +q.dataset.vg, C.today()]] }); C.act(mesh, 'love'); if (tag) { tag.textContent = g[0]; tag.classList.add('ok'); } C.jingle(Q.length === K.length && first ? 'coin' : 'bells'); if (Q.length === K.length && first) C.party(`손님 ${K.length}명을 모두 만났어요!`);
     C.sheet(g[0], '', `<p class="vgS">${a[1]}</p><div class="vgSt">${C.face(g[1], g[2], g[3])}<b>${first ? '수첩에 도장을 찍었어요' : '또 만나서 반가워요'}</b><small>${Q.length} / ${K.length}명 · 내일 뭔가 두고 간대요</small></div><div class="actions"><button class="btn primary" id="vgBk">손님 수첩</button></div>`); $('vgBk').onclick = openBook; }; }
 export const left = () => !!C && C.ready() && (!met() || !!box());
+
+// Day 342: 내 방에서 손님과 놀기
+export const who = () => (mesh && mesh.parent && key && G[key] ? { id: 'vg:' + key, name: G[key][0], m: mesh, met: met() } : null);
+export const chat = () => { if (mesh) talk(); };
