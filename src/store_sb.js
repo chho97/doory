@@ -3,7 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 
 const cfg = (typeof window !== 'undefined' && window.DOORY_CONFIG) || {};
 let client = null;
-const sbc = () => (client = client || createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, ...(typeof window !== 'undefined' && window.__toss ? { storage: window.__toss.storage } : {}) } }));
+// 방 저장은 창을 바로 닫아도 끝까지 가게(keepalive, 60KB까지만 됨)
+const roomFetch = (u, o) => fetch(u, o && o.method === 'POST' && /\/rest\/v1\/rooms\b/.test(String(u)) && typeof o.body === 'string' && new Blob([o.body]).size < 60000 ? { ...o, keepalive: true } : o);
+const sbc = () => (client = client || createClient(cfg.supabaseUrl, cfg.supabaseKey, { global: { fetch: roomFetch }, auth: { persistSession: true, autoRefreshToken: true, ...(typeof window !== 'undefined' && window.__toss ? { storage: window.__toss.storage } : {}) } }));
 export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const withTimeout = (p, ms = 10000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
 const must = ({ data, error }) => { if (error) throw error; return data; };
@@ -39,13 +41,15 @@ export async function loadMyRoom() {
 let stamp = null; // 내가 마지막으로 본 내 방의 시각
 export async function roomNewer() { if (!uid || pending) return false; await chain; const r = must(await sbc().from('rooms').select('updated_at').eq('user_id', uid).maybeSingle()); return !!(r && stamp && Date.parse(r.updated_at) > Date.parse(stamp) + 500); }
 
-let chain = Promise.resolve(), pending = null, timer = null;
+export const roomStamp = () => stamp;
+let chain = Promise.resolve(), pending = null, timer = null, sendNow = null;
+if (typeof document !== 'undefined') { const f = () => { if (sendNow) sendNow(); }; document.addEventListener('visibilitychange', () => { if (document.hidden) f(); }); addEventListener('pagehide', f); }
 export function saveMyRoom(room, immediate = false) {
   pending = { user_id: uid, name: room.name, bio: room.bio || '', tags: room.tags || [], wall: room.wall, floor: room.floor, shirt: room.shirt, hair: room.hair, items: room.items, photo_path: room.photoPath || null, photo_day: room.photoDay || null, bgm: room.bgm || 'lofi', mood: (room.mood || '').slice(0, 20) };
   clearTimeout(timer);
   return new Promise((res) => {
-    timer = setTimeout(() => {
-      const b = pending; pending = null;
+    timer = setTimeout(sendNow = () => {
+      clearTimeout(timer); sendNow = null; const b = pending; pending = null; if (!b) return res(true);
       chain = chain.then(async () => { const w = must(await sbc().from('rooms').upsert(b).select('updated_at').maybeSingle()); if (w) stamp = w.updated_at; return true; }).catch((e) => { onError(e); return false; }).then(res);
     }, immediate ? 0 : 700);
   });
