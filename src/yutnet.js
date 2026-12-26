@@ -14,7 +14,7 @@ export function connect(cfg, code, me, n, h) {
   const N = { code, role, me, peer: null, g: 0, st: 'h', n, L: [], used: 0, on: false, closed: false }; let ws = null, ref = 1, hb = null, beat = null, seen = 0, joined = false, retry = 0, pid = null, started = false;
   const topic = 'realtime:yut:' + code, raw = (t, e, p) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic: t, event: e, payload: p, ref: String(ref++), join_ref: '1' })); };
   const send = (ev, d) => joined && raw(topic, 'broadcast', { type: 'broadcast', event: ev, payload: { f: id, ...d } });
-  const hello = (re) => send('hi', { re: re ? 1 : 0, r: role, name: me.name, pic: me.pic || '', g: N.g, st: N.st, n: N.n, k: N.L.length }), pulse = () => { if (!pid) return hello(); send('hb', { g: N.g, k: N.L.length }); const on = Date.now() - seen < 12000; if (on !== N.on) { N.on = on; h.state(on); } };
+  const hello = (re) => send('hi', { re: re ? 1 : 0, r: role, name: me.name, pic: me.pic || '', g: N.g, st: N.st, n: N.n, k: N.L.length }), pulse = () => { if (!h.alive()) return N.close(); if (!pid) return hello(); send('hb', { g: N.g, k: N.L.length }); const on = Date.now() - seen < 12000; if (on !== N.on) { N.on = on; h.state(on); } };
   const again = (g) => { N.g = g; N.L = []; N.used = 0; N.st = N.lost || 'h'; h.ready(); };
   const fill = (k) => { if (k < N.L.length) send('log', { g: N.g, i: k, A: N.L.slice(k, k + 60) }); };
   function got(ev, d) {
