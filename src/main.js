@@ -2927,7 +2927,7 @@ initProfile({ life: (r) => openLife(r), fans: openFans, trophy: FN.trophyHTML, e
   face: (r, fr) => faceSvg(r.shirt, r.hair, { ...wearOf(r), pf: fr }), frameOf: (r) => wearOf(r).pf, friendState: (id) => (state.ilchon.friends.some((x) => x.other === id) ? 'yes' : state.ilchon.outgoing.some((x) => x.other === id) ? 'wait' : 'none'),
   go: (id) => { sheet.classList.remove('open'); shutFeed(); enterRoomById(id); }, ilchon: (r) => ilchonAction(r), post: (id) => openShorts({ postId: id }),
   save: async (pro, bio, fr) => { await store.savePro(pro); state.me.pro = pro; state.me.bio = bio; myWear().pf = fr; await save(true); renderUI(); fillFaces(document.body); } });
-if (NEWYEAR && !(KST().getUTCMonth() === 11 && KST().getUTCHours() >= 23)) { const nb = document.createElement('div'); nb.id = 'xmasBar'; nb.style.background = '#3d2a6b'; nb.textContent = '🎆 새해 복 많이 받으세요! 창밖을 봐요'; document.body.appendChild(nb); setTimeout(() => nb.remove(), 9000); }
+if (NEWYEAR && !(KST().getUTCMonth() === 11 && KST().getUTCHours() >= 23)) { const nb = document.createElement('div'); nb.id = 'xmasBar'; nb.style.background = '#3d2a6b'; nb.textContent = '🎆 새해 복 많이 받으세요!'; document.body.appendChild(nb); setTimeout(() => nb.remove(), 9000); }
 if (XMAS_DAY) { const xb = document.createElement('div'); xb.id = 'xmasBar'; xb.textContent = '🎄 메리 크리스마스! 오늘은 모든 방에 눈이 내려요'; document.body.appendChild(xb); setTimeout(() => xb.remove(), 9000); }
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
