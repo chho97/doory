@@ -43,9 +43,9 @@ function showCode(code, fresh, then) { let fin = false;
 export function openLogin(force) {
   const me = C.state.me;
   if (me && !C.handle() && !force) { C.openSheet('지금 방은 어떻게 할까요?', `이 기기의 '${ttl(me.name)}'은 아직 가입하지 않았어요. 다른 아이디로 로그인하면 이 방은 다시 열 수 없어요.`, '<div class="actions col"><button class="btn primary" id="acKeep">이 방으로 회원가입</button><button class="btn" id="acGo">이 방은 두고 로그인</button></div>'); $('acKeep').onclick = () => openJoin(); $('acGo').onclick = () => openLogin(true); return; }
-  open('로그인', '아이디로 내 방을 열어요.', `${idField()}${pwField('acPw', '비밀번호', 'current-password')}<p class="err" id="acErr" role="alert"></p><div class="actions"><button class="btn primary" type="submit">로그인</button></div><div class="acMore"><button type="button" class="linkBtn" id="acLost">비밀번호를 잊었어요</button><button type="button" class="linkBtn" id="acNew">회원가입</button></div>`,
+  open('로그인', '아이디로 내 방을 열어요.', `${idField()}${pwField('acPw', '비밀번호', 'current-password')}<p class="err" id="acErr" role="alert"></p><div class="actions"><button class="btn primary" type="submit">로그인</button></div><div class="acMore"><button type="button" class="linkBtn" id="acLost">비밀번호를 잊었어요</button><button type="button" class="linkBtn" id="acNew">회원가입</button></div>${C.state.me ? '' : '<div class="acFirst"><p><b>처음 오셨나요?</b>가입하지 않아도 이름만 적고 방을 만들 수 있어요.</p><button type="button" class="btn" id="acRoom">내 방 만들기</button></div>'}`,
     async () => { const id = val('acId'), pw = $('acPw').value; if (!id || !pw) throw { code: 'wrong' }; await C.store.login(id, pw); C.reload(); });
-  $('acLost').onclick = openRecover; $('acNew').onclick = () => openJoin();
+  $('acLost').onclick = openRecover; $('acNew').onclick = () => openJoin(); if ($('acRoom')) $('acRoom').onclick = () => { C.closeSheet(); C.makeRoom(); };
 }
 export function openRecover() {
   open('비밀번호 되찾기', '가입할 때 받은 복구 코드로 새 비밀번호를 정해요.', `${idField()}<label class="lab" for="acCode">복구 코드</label><input id="acCode" autocomplete="off" maxlength="24" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKMN-PQRS" required>${pwField('acPw', '새 비밀번호', 'new-password', '8자 이상')}<p class="err" id="acErr" role="alert"></p><div class="actions"><button class="btn primary" type="submit">새 비밀번호로 바꾸기</button></div><div class="acMore"><button type="button" class="linkBtn" id="acIn">로그인으로 돌아가기</button></div>`,
