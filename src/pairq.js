@@ -1,0 +1,38 @@
+// Day 389: 얼마나 통할까 — 열 개 고른 답을 프로필에 걸어 두면 이웃이 자기 답과 맞춰 봐요. 질문(pairs.json)과 이 휴대폰에 남는 칸(doory.pair)은 pair.html과 같이 써요
+import PQ from './pairs.json';
+let C = null; export const initPair = (c) => { C = c; };
+const ok = (v) => Number.isInteger(v) && v >= 1024 && v < 2048, KEY = (s) => 'doory.pair' + (s || '');
+export const cleanM = (m) => PQ.map((_, i) => (Array.isArray(m) && ok(m[i]) ? m[i] : 0));
+const hung = (r) => cleanM(r && r.pro && r.pro.m), loc = (s) => { try { const v = parseInt(localStorage.getItem(KEY(s)), 10); return ok(v) ? v : 0; } catch (e) { return 0; } };
+const mine = (s) => loc(s) || hung(C.me())[s];
+export const hasPair = (r) => hung(r).some(Boolean);
+const same = (a, b) => { let n = 0; for (let i = 0; i < 10; i++) if ((a >> i & 1) === (b >> i & 1)) n++; return n; };
+const word = (n) => (n === 10 ? '혹시 쌍둥이 아니에요?' : n > 7 ? '척하면 척이네요!' : n > 5 ? '꽤 잘 통하는 사이예요' : n > 3 ? '반쯤 통했어요' : n > 1 ? '서로 달라서 재미있는 사이예요' : '정반대예요! 할 얘기가 많겠어요');
+const $ = (id) => document.getElementById(id), esc = (t) => C.esc(t);
+// 프로필 한 칸
+export const pairCard = (r) => { const H = hung(r), me = C.me() && C.me().id === r.id, s = H.findIndex((v, i) => v && mine(i)); if (r.sample || (!me && !H.some(Boolean))) return '';
+  const t = me ? ['이웃과 얼마나 통할까?', H.some(Boolean) ? '내 답을 걸어 뒀어요. 이웃이 오면 맞춰 볼 수 있어요' : '열 개만 골라 걸어 두면 이웃이 맞춰 봐요'] : s >= 0 ? [`나와 10개 중 ${same(H[s], mine(s))}개 통해요`, '무엇이 같은지 보기'] : ['나와 얼마나 통할까?', '열 개만 고르면 바로 나와요'];
+  return `<button type="button" class="pqC" id="pfPq"><i aria-hidden="true">💞</i><span><b>${t[0]}</b><small>${t[1]}</small></span></button>`; };
+export function openPair(r) {
+  const me = C.me(), own = !r || (me && r.id === me.id), H = own ? null : hung(r), L = PQ.map((_, i) => i).filter((i) => own || H[i]);
+  if (!own && L.length === 1) return mine(L[0]) ? result(r, L[0]) : quiz(r, L[0]); menu(r, own, H, L); }
+function menu(r, own, H, L) {
+  const M = hung(C.me()); C.openSheet('얼마나 통할까', own ? '고른 답을 프로필에 걸어 두면 이웃이 자기 답과 맞춰 볼 수 있어요.' : `${r.name}님이 고른 답이에요. 나와 몇 개나 통할까요?`,
+    `<div class="pqL">${L.map((s) => `<div class="pqR"><i aria-hidden="true">${PQ[s][1]}</i><span><b>${PQ[s][0]}</b><small>${own ? (M[s] ? '프로필에 걸려 있어요' : mine(s) ? '골라 뒀어요. 아직 나만 봐요' : '아직 안 골랐어요') : mine(s) ? `10개 중 ${same(H[s], mine(s))}개 통해요` : '아직 안 골랐어요'}</small></span>${own && mine(s) ? `<button type="button" class="btn" data-ph="${s}">${M[s] ? '내리기' : '걸기'}</button>` : ''}<button type="button" class="btn ${mine(s) ? '' : 'primary'}" data-pq="${s}">${own ? (mine(s) ? '다시' : '고르기') : mine(s) ? '보기' : '고르기'}</button></div>`).join('')}</div>`);
+  for (const b of document.querySelectorAll('[data-pq]')) b.onclick = () => { const s = +b.dataset.pq; if (!own && mine(s)) result(r, s); else quiz(own ? null : r, s); };
+  for (const b of document.querySelectorAll('[data-ph]')) b.onclick = async () => { b.disabled = true; const s = +b.dataset.ph, on = !hung(C.me())[s]; if (await hang(s, on ? mine(s) : 0)) { C.toast(on ? '프로필에 걸었어요' : '프로필에서 내렸어요'); openPair(null); } else b.disabled = false; }; }
+async function hang(s, v) { const m = hung(C.me()); m[s] = v; try { await C.save(m); return true; } catch (e) { C.toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요'); return false; } }
+function quiz(r, s) {
+  const a = []; let busy = false; C.openSheet('얼마나 통할까', '', `<div class="pqB" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-label="고른 개수" id="pqB"><i></i></div><p class="pqN" id="pqN" aria-live="polite"></p><div class="pqQ" id="pqQ"><button type="button"></button><span aria-hidden="true">아니면</span><button type="button"></button></div><button type="button" class="linkBtn" id="pqK">하나 뒤로</button>`);
+  const B = $('pqQ').querySelectorAll('button'), draw = () => { const k = a.length; $('pqB').setAttribute('aria-valuenow', k); $('pqB').firstChild.style.width = k * 10 + '%'; $('pqN').textContent = `${PQ[s][0]} · ${k + 1}번째, ${10 - k}개 남았어요`; B.forEach((b, i) => { b.textContent = PQ[s][2][k][i]; b.className = ''; }); $('pqK').style.visibility = k ? '' : 'hidden'; };
+  B.forEach((b, i) => { b.onclick = () => { if (busy) return; busy = true; b.className = 'y'; setTimeout(async () => { if (!document.contains(b)) return; busy = false; a.push(i); if (a.length < 10) return draw(); const v = 1024 + a.reduce((m, x, n) => m | x << n, 0); try { localStorage.setItem(KEY(s), v); } catch (e) {}
+    if (hung(C.me())[s] && hung(C.me())[s] !== v) await hang(s, v); if (r) result(r, s, true); else after(s, v); }, 180); }; });
+  $('pqK').onclick = () => { if (!busy && a.length) { a.pop(); draw(); } }; draw(); }
+function after(s, v) { const M = hung(C.me()); C.openSheet('다 골랐어요!', M[s] ? '프로필에 걸어 둔 답도 새로 바꿨어요.' : '프로필에 걸어 두면 놀러 온 이웃이 나와 몇 개나 통하는지 볼 수 있어요.', `<div class="actions">${M[s] ? '' : '<button type="button" class="btn primary" id="pqH">내 프로필에 걸기</button>'}<button type="button" class="btn" id="pqM">다른 질문 보기</button></div>${window.__toss ? '' : '<div class="actions"><button type="button" class="btn" id="pqS">친구에게 링크로 보내기</button></div>'}`);
+  if ($('pqH')) $('pqH').onclick = async () => { $('pqH').disabled = true; if (await hang(s, v)) { C.toast('프로필에 걸었어요'); openPair(null); } else if ($('pqH')) $('pqH').disabled = false; }; $('pqM').onclick = () => openPair(null);
+  if ($('pqS')) $('pqS').onclick = () => C.share('우리 얼마나 통할까요? 저는 다 골랐어요. 열 개만 골라 봐요!', `https://chho97.github.io/doory/pair.html?v=${v}${s ? '&s=' + s : ''}`, '도어리 얼마나 통할까'); }
+function result(r, s, fresh) {
+  const a = mine(s), b = hung(r)[s], n = same(a, b), me = C.me(), more = PQ.map((_, i) => i).filter((i) => i !== s && hung(r)[i]);
+  C.openSheet(`10개 중 ${n}개 통했어요`, word(n), `<ul class="pqU"><li class="h"><span>나</span><span>${esc(r.name)}</span></li>${PQ[s][2].map((q, i) => { const x = a >> i & 1, y = b >> i & 1; return x === y ? `<li class="s"><span>둘 다 ${q[x]}</span></li>` : `<li><span>${q[x]}</span><span>${q[y]}</span></li>`; }).join('')}</ul><div class="actions">${me && C.book ? '<button type="button" class="btn primary" id="pqG">방명록에 남기기</button>' : ''}<button type="button" class="btn" id="pqA">다시 고르기</button></div>${more.length ? '<div class="actions"><button type="button" class="btn" id="pqO">다른 질문도 맞춰 보기</button></div>' : ''}${me && !hung(me)[s] ? '<button type="button" class="yuFar" id="pqW"><b>내 답도 프로필에 걸기</b><small>놀러 온 이웃이 나와 맞춰 볼 수 있어요</small></button>' : ''}`);
+  if (fresh && n > 5) C.win(); if ($('pqG')) $('pqG').onclick = () => C.book(r, `우리 10개 중 ${n}개 통했어요! 또 놀러 올게요`); $('pqA').onclick = () => quiz(r, s); if ($('pqO')) $('pqO').onclick = () => menu(r, false, hung(r), PQ.map((_, i) => i).filter((i) => hung(r)[i]));
+  if ($('pqW')) $('pqW').onclick = async () => { $('pqW').disabled = true; if (await hang(s, a)) { C.toast('프로필에 걸었어요'); $('pqW')?.remove(); } else if ($('pqW')) $('pqW').disabled = false; }; }
