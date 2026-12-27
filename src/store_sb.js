@@ -602,6 +602,8 @@ export async function keyHere(room) { return !!must(await withTimeout(sbc().rpc(
 export async function keyTake(room) { return must(await sbc().rpc('key_take', { p_room: room })); }
 export async function duelPick(win, lose) { return must(await sbc().rpc('duel_pick', { p_win: win, p_lose: lose })); }
 export async function duelMine() { return must(await withTimeout(sbc().from('duel_votes').select('win,lose').eq('week', weekStart()))).map((v) => [v.win, v.lose].sort().join()); }
+// 얼마나 통할까: 누가 골랐는지 없이 문항별 숫자만(mask를 주면 한 번 더함)
+export async function pairTally(set, mask) { return must(await withTimeout(sbc().rpc('pair_tally', { p_set: set, p_mask: mask || null }))) || []; }
 export async function awards() { return must(await withTimeout(sbc().rpc('doory_awards'))) || {}; }
 export async function lastAwards() { return must(await withTimeout(sbc().rpc('doory_last_awards'))); }
 export async function trophies(room) { return must(await withTimeout(sbc().rpc('doory_trophies', { p_room: room }))) || {}; }
