@@ -2405,7 +2405,7 @@ function openDm(id) { const f = state.ilchon.friends.find((x) => x.other === id)
 // Day 184: 처음 할 일 — 글로 읽는 안내 대신 하나씩 해 보기(방 만들고 3일, 이 기기에만 기억)
 // Day 329: 첫 할 일은 옷 갈아입히기(새해엔 한복), 하나 할 때마다 가구 선물
 const HANB = (() => { const d = KST(), m = d.getUTCMonth(), q = d.getUTCDate(); return (m === 11 && q >= 26) || (m === 0 && q <= 10); })();
-const TODOS = [HANB ? ['dress', 'prof', '미니미에게 한복 입히기', '색동저고리와 양띠 모자가 있어요'] : ['dress', 'prof', '미니미 옷 갈아입히기', '마음에 드는 차림을 눌러요'], ['move', 'chair', '가구 하나 옮겨 보기', '가구를 꾹 누른 채 끌면 돼요'], ['visit', 'wave', '다른 방 놀러 가기', '문을 열고 구경하고 와요'], ['hello', 'envel', '이웃 문에 첫 쪽지 붙이기', '놀러 간 방의 방명록에 인사를 남겨요'], ['feel', 'book', '오늘 기분 남기기', '얼굴 하나만 골라도 달력에 남아요'], ['photo', 'photo', '오늘의 한 장 걸기', '사진이 내 방 벽에 걸려요'], ['share', 'link', '친구 부르기', '내 방 링크를 보내요']];
+const TODOS = [HANB ? ['dress', 'prof', '미니미에게 한복 입히기', '색동저고리와 양띠 모자가 있어요'] : ['dress', 'prof', '미니미 옷 갈아입히기', '마음에 드는 차림을 눌러요'], ['visit', 'wave', '이웃 방 놀러 가기', '문을 열고 구경하고 와요'], ['hello', 'envel', '이웃 문에 첫 쪽지 붙이기', '놀러 간 방의 방명록에 인사를 남겨요'], ['move', 'chair', '가구 하나 옮겨 보기', '가구를 꾹 누른 채 끌면 돼요'], ['feel', 'book', '오늘 기분 남기기', '얼굴 하나만 골라도 달력에 남아요'], ['photo', 'photo', '오늘의 한 장 걸기', '사진이 내 방 벽에 걸려요'], ['share', 'link', '친구 부르기', '내 방 링크를 보내요']];
 const TGIFT = { dress: HANB ? 'pouch' : 'plant', move: 'guitar', visit: 'fishbowl', feel: 'easel', photo: 'cushion' };
 let todoLook = null; const lookSig = () => { if (!state.me) return ''; const w = wearRaw(state.me); return JSON.stringify([state.me.shirt, state.me.hair, ...LOOK_KEYS.map((k) => w[k] || '')]); };
 // 다른 가구와 가장 멀리 떨어진 자리(문·벽에 붙지 않게)
