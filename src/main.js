@@ -10,7 +10,7 @@ import * as store from './store_index.js';
 import * as bgm from './bgm.js';
 import qrcode from 'qrcode-generator';
 import { initCards, openCards, CARDS as GCARDS, drawCard } from './card.js';
-import { initPlay, openPlay, quit as quitPlay } from './play.js'; import { initPair, openPair, hasPair } from './pairq.js';
+import { initPlay, openPlay, quit as quitPlay } from './play.js'; import { initPair, openPair, hasPair, pairPending, pairHang } from './pairq.js';
 import { initDiary, openDiaryBook } from './diary.js';
 import { initAlbum, openAlbum } from './album.js'; import { initReact, react } from './react.js';
 import { _party } from './party.js';
@@ -2950,6 +2950,10 @@ initLife({ esc, ic, store, toast, openSheet, shrink: (f) => shrinkImg(f), me: ()
   go: (id) => { sheet.classList.remove('open'); enterRoomById(id); }, dv: dvOf, setDv: (k, v) => { const w = myWear(); w.dv = { ...dvOf(), [k]: v }; store.saveMyRoom(state.me, true); }, locked: () => {} });
 initPair({ esc, toast, openSheet, me: () => state.me, share: (...a) => shareLink(...a), win: () => { confetti(); bgm.jingle('coin'); }, save: async (l) => { const o = cleanPro(state.me.pro); o.m = l; const p = packPro(o); await store.savePro(p); state.me.pro = p; renderUI(); },
   book: async (r, t) => { sheet.classList.remove('open'); if (!(visiting() && visiting().id === r.id && !townOn())) await enterRoomById(r.id); for (let i = 0; i < 40 && !(visiting() && visiting().id === r.id); i++) await new Promise((q) => setTimeout(q, 150)); if (!(visiting() && visiting().id === r.id)) return; await openNotes(); const fill = () => { const f = $('noteInput'); if (f && !f.value && document.activeElement !== f) { f.value = t.slice(0, 40); f.dispatchEvent(new Event('input')); } }; fill(); setTimeout(fill, 700); setTimeout(fill, 1800); } });
+// Day 392: 링크에서 '통할까'를 하고 온 사람에게, 방이 생긴 뒤 조용한 때 한 번만 '프로필에 걸까요?'
+{ let n = 0; const offer = () => { if (pref('pairOffer') === '1' || n++ > 10) return; const s = state.me ? pairPending() : undefined; if (s === undefined) { if (!state.me || n < 3) setTimeout(offer, 30000); return; }
+  if (view !== 'me' || townOn() || toastNow || sheet.classList.contains('open') || document.body.classList.contains('feedOpen') || document.getElementById('pf') || !$('faceRow').hidden || Date.now() - tapAt < 4000) return setTimeout(offer, 15000);
+  setPref('pairOffer', '1'); toast('아까 고른 「통할까」 답을 프로필에 걸어 둘까요?', { label: '걸기', run: async () => { if (await pairHang(s)) toast('프로필에 걸었어요. 이웃이 오면 나와 맞춰 볼 수 있어요'); } }); }; setTimeout(offer, 40000); }
 initProfile({ pair: (r) => { sheet.classList.remove('open'); openPair(r); }, life: (r) => openLife(r), fans: openFans, trophy: FN.trophyHTML, esc, ic, store, toast, me: () => state.me, card: postCard, write: openWritePost, friends: () => state.ilchon.friends.length,
   face: (r, fr) => faceSvg(r.shirt, r.hair, { ...wearOf(r), pf: fr }), frameOf: (r) => wearOf(r).pf, friendState: (id) => (state.ilchon.friends.some((x) => x.other === id) ? 'yes' : state.ilchon.outgoing.some((x) => x.other === id) ? 'wait' : 'none'),
   go: (id) => { sheet.classList.remove('open'); shutFeed(); enterRoomById(id); }, ilchon: (r) => ilchonAction(r), post: (id) => openShorts({ postId: id }),

@@ -5,6 +5,9 @@ const ok = (v) => Number.isInteger(v) && v >= 1024 && v < 2048, KEY = (s) => 'do
 export const cleanM = (m) => PQ.map((_, i) => (Array.isArray(m) && ok(m[i]) ? m[i] : 0));
 const hung = (r) => cleanM(r && r.pro && r.pro.m), loc = (s) => { try { const v = parseInt(localStorage.getItem(KEY(s)), 10); return ok(v) ? v : 0; } catch (e) { return 0; } };
 const mine = (s) => loc(s) || hung(C.me())[s];
+// 링크(pair.html)에서 골라 둔 답이 있는데 아직 프로필에 안 걸었으면 그 묶음 번호
+export const pairPending = () => (C.me() && !hung(C.me()).some(Boolean) ? PQ.map((_, i) => i).find((i) => loc(i)) : undefined);
+export const pairHang = (s) => hang(s, loc(s));
 export const hasPair = (r) => hung(r).some(Boolean);
 const same = (a, b) => { let n = 0; for (let i = 0; i < 10; i++) if ((a >> i & 1) === (b >> i & 1)) n++; return n; };
 const word = (n) => (n === 10 ? '혹시 쌍둥이 아니에요?' : n > 7 ? '척하면 척이네요!' : n > 5 ? '꽤 잘 통하는 사이예요' : n > 3 ? '반쯤 통했어요' : n > 1 ? '서로 달라서 재미있는 사이예요' : '정반대예요! 할 얘기가 많겠어요');
