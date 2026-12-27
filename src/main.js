@@ -1062,6 +1062,8 @@ function stepTopView(dt) { const goal = topView ? 0.02 : topPhi; if (goal == nul
 const newFirst = (all, nw) => { const E = Object.entries(all); return [...E.filter(([k]) => k in nw), ...E.filter(([k]) => !(k in nw))]; };
 let itKind = 'all', itFind = false; let decoTab = 'items', armedPreset = null, previewK = 0; let PREV_Y = -3.3, PREV_Z = 1.0;
 function setCounter(c) { $('counterT').textContent = `TODAY ${c.today}`; $('counterA').textContent = `TOTAL ${c.total.toLocaleString()}`; }
+// Day 395: 숫자가 무엇을 센 건지 눌러서 볼 수 있어요
+if ($('counter')) $('counter').onclick = () => { const r = room(); toast(r && r.sample ? '예시 방은 다녀간 사람을 세지 않아요' : '오늘·지금까지 다녀간 사람 수예요. 한 사람은 하루에 한 번만 세고, 방 주인은 세지 않아요'); };
 async function refreshCounts() {
   const r = room(); if (!r) return;
   const id = r.id;
@@ -1296,9 +1298,14 @@ function renderOnboard(card) {
     if (obStep === 3 && !d.name) { $('obErr').textContent = '이름을 한 글자 이상 적어 주세요.'; $('obName').focus(); return; }
     if (obStep === 3 && hasBad(d.name)) { $('obErr').textContent = '고운 이름으로 적어 주세요.'; $('obName').focus(); return; }
     if (obStep < 3) { obStep = obStep ? 3 : 1; keepDraft(); renderUI(); if (obStep === 3) { needId().catch(() => {}); requestAnimationFrame(() => { camHome(); wake(); }); } return; }
-    $('obNext').disabled = true; try { await needId(); } catch (e) { $('obNext').disabled = false; return toast('아직 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요'); }
-    state.me = { ...d, id: store.info().uid, createdAt: Date.now() }; delete state.me.pick; delete state.me.start; dropDraft(); draftStep = 0; loadHandle();
-    await save(true);
+    // Day 395: 방 만들기가 실패하면 그 자리에서 알려 주고, 적은 이름은 그대로 두고 다시 누를 수 있게 해요
+    const nb = $('obNext'), lab = nb.textContent, er = $('obErr'), fail = (m) => { nb.disabled = false; nb.textContent = lab; if (er) { er.setAttribute('role', 'alert'); er.textContent = m; } else toast(m); if (window.__st) window.__st('x 방 만들기 실패: ' + m.slice(0, 14)); };
+    if (nb.disabled) return; nb.disabled = true; nb.textContent = '만드는 중…'; if (er) er.textContent = '';
+    try { await needId(); } catch (e) { return fail(navigator.onLine ? '아직 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요.' : '인터넷이 끊겨 있어요. 연결한 뒤 다시 눌러 주세요.'); }
+    let old = null; try { old = localStorage.getItem('doory.myroom'); } catch (e) {}
+    state.me = { ...d, id: store.info().uid, createdAt: Date.now() }; delete state.me.pick; delete state.me.start;
+    if (await save(true) === false) { state.me = null; try { if (old === null) localStorage.removeItem('doory.myroom'); else localStorage.setItem('doory.myroom', old); localStorage.removeItem('doory.unsent'); } catch (e) {} return fail(navigator.onLine ? '방을 만들지 못했어요. 적은 내용은 그대로예요. 다시 눌러 주세요.' : '인터넷이 끊겨 있어요. 연결한 뒤 다시 눌러 주세요.'); }
+    dropDraft(); draftStep = 0; loadHandle();
     const ask = store.supports.account && !state.returnTo && !state.toSalon; if (ask) state.askJoin = true; startMine(); toast(`${d.name}의 방이 생겼어요!`); setTimeout(() => townSettle().finally(checkHome), 2200); setTimeout(() => { state.askJoin = false; firstGuide(); }, 1300); if (ask) { let n = 0; const born = Date.now(), later = joinLater = () => { if (n++ > 80 || myHandle) return; const idle = Date.now() - tapAt; if ((todoSet().size || (Date.now() - born > 240000 && idle < 90000)) && !toastNow && view === 'me' && !townOn() && !guestIn() && $('feed').hidden && !sheet.classList.contains('open') && !document.hidden && !($('faceRow') && !$('faceRow').hidden) && idle > 4000) openJoin({ first: true }); else setTimeout(later, 15000); }; setTimeout(later, 45000); }
     if (state.from) setTimeout(tellFrom, 7000);
     if (urlInv && urlInv !== state.me.id) store.claimInvite(urlInv).then((ok) => { if (ok) setTimeout(() => { toast('초대 선물로 열쇠코인 10개를 받았어요 🔑'); refreshCoins(); }, 2500); }).catch(() => {});
