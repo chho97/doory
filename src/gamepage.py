@@ -34,7 +34,7 @@ $('B').onpointerdown=function(e){e.preventDefault();if(t0)return stop();st('2 �
 $('B').onkeydown=function(e){if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();$('B').onpointerdown(e)}};"""
 P={'fish':dict(t='붕어빵 잘 구울 수 있어요?',d='가입 없이 누르면 바로 구울 수 있어요. 30초 한 판!',n='붕어빵 굽기',h='30초 붕어빵 굽기',say='노릇할 때 꺼내는 게 요령이에요!',a=600,
   T="function T(s){return s+'점'}",W="function W(s){return '붕어빵 굽기 '+s+'점! 나보다 잘 구울 수 있어요?'}",
-  body='<div class="t"><span>점수 <b id="S">0</b></span><span id="M" aria-live="polite">빈 틀을 눌러 반죽을 붓고, 노릇해지면 다시 눌러 꺼내요</span><span><b id="X">30</b>초</span></div><div class="G" id="F">'+''.join(f'<button type="button" data-k="0" aria-label="틀 {i+1}" disabled>{fishp}</button>' for i in range(9))+'</div><button type="button" id="B">굽기 시작</button>',js=FISH),
+  body='<div class="t"><span>점수 <b id="S">0</b></span><span id="M" aria-live="polite">빈 틀을 눌러 반죽을 붓고, 노릇해지면 다시 눌러 꺼내요</span><span><b id="X">30</b>초</span></div><div class="G" id="F">'+''.join(f'<button type="button" data-k="0" aria-label="틀 {i+1}" disabled>{fishp}</button>' for i in range(9))+'</div><button type="button" id="B">굽기 시작</button><a class="b g" style="margin-top:9px" href="fishduo.html">친구와 동시에 겨루기</a>',js=FISH),
  'ten':dict(t='딱 10초에 멈출 수 있어요?',d='가입 없이 누르면 바로 해 볼 수 있어요.',n='딱 10초',h='딱 10초에 멈춰 보세요',say='마음속으로 천천히 세어 봐요!',a=2900,
   T="function T(s){return ((3000-s)/1000).toFixed(2)+'초 차이'}",W="function W(s){return '딱 10초 맞히기, '+T(s)+'! 더 가까이 멈출 수 있어요?'}",
   body='<div class="C" id="C" aria-live="polite"><b id="n">0.00</b><small id="s">3초가 지나면 숫자가 가려져요</small></div><button type="button" id="B">시작</button>',js=TEN)}
@@ -49,6 +49,17 @@ new MutationObserver(function(){var h1=document.querySelector('h1'),t=b.querySel
 YJ=subprocess.run(['npx','esbuild','_yutpage.js','--bundle','--minify','--format=iife','--target=es2020','--charset=utf8','--log-level=error'],capture_output=True,text=True,check=True).stdout.replace('이 미니미로 내 방을 꾸며 볼까요?','나만의 방도 만들어 볼까요?'); assert '나만의 방도' in YJ
 YC=open('yut.css').read()+'''.actions{display:flex;gap:9px}.actions .btn{flex:1}.btn{background:#eeebf6;color:#26213a}.btn.primary{background:#2a66cc;color:#fff}.btn.primary:disabled{background:#d9e4f8;color:#26406f}.alSeg{display:flex;gap:6px;margin-bottom:14px}.alSeg button{flex:1;min-height:46px;border:1.5px solid #d9d4e6;border-radius:12px;background:#fff;color:#2b2340;font-size:14.5px;font-weight:500}.alSeg .on{border-color:#2a66cc;background:#e8f0ff;color:#1f4fb3;font-weight:700}.linkBtn{background:none;color:#1f4fb3;min-height:44px;font-size:15px}.yuM,.yuX{width:11%;min-height:0;display:block}.yuX{width:44px;min-height:0}.yuM[hidden]{display:none}.yuQ button{width:auto}.on header{display:none}.on main{padding-top:10px}@media(max-width:350px){.yuN svg{display:none}.yuN{padding-left:6px}}'''
 P['yut']=dict(t='도리와 윷놀이 한 판 할래요?',d='가입 없이 누르면 바로 던질 수 있어요. 도리를 이겨 보세요.',n='윷놀이',h='도리와 윷놀이',say='윷 한 판 해요! 저 꽤 잘해요.',a=0,T="function T(s){return s}",W="function W(s){return s}",body='<div id="B0"></div>',js="window.__p=party;window.__st=st;window.__sh1=sh;",x=YJ,css=YC)
+# 붕어빵 동시에 굽기(fishduo.js) — 친구에게 보내는 링크
+open('_fishpage.js','w').write('''import { initYut } from './yut.js'; import { fishDuo, initFishDuo } from './fishduo.js';
+var F=%s,m=F.me[Math.floor(Math.random()*F.me.length)],b=document.getElementById('B0'),RT=%s,q=new URLSearchParams(location.search).get('r');q=/^[a-z2-9]{8}$/.test(q||'')?q:'';
+var c={rt:RT,fishSvg:%s,faceYut:function(t){return t?F.dori:m},jingle:function(){},win:function(){window.__p()},me:function(){return null},joinYut:function(){window.__st('4 가벼운 붕어빵 시합 뒤 내 방 만들기');try{sessionStorage.setItem('doory.want','twMk')}catch(e){}location.href='./?r=fishduo'},share:function(t,l){window.__st('4 가벼운 붕어빵 시합 친구에게 보내기');window.__sh1(t,l)}};
+initYut(c);initFishDuo(c);window.__st(q?'1 가벼운 붕어빵 시합 링크로 들어옴':'2 가벼운 붕어빵 시합 만듦');if(q){try{history.replaceState(null,'',location.pathname)}catch(e){}}
+var old=null;try{old=JSON.parse(sessionStorage.getItem('doory.yutnet')||'null')}catch(e){}
+fishDuo(function(){return b},function(){return true},q||(old&&old.k==='fish'&&Date.now()-old.at<9e5?old.code:''),'',function(){location.href='fish.html'});
+new MutationObserver(function(){document.body.classList.toggle('on',!!b.querySelector('.fdu'));if(b.querySelector('.fdR'))window.__st('3 가벼운 붕어빵 시합 끝까지 함')}).observe(b,{childList:true,subtree:true});'''%(open('yutface.json').read(),json.dumps((lambda c:{'url':c['supabaseUrl'],'key':c['supabaseKey']})(json.load(open('config.json')))),json.dumps(fishp)))
+FJ=subprocess.run(['npx','esbuild','_fishpage.js','--bundle','--minify','--format=iife','--target=es2020','--charset=utf8','--log-level=error'],capture_output=True,text=True,check=True).stdout
+FC=YC+open('fishduo.css').read()+''.join(re.findall(r'\.fsG[^{}]*\{[^}]*\}',src))+'.fsG button{display:block;width:auto}'
+P['fishduo']=dict(t='친구가 붕어빵 굽기 시합을 신청했어요',d='누르면 가입 없이 바로 들어와요. 30초 동안 누가 더 잘 굽나 겨뤄요.',n='붕어빵 시합',h='붕어빵 굽기 시합',say='둘이 동시에 구워요!',a=0,T="function T(s){return s}",W="function W(s){return s}",body='<div id="B0"></div>',js="window.__p=party;window.__st=st;window.__sh1=sh;",x=FJ,css=FC,im='og-fish-1')
 # 새해 카드도 도어리 안의 card.js를 그대로 묶어요(미니미 그림은 getdoll.py가 뽑은 card-doll-*.webp)
 open('_cardpage.js','w').write('''import { hscroll } from './hscroll.js'; hscroll(); import { initCards, openCards } from './card.js'; import { hasBad, BadWordError } from './badwords.js';
 var $=function(i){return document.getElementById(i)},I=[null],b=$('B0'),tt=0;
@@ -95,7 +106,7 @@ function pic(x){var w=1080,h=1080,c=document.createElement('canvas'),g=c.getCont
 function go(){g.fillStyle='#e0384f';g.fillRect(0,0,w,h);g.fillStyle='#fff6dd';g.beginPath();g.roundRect?g.roundRect(50,50,w-100,h-100,48):g.rect(50,50,w-100,h-100);g.fill();g.textAlign='center';t('2027년 나의 운세',300,44,'#8a5a12');t(x[0],420,84,'#a3302f');t(x[1],510,42,'#26213a');t('행운의 색 · '+x[2],680,44,'#26213a');t('오늘 해 볼 일 · '+x[3],755,44,'#26213a');t('도어리 chho97.github.io/doory/luck.html',960,32,'#8a7a5a');var im=document.querySelector('header img');g.save();g.beginPath();g.arc(w/2,162,100,0,7);g.fillStyle='#deeefb';g.fill();g.clip();g.drawImage(im,w/2-110,76,220,185);g.restore();c.toBlob(function(b){var f=new File([b],'doory-luck.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(function(){});else{var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='doory-luck.jpg';a.click()}},'image/jpeg',.92)}
 if(document.fonts&&document.fonts.load)document.fonts.load('84px Jua',x.join('')+'2027년나의운세행운의색오늘해볼일도어리').then(go,go);else go()}'''%json.dumps([list(x) for x in LUCK],ensure_ascii=False))
 for g,x in P.items():
-    f=font(x['h']+'내가도리왼쪽오른쪽이겼어요빽도개걸윷모!VS한더친구를기다리고있어요에게는중이다른와지금접속해불러렀하던판으로미' if g=='yut' else x['h']+'친구를이겼어요아깝게졌비초차이점')
+    f=font(x['h']+'내가도리왼쪽오른쪽이겼어요빽도개걸윷모!VS한더친구를기다리고있어요에게는중이다른와지금접속해불러렀하던판으로미준비곧시작해요0123456789초비겼' if g in ('yut','fishduo') else x['h']+'친구를이겼어요아깝게졌비초차이점')
     h=f'''<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -115,8 +126,8 @@ for g,x in P.items():
 <meta name="theme-color" content="{BG}">
 <link rel="icon" href="icon-192.png">
 <script>// 방이 있는 사람은 점수가 남는 도어리 안에서
-try{{if(Object.keys(localStorage).some(function(k){{return /^sb-.*auth-token/.test(k)}})&&localStorage.getItem('doory.myroom')){'window.__own=1;0&&' if g in('letter','luck') else ''}var _q=new URLSearchParams(location.search);location.replace('./?play={g}&v='+(parseInt(_q.get('v'),10)||0)+(/^[a-z2-9]{{8}}$/.test(_q.get('r')||'')?'&yr='+_q.get('r'):''))}}catch(e){{}}</script>
-<style>@font-face{{font-family:J;src:url(data:font/woff2;base64,{f}) format('woff2')}}{CSS}{x.get('css','').replace('Jua','J') if g=='yut' else x.get('css','')}</style>
+try{{if(Object.keys(localStorage).some(function(k){{return /^sb-.*auth-token/.test(k)}})&&localStorage.getItem('doory.myroom')){'window.__own=1;0&&' if g in('letter','luck') else ''}var _q=new URLSearchParams(location.search);location.replace('./?play={'fish' if g=='fishduo' else g}&v='+(parseInt(_q.get('v'),10)||0)+(/^[a-z2-9]{{8}}$/.test(_q.get('r')||'')?'&yr='+_q.get('r'):''))}}catch(e){{}}</script>
+<style>@font-face{{font-family:J;src:url(data:font/woff2;base64,{f}) format('woff2')}}{CSS}{x.get('css','').replace('Jua','J') if g in ('yut','fishduo') else x.get('css','')}</style>
 </head>
 <body><div id="c" aria-hidden="true"></div><main><header><img alt="도리" src="data:image/webp;base64,{DORI}"><p id="D">{x['say']}</p></header><section><h1>{x['h']}</h1>{x['body']}<div id="R" aria-live="polite"></div></section><p class="m">도어리는 내 방을 꾸미고 이웃과 노는 동네예요.<br><a href="./?r={g}">도어리 구경하기</a> · <a href="privacy.html">개인정보 안내</a></p>{MORE(g)}</main>
 <script>(function(){{var G='{g}',N='{x['n']}',A={x['a']};{x['T']}{x['W']}
