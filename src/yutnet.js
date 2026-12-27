@@ -11,7 +11,7 @@ const okAct = (a) => a && (a.p === 'h' || a.p === 'g') && ((a.a === 't' && a.o &
 // cfg {url,key} · me {name,pic} · h: ready(), log(), state(on), over(), full(), left()
 export function connect(cfg, code, me, n, h) {
   const old = saved(), mineOld = old && old.code === code ? old : null, role = mineOld ? mineOld.role : code === connect.made ? 'h' : 'g', id = mineOld ? mineOld.id : rid(10); keep({ code, role, id });
-  const N = { code, role, me, peer: null, g: 0, st: 'h', n, L: [], used: 0, on: false, closed: false }; let ws = null, ref = 1, hb = null, beat = null, seen = 0, joined = false, retry = 0, pid = null, started = false;
+  const N = { code, role, me, peer: null, g: 0, st: 'h', n, L: [], used: 0, on: false, closed: false }; let ws = null, ref = 1, hb = null, beat = null, seen = 0, joined = false, retry = 0, pid = null, started = false, emoAt = 0;
   const topic = 'realtime:yut:' + code, raw = (t, e, p) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic: t, event: e, payload: p, ref: String(ref++), join_ref: '1' })); };
   const send = (ev, d) => joined && raw(topic, 'broadcast', { type: 'broadcast', event: ev, payload: { f: id, ...d } });
   const hello = (re) => send('hi', { re: re ? 1 : 0, r: role, name: me.name, pic: me.pic || '', g: N.g, st: N.st, n: N.n, k: N.L.length }), pulse = () => { if (!h.alive()) return N.close(); if (!pid) return hello(); send('hb', { g: N.g, k: N.L.length }); const on = Date.now() - seen < 12000; if (on !== N.on) { N.on = on; h.state(on); } };
@@ -28,6 +28,7 @@ export function connect(cfg, code, me, n, h) {
     if (ev === 'hb') { if (d.g > N.g && N.over) again(d.g | 0); else if (d.g === N.g) fill(Math.max(0, d.k | 0)); }
     if (ev === 'log' && d.g === N.g && Array.isArray(d.A)) { let add = 0; d.A.slice(0, 60).forEach((a, k) => { if (d.i + k === N.L.length && okAct(a) && N.L.length < 2000) { N.L.push(a); add++; } }); if (add) h.log(); else if (d.i > N.L.length) send('hb', { g: N.g, k: N.L.length }); }
     if (ev === 're' && d.g === N.g + 1 && N.over) again(d.g);
+    if (ev === 'emo' && Number.isInteger(d.e) && d.e >= 0 && d.e < 6 && Date.now() - emoAt > 700) { emoAt = Date.now(); h.emo(d.e); }
     if (ev === 'bye') { N.on = false; seen = 0; h.state(false, true); } }
   function open() { if (N.closed) return; joined = false; try { ws = new WebSocket(`${cfg.url.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.key)}&vsn=1.0.0`); } catch (e) { return again2(); } const my = ws;
     ws.onopen = () => { raw(topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: '' }, postgres_changes: [], private: false } }); clearInterval(beat); beat = setInterval(() => raw('phoenix', 'heartbeat', {}), 25000); };
@@ -36,6 +37,7 @@ export function connect(cfg, code, me, n, h) {
   let rt = null; const again2 = () => { clearInterval(beat); clearTimeout(rt); if (!N.closed) rt = setTimeout(open, Math.min(8000, 700 * 2 ** retry++)); };
   const vis = () => { if (!document.hidden && !N.closed) { retry = 0; if (!ws || ws.readyState > 1) { clearTimeout(rt); open(); } else pulse(); } }; document.addEventListener('visibilitychange', vis); addEventListener('online', vis);
   N.act = (a) => { a.p = role; N.L.push(a); N.used = N.L.length; send('log', { g: N.g, i: N.L.length - 1, A: [a] }); keep({ code, role, id }); };
+  N.emo = (e) => send('emo', { e });
   N.next = () => (N.used < N.L.length ? N.L[N.used++] : null); N.wait = () => N.L.length - N.used; N.end = (lostMe) => { N.over = true; N.lost = lostMe ? role : role === 'h' ? 'g' : 'h'; };
   N.rematch = () => { if (!N.over) return; const g = N.g + 1; send('re', { g }); again(g); };
   N.close = () => { if (N.closed) return; send('bye', {}); N.closed = true; clearInterval(hb); clearInterval(beat); clearTimeout(rt); document.removeEventListener('visibilitychange', vis); removeEventListener('online', vis); const w = ws; setTimeout(() => { try { w && w.close(); } catch (e) {} }, 300); };
