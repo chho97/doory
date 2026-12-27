@@ -1298,7 +1298,7 @@ function renderOnboard(card) {
     $('obNext').disabled = true; try { await needId(); } catch (e) { $('obNext').disabled = false; return toast('아직 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요'); }
     state.me = { ...d, id: store.info().uid, createdAt: Date.now() }; delete state.me.pick; delete state.me.start; dropDraft(); draftStep = 0; loadHandle();
     await save(true);
-    const ask = store.supports.account && !state.returnTo && !state.toSalon; if (ask) state.askJoin = true; startMine(); toast(`${d.name}의 방이 생겼어요!`); setTimeout(() => townSettle().finally(checkHome), 2200); setTimeout(() => { state.askJoin = false; firstGuide(); }, 1300); if (ask) { let n = 0; const later = joinLater = () => { if (n++ > 20 || myHandle) return; if (view === 'me' && !townOn() && !guestIn() && $('feed').hidden && !sheet.classList.contains('open') && !document.hidden && !($('faceRow') && !$('faceRow').hidden) && Date.now() - tapAt > 4000) openJoin({ first: true }); else setTimeout(later, 15000); }; setTimeout(later, 80000); }
+    const ask = store.supports.account && !state.returnTo && !state.toSalon; if (ask) state.askJoin = true; startMine(); toast(`${d.name}의 방이 생겼어요!`); setTimeout(() => townSettle().finally(checkHome), 2200); setTimeout(() => { state.askJoin = false; firstGuide(); }, 1300); if (ask) { let n = 0; const born = Date.now(), later = joinLater = () => { if (n++ > 80 || myHandle) return; const idle = Date.now() - tapAt; if ((todoSet().size || (Date.now() - born > 240000 && idle < 90000)) && !toastNow && view === 'me' && !townOn() && !guestIn() && $('feed').hidden && !sheet.classList.contains('open') && !document.hidden && !($('faceRow') && !$('faceRow').hidden) && idle > 4000) openJoin({ first: true }); else setTimeout(later, 15000); }; setTimeout(later, 45000); }
     if (state.from) setTimeout(tellFrom, 7000);
     if (urlInv && urlInv !== state.me.id) store.claimInvite(urlInv).then((ok) => { if (ok) setTimeout(() => { toast('초대 선물로 열쇠코인 10개를 받았어요 🔑'); refreshCoins(); }, 2500); }).catch(() => {});
   };
@@ -1308,7 +1308,7 @@ function renderOnboard(card) {
 // 손님이 와 있으면 가입 안내는 잠시 비켜 줘요
 let joinLater = null;
 const guestIn = () => { const u = store.info().uid; return Object.keys(liveState).some((k) => k !== u && !state.blocked.has(k)); };
-const joinAside = () => { const f = sheet.classList.contains('open') && $('acF'); if (!f || !joinLater || !sheet.innerText.includes('방이 생겼어요')) return; if ([...f.querySelectorAll('input')].some((i) => (i.type === 'checkbox' ? i.checked : i.value))) return; sheet.classList.remove('open'); setTimeout(joinLater, 60000); };
+const joinAside = () => { const f = sheet.classList.contains('open') && $('acF'); if (!f || !joinLater || !sheet.innerText.includes('방을 지켜 둘까요')) return; if ([...f.querySelectorAll('input')].some((i) => (i.type === 'checkbox' ? i.checked : i.value))) return; sheet.classList.remove('open'); setTimeout(joinLater, 60000); };
 let unwatch = null;
 const GUIDE = [['🌀', '방 돌려 보기', '화면을 끌면 방이 돌아가요. 두 손가락으로 크게 볼 수도 있어요.'], ['👣', '미니미 걷기', '바닥을 톡 누르면 미니미가 그쪽으로 걸어가요.'], ['🌊', '친구 방 놀러 가기', '아래 파도타기로 다른 방에 놀러 가고, \'내 방 링크\'로 친구를 불러요.'], ['👆', '손가락 요령', '피드 글·댓글·방명록 쪽지를 두 번 톡톡 누르면 하트, 피드 글을 길게 누르면 저장·공유·신고 메뉴, 피드 맨 위에서 아래로 당기면 새로고침, 파도타기 아래 카드를 옆으로 밀면 다음·이전 방이에요(컴퓨터는 ←/→ 키).']];
 function showGuide(i = 0) {
@@ -1397,7 +1397,7 @@ function showGift() {
   ((innerWidth < 900 && document.querySelector('.roomActs')) || document.body).appendChild(b); if (bgm && musicOn) bgm.jingle('bells');
 }
 async function doCheckIn() {
-  try { const ok = await store.checkIn(); if (!ok) return; const days = await store.myCheckins(); const n = streakOf(days); refreshCoins();
+  try { const ok = await store.checkIn(); if (!ok) return; const days = await store.myCheckins(); const n = streakOf(days); refreshCoins(); if (state.me && Date.now() - (state.me.createdAt || 0) < 600000) return; // 방 만든 날은 알림을 줄여요
     toast(n % 7 === 0 ? `${n}일 연속 출석! 보너스까지 열쇠코인 +6 🎉` : n > 1 ? `출석 도장 쾅! ${n}일 연속이에요 🔑 +1` : '오늘 출석 도장 쾅! 열쇠코인 +1 🔑'); } catch (e) {}
 }
 // 회원 상태: undefined 아직 모름 · '' 가입 전 · 'id' 회원
