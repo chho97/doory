@@ -12,6 +12,9 @@ export const hasPair = (r) => hung(r).some(Boolean);
 const same = (a, b) => { let n = 0; for (let i = 0; i < 10; i++) if ((a >> i & 1) === (b >> i & 1)) n++; return n; };
 const word = (n) => (n === 10 ? '혹시 쌍둥이 아니에요?' : n > 7 ? '척하면 척이네요!' : n > 5 ? '꽤 잘 통하는 사이예요' : n > 3 ? '반쯤 통했어요' : n > 1 ? '서로 달라서 재미있는 사이예요' : '정반대예요! 할 얘기가 많겠어요');
 const $ = (id) => document.getElementById(id), esc = (t) => C.esc(t);
+// 이웃 방 카드 위 막대 (Day 427)
+export const pairBar = (r) => { const H = hung(r); if (!r || r.sample || !H.some(Boolean) || (C.me() && C.me().id === r.id)) return ''; const s = H.findIndex((v, i) => v && mine(i));
+  return `<button type="button" class="joinBar jbT jbP" id="sPq"><span>${s >= 0 ? `나와 10개 중 ${same(H[s], mine(s))}개 통해요` : `${esc(r.name)}님과 얼마나 통할까요?`}</span><b>${s >= 0 ? '무엇이 같은지 보기' : '맞춰 보기'}</b></button>`; };
 // 프로필 한 칸
 export const pairCard = (r) => { const H = hung(r), me = C.me() && C.me().id === r.id, s = H.findIndex((v, i) => v && mine(i)); if (r.sample || (!me && !H.some(Boolean))) return '';
   const t = me ? ['이웃과 얼마나 통할까?', H.some(Boolean) ? '내 답을 걸어 뒀어요. 이웃이 오면 맞춰 볼 수 있어요' : '열 개만 골라 걸어 두면 이웃이 맞춰 봐요'] : s >= 0 ? [`나와 10개 중 ${same(H[s], mine(s))}개 통해요`, '무엇이 같은지 보기'] : ['나와 얼마나 통할까?', '열 개만 고르면 바로 나와요'];
