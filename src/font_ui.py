@@ -3,7 +3,7 @@ import re,glob,os,tempfile
 from fontTools import subset,merge
 from fontTools.ttLib import TTFont
 F='/home/claude/doory/node_modules/@fontsource/jua/files'
-src=''.join(open(f,encoding='utf-8').read() for f in ['index.src.html']+[x for x in glob.glob('*.js') if not x.startswith(('bundle','part_','mock'))])
+src=''.join(open(f,encoding='utf-8').read() for f in ['index.src.html','pairs.json']+[x for x in glob.glob('*.js') if not x.startswith(('bundle','part_','mock'))])
 used={ord(c) for c in src if 0xAC00<=ord(c)<=0xD7A3 or 32<=ord(c)<127}|{ord(c) for c in '·…‘’“”×'}
 d=tempfile.mkdtemp(); L=[]
 for f in sorted(glob.glob(F+'/jua-*-400-normal.woff2')):
