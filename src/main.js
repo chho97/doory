@@ -2211,9 +2211,9 @@ const isNewRoom = (r) => r && !r.sample && !r.salon && r.createdAt && Date.now()
 const canWelcome = (r) => state.me && isNewRoom(r) && !isFriend(r.id) && pref('wel.' + r.id) !== '1' && !wearRaw(r).notesFriends && !(state.notes || []).some((n) => n.by === store.info().uid);
 const WELCOME = ['이사 온 거 축하해요!', '반가워요, 자주 놀러 올게요', '방 예쁘다! 또 올게요', '우리 이웃해요'];
 function openWelcome(r) {
-  openSheet(`${r.name}님에게 환영 인사`, '고르면 방명록에 쪽지로 붙어요.', `<div class="acList">${WELCOME.map((t, i) => `<button data-wl="${i}">${t}</button>`).join('')}</div>`);
+  openSheet(`${r.name}님에게 환영 인사`, '고르면 방명록에 쪽지로 붙어요.', `<div class="wlG">${WELCOME.map((t, i) => `<button data-wl="${i}" style="background:${NOTE_COLORS[i]}">${t}</button>`).join('')}</div><div class="actions"><button class="btn" id="wlOwn">내 말로 직접 쓰기</button></div>`); $('wlOwn').onclick = openNotes;
   for (const b of sheetExtra.querySelectorAll('[data-wl]')) b.onclick = async () => { for (const x of sheetExtra.querySelectorAll('[data-wl]')) x.disabled = true;
-    try { await store.addNote(r.id, { who: state.me.name, text: WELCOME[+b.dataset.wl], c: NOTE_COLORS[+b.dataset.wl] }); setPref('wel.' + r.id, '1'); sheet.classList.remove('open'); toast(`${r.name}님 방에 환영 쪽지를 붙였어요`); if (room() && room().id === r.id) { state.notes = await loadNotes(r).catch(() => state.notes); buildHotspots(); renderUI(); } }
+    try { await store.addNote(r.id, { who: state.me.name, text: WELCOME[+b.dataset.wl], c: NOTE_COLORS[+b.dataset.wl] }); setPref('wel.' + r.id, '1'); sheet.classList.remove('open'); todoMark('hello'); toast(`${r.name}님 방에 환영 쪽지를 붙였어요`); if (room() && room().id === r.id) { state.notes = await loadNotes(r).catch(() => state.notes); buildHotspots(); renderUI(); } }
     catch (e) { for (const x of sheetExtra.querySelectorAll('[data-wl]')) x.disabled = false; toast('붙이지 못했어요. 잠시 뒤 다시 해 주세요'); } };
 }
 // Day 414: 내 방에서 동네 이웃 얼굴이 바로 보이고, 누르면 그 방으로 가요(방 만든 사람끼리 잇기)
