@@ -59,7 +59,7 @@ fishDuo(function(){return b},function(){return true},q||(old&&old.k==='fish'&&Da
 new MutationObserver(function(){document.body.classList.toggle('on',!!b.querySelector('.fdu'));if(b.querySelector('.fdR'))window.__st('3 가벼운 붕어빵 시합 끝까지 함')}).observe(b,{childList:true,subtree:true});'''%(open('yutface.json').read(),json.dumps((lambda c:{'url':c['supabaseUrl'],'key':c['supabaseKey']})(json.load(open('config.json')))),json.dumps(fishp)))
 FJ=subprocess.run(['npx','esbuild','_fishpage.js','--bundle','--minify','--format=iife','--target=es2020','--charset=utf8','--log-level=error'],capture_output=True,text=True,check=True).stdout
 FC=YC+open('fishduo.css').read()+''.join(re.findall(r'\.fsG[^{}]*\{[^}]*\}',src))+'.fsG button{display:block;width:auto}'
-P['fishduo']=dict(t='친구가 붕어빵 굽기 시합을 신청했어요',d='누르면 가입 없이 바로 들어와요. 30초 동안 누가 더 잘 굽나 겨뤄요.',n='붕어빵 시합',h='붕어빵 굽기 시합',say='둘이 동시에 구워요!',a=0,T="function T(s){return s}",W="function W(s){return s}",body='<div id="B0"></div>',js="window.__p=party;window.__st=st;window.__sh1=sh;",x=FJ,css=FC,im='og-fish-1')
+P['fishduo']=dict(t='친구가 붕어빵 굽기 시합을 신청했어요',d='누르면 가입 없이 바로 들어와요. 30초 동안 누가 더 잘 굽나 겨뤄요.',n='붕어빵 시합',h='붕어빵 굽기 시합',say='둘이 동시에 구워요!',a=0,T="function T(s){return s}",W="function W(s){return s}",body='<div id="B0"></div>',js="window.__p=party;window.__st=st;window.__sh1=sh;",x=FJ,css=FC,im='og-duel-1')
 # 새해 카드도 도어리 안의 card.js를 그대로 묶어요(미니미 그림은 getdoll.py가 뽑은 card-doll-*.webp)
 open('_cardpage.js','w').write('''import { hscroll } from './hscroll.js'; hscroll(); import { initCards, openCards } from './card.js'; import { hasBad, BadWordError } from './badwords.js';
 var $=function(i){return document.getElementById(i)},I=[null],b=$('B0'),tt=0;
