@@ -55,6 +55,7 @@ export const SKINS14 = {
 export const SKFREE = Object.keys(SKINS14).filter((k) => !SKINS14[k].lock), KEYS = SKFREE;
 // 테마마다 어울리는 풍경
 export const THEME_SKIN = { newyear: 'hanok', cafe: 'letter', gamer: 'neon', camp: 'forest', manga: 'pixel', band: 'sunset', moon: 'galaxy', snack: 'rain', studio: 'berry', winter: 'snowy', grandma: 'forest', study: 'letter', loft: 'cloudy', garden: 'blossom', hanok: 'hanok', campnight: 'galaxy', bubble: 'ocean', kitchen: 'berry', beach: 'sea', space: 'galaxy', party: 'neon' };
+export const THEME_HOUSE = { newyear: 'hanok', cafe: 'attic', gamer: 'ship', camp: 'tree', manga: 'attic', band: 'basic', moon: 'cloud', snack: 'basic', studio: 'cake', winter: 'attic', grandma: 'hanok', study: 'attic', loft: 'basic', garden: 'glass', hanok: 'hanok', campnight: 'tree', bubble: 'cloud', kitchen: 'cake', beach: 'glass', space: 'ship', party: 'castle' };
 const idHash = (s) => { let h = 7; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 export const skinOf = (r) => { const w = r && Array.isArray(r.items) ? r.items.find((d) => d && d.type === '_wear') : null; return w && SKINS14[w.hs] ? w.hs : KEYS[idHash(r && r.id) % KEYS.length]; };
 export const skinArt = (k) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${ART[k]()}</svg>`;
