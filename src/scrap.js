@@ -1,0 +1,28 @@
+// Day 442: 퍼가요~♡ — 이웃 글을 내 방 스크랩북에 담고, 글쓴이에게 인사 댓글을 남겨요(내 방 꾸밈 정보에 글 번호만 저장)
+import { finale } from './show.js';
+let C = null; const MAX = 16, SAY = ['퍼가요~♡', '너무 좋아서 퍼가요', '담아갈게요!', ''];
+export const initScrap = (c) => { C = c; document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-scrap]'); if (!b) return; e.preventDefault(); e.stopPropagation(); ask(b.dataset.scrap); }, true); };
+const full = (s) => (/^[0-9a-f]{32}$/.test(s) ? s.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5') : ''), short = (s) => String(s).replace(/-/g, '');
+export const idsOf = (r) => { const w = C.wear(r), L = Array.isArray(w.sc) ? w.sc : []; return L.map(full).filter(Boolean).slice(0, MAX); };
+const can = (p) => !p.friendsOnly && (!p.aud || p.aud === 'all') && !p.group && !p.groupId && !p.sample;
+export function scrapBtn(p) { if (!C || C.uid() === p.owner || !can(p)) return ''; const on = C.me() && idsOf(C.me()).includes(p.id); return `<button class="fdBtn scB ${on ? 'on' : ''}" data-scrap="${C.esc(p.id)}" aria-pressed="${!!on}" aria-label="${on ? '퍼 간 글이에요' : '내 방으로 퍼가기'}"><span>${C.ic('scrap')}</span><b>${on ? '퍼 갔어요' : '퍼가기'}</b></button>`; }
+const pic = (p) => (p.kind === 'text' ? `<span class="scT">${C.card(p)}</span>` : p.kind === 'video' && !p.thumbUrl ? `<video src="${C.esc(p.url)}#t=0.3" muted playsinline preload="metadata"></video>` : `<img src="${C.esc(p.thumbUrl || p.url)}" alt="" loading="lazy">`);
+async function ask(id) {
+  if (!C.me()) return C.join('퍼 간 글을 담아 둘 내 방부터 만들어요'); if (idsOf(C.me()).includes(id)) return C.toast('이미 내 스크랩북에 있어요', { label: '보러 가기', run: () => { C.home(); book(C.me()); } });
+  let p = null; try { p = (await C.store.listFeed({ ids: [id] }))[0]; } catch (e) {} if (!p || !can(p)) return C.toast('이 글은 퍼 갈 수 없어요'); let say = 0;
+  C.sheet('내 방으로 퍼가기', `${p.name}님의 글을 내 스크랩북에 담아요. 놀러 온 이웃도 볼 수 있어요.`, `<div class="scP"><span class="scCard">${pic(p)}</span></div><span class="lab">남길 인사</span><div class="chipPick scS">${SAY.map((t, i) => `<button type="button" data-ss="${i}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${t || '인사 없이'}</button>`).join('')}</div><div class="actions"><button class="btn primary" id="scGo">퍼가기</button></div>`);
+  for (const b of document.querySelectorAll('[data-ss]')) b.onclick = () => { say = +b.dataset.ss; for (const q of document.querySelectorAll('[data-ss]')) { q.classList.toggle('on', q === b); q.setAttribute('aria-pressed', q === b); } };
+  const go = document.getElementById('scGo'); go.onclick = async () => { if (go.disabled) return; go.disabled = true; go.textContent = '담는 중…'; const w = C.myWear(), was = w.sc; w.sc = [short(id), ...(Array.isArray(was) ? was : []).filter((x) => x !== short(id))].slice(0, MAX); while (w.sc.length > 1 && JSON.stringify(C.me().items).length > 15000) w.sc.pop();
+    if ((await C.save()) === false) { w.sc = was; go.disabled = false; go.textContent = '퍼가기'; return C.toast('담지 못했어요. 잠시 뒤 다시 해 주세요'); }
+    if (SAY[say]) { try { await C.store.addComment(id, C.me().name, SAY[say]); for (const e of document.querySelectorAll(`[data-pid="${CSS.escape(id)}"] [data-cm] b`)) e.textContent = +e.textContent + 1; } catch (e) {} }
+    for (const b of document.querySelectorAll(`[data-scrap="${CSS.escape(id)}"]`)) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); b.querySelector('b').textContent = '퍼 갔어요'; }
+    C.close(); C.jingle('coin'); finale({ tag: SAY[say] || '담았어요', big: '퍼 왔어요!', sub: `내 스크랩북에 ${idsOf(C.me()).length}번째 글이 붙었어요`, n: 16, pic: '<svg viewBox="0 0 24 22"><path fill="#ff6b9a" d="M12 21C4 15 1 11 1 6.500 1 3 3.500 1 6.500 1 9 1 11 2.500 12 4.500 13 2.500 15 1 17.500 1 20.500 1 23 3 23 6.500 23 11 20 15 12 21z"/></svg>' }); C.toast('내 방 스크랩북에 붙였어요', { label: '보러 가기', run: () => { C.home(); book(C.me()); } }); };
+}
+export async function book(r) {
+  const mine = C.me() && r.id === C.me().id, ids = idsOf(r); C.sheet(mine ? '내 스크랩북' : `${r.name}님의 스크랩북`, ids.length ? (mine ? '퍼 온 글이에요. 원래 글이 지워지면 여기서도 사라져요.' : '이웃 글에서 마음에 든 것만 모아 뒀어요.') : '', '<div id="scB"><p class="muted">펼치는 중…</p></div>'); const box = document.getElementById('scB');
+  let L = []; if (ids.length) { try { L = await C.store.listFeed({ ids }); } catch (e) { if (box.isConnected) box.innerHTML = '<p class="muted">불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; } } if (!box.isConnected) return; L = L.filter((p) => can(p) && !C.blocked(p.owner)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  if (!L.length) { box.innerHTML = `<div class="scE" aria-hidden="true"><i></i><i></i><i></i></div><p class="scN">${mine ? '아직 퍼 온 글이 없어요.<br>피드에서 마음에 드는 글의 ‘퍼가기’를 눌러 보세요.' : '아직 비어 있어요.'}</p>${mine ? '<div class="actions"><button class="btn primary" id="scF">피드 구경하기</button></div>' : ''}`; const f = document.getElementById('scF'); if (f) f.onclick = () => { C.close(); C.feed(); }; return; }
+  box.innerHTML = `<div class="scG">${L.map((p, i) => `<figure style="--r:${[-2, 1.4, -1, 2][i % 4]}deg"><button type="button" class="scCard" data-so="${C.esc(p.id)}" aria-label="${C.esc(p.name)}님의 글 열기">${pic(p)}</button><figcaption><span>${C.esc(p.name)}</span>${mine ? `<button type="button" class="linkBtn" data-sx="${C.esc(p.id)}" aria-label="${C.esc(p.name)}님 글 떼기">떼기</button>` : ''}</figcaption></figure>`).join('')}</div>`;
+  for (const b of box.querySelectorAll('[data-so]')) b.onclick = () => { C.close(); C.open(b.dataset.so); };
+  for (const b of box.querySelectorAll('[data-sx]')) b.onclick = async () => { b.disabled = true; const w = C.myWear(), was = w.sc; w.sc = was.filter((x) => x !== short(b.dataset.sx)); if ((await C.save()) === false) { w.sc = was; b.disabled = false; return C.toast('떼지 못했어요. 잠시 뒤 다시 해 주세요'); } book(C.me()); };
+}
