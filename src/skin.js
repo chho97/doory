@@ -60,6 +60,13 @@ const idHash = (s) => { let h = 7; for (const c of String(s || '')) h = (h * 31 
 export const skinOf = (r) => { const w = r && Array.isArray(r.items) ? r.items.find((d) => d && d.type === '_wear') : null; return w && SKINS14[w.hs] ? w.hs : KEYS[idHash(r && r.id) % KEYS.length]; };
 export const skinArt = (k) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${ART[k]()}</svg>`;
 const pics = {}; export const skinPic = (k) => (pics[k] = pics[k] || 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 0 400 340">${ART[k]()}</svg>`));
+const imgs = {}; export const skinImg = (k) => (imgs[k] = imgs[k] || new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 0 420 420" width="840" height="840">${ART[k]()}</svg>`); }));
+// 방 이름·대문 글씨체(고를 때만 받아요)
+export const FONTS = { basic: '둥근 글씨', 'gaegu': '손글씨', 'nanum-pen-script': '볼펜 글씨', 'do-hyeon': '간판 글씨', 'black-han-sans': '굵은 포스터', 'gowun-batang': '책 글씨', 'cute-font': '오락실 글씨', 'yeon-sung': '붓글씨' };
+const fl = {}; export const fontOf = (r) => { const w = r && Array.isArray(r.items) ? r.items.find((d) => d && d.type === '_wear') : null; return w && FONTS[w.ft] ? w.ft : 'basic'; };
+export function loadFont(k) { if (k === 'basic' || fl[k]) return; fl[k] = 1; try { const f = new FontFace('dft-' + k, `url(fonts/dft-${k}.woff2)`); document.fonts.add(f); f.load().catch(() => { fl[k] = 0; }); } catch (e) {} }
+export function setFont(k) { loadFont(k); const b = document.body; if (k === 'basic') { delete b.dataset.ft; b.style.removeProperty('--ft'); } else { b.dataset.ft = k; b.style.setProperty('--ft', `'dft-${k}'`); } }
+export const skinVars = (k) => { const q = SKINS14[k]; return `--ac:${q.a};--acs:${q.s};--pp:${q.p};--tt:${q.t}`; };
 let bg = null, cv = null, cur = '', raf = 0, P = [], last = 0, fx = '';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 export function setSkin(k) {
