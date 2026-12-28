@@ -13,7 +13,13 @@ else fetch(U+'/rest/v1/rooms?user_id=eq.'+R+'&select=name',{headers:H()}).then(f
 [].forEach.call(document.querySelectorAll('[data-bk]'),function(b){b.onclick=function(){pick=+b.dataset.bk;[].forEach.call(document.querySelectorAll('[data-bk]'),function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)})}});
 $('bkMsg').oninput=function(){$('bkC').textContent=$('bkMsg').value.length+'/38'};
 function err(m){$('bkE').textContent=m;$('bkE').hidden=false;busy=false;$('bkGo').disabled=false;$('bkGo').textContent='복주머니 걸기'}
-function token(){var s=sess();if(s&&s.expires_at&&s.expires_at*1000>Date.now()+60000)return Promise.resolve(s.access_token);return fetch(U+'/auth/v1/signup',{method:'POST',headers:H(),body:JSON.stringify({data:{},gotrue_meta_security:{}})}).then(function(r){return r.json()}).then(function(d){if(!d||!d.access_token)throw 0;try{localStorage.setItem('sb-orhxhtiioobkvqvvmuoc-auth-token',JSON.stringify(d))}catch(e){}return d.access_token})}
+function keep(d){try{localStorage.setItem('sb-orhxhtiioobkvqvvmuoc-auth-token',JSON.stringify(d))}catch(e){}return d.access_token}
+function hasRoom(){try{return !!localStorage.getItem('doory.myroom')}catch(e){return false}}
+function auth(p,b){return fetch(U+'/auth/v1/'+p,{method:'POST',headers:H(),body:JSON.stringify(b)}).then(function(r){return r.json().then(function(d){return{s:r.status,d:d}})})}
+function token(){var s=sess();if(s&&s.expires_at*1000>Date.now()+60000)return Promise.resolve(s.access_token);
+  // 이미 계정이 있으면 새로 만들지 않고 이어 써요(새로 만들면 자기 방을 잃어요)
+  var up=function(){return auth('signup',{data:{},gotrue_meta_security:{}}).then(function(r){if(!r.d||!r.d.access_token)throw 0;return keep(r.d)})};
+  if(s)return auth('token?grant_type=refresh_token',{refresh_token:s.refresh_token}).then(function(r){if(r.d&&r.d.access_token)return keep(r.d);if(r.s>=400&&r.s<500&&!hasRoom()&&(s.user||{}).is_anonymous!==false)return up();throw 0});return up()}
 $('bkGo').onclick=function(){if(busy)return;var w=$('bkWho').value.replace(/\s+/g,' ').trim().slice(0,10),m=$('bkMsg').value.replace(/https?:\S+/g,'').replace(/\s+/g,' ').trim().slice(0,38);$('bkE').hidden=true;
   if(!w)return err('누가 보내는지 이름을 적어 주세요');if(m.length<2)return err('덕담을 한 줄 적어 주세요');if(hasBad(w)||hasBad(m))return err('고운 말로 적어 주세요');
   busy=true;$('bkGo').disabled=true;$('bkGo').textContent='거는 중…';try{localStorage.setItem('doory.cardName',w)}catch(e){}
