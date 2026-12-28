@@ -2381,9 +2381,9 @@ async function openHub(r, box) {
 }
 function openJukebox(r) {
   const mine = view === 'me', cur = r.bgm || 'lofi', on = bgm.playing();
-  openSheet(mine ? '내 쥬크박스' : `${r.name}님의 쥬크박스`, mine ? '방에 놀러 온 사람에게 흘러나올 음악을 골라요. 모두 도어리가 직접 만든 음악이에요.' : '방 주인이 고른 음악이 먼저예요. 다른 곡은 나만 잠깐 들어요.', `<div class="juke">${Object.entries(bgm.BGMS).filter(([k, v]) => k !== 'off' && (!v.shop || state.owned.has(v.shop) || k === cur)).map(([k, v]) => `<button data-jb="${k}" class="${on === k ? 'on' : ''}"><span>${on === k ? '▶' : '♪'}</span>${esc(v.name)}${k === cur ? '<small>방 BGM</small>' : ''}</button>`).join('')}</div><div class="actions"><button class="btn" id="jbStop">음악 끄기</button>${mine && store.supports.shop ? '<button class="btn primary" id="jbShop">BGM 더 사기</button>' : ''}</div>`);
+  openSheet(mine ? '내 쥬크박스' : `${r.name}님의 쥬크박스`, mine ? '방에 놀러 온 사람에게 흘러나올 음악을 골라요. 모두 도어리가 직접 만든 음악이에요.' : '방 주인이 고른 음악이 먼저예요. 다른 곡은 나만 잠깐 들어요.', `<div class="jbT"><span class="jbD ${on !== 'off' ? 'go' : ''}" aria-hidden="true"></span><div><small>${on !== 'off' ? '지금 흐르는 음악' : mine ? '내 방 음악' : '이 방 음악'}</small><b>${esc((bgm.BGMS[on !== 'off' ? on : cur] || bgm.BGMS.lofi).name)}</b><span class="jbE ${on !== 'off' ? 'go' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div></div><div class="juke">${Object.entries(bgm.BGMS).filter(([k, v]) => k !== 'off' && (!v.shop || state.owned.has(v.shop) || k === cur)).map(([k, v]) => `<button data-jb="${k}" class="${on === k ? 'on' : ''}"><span>${on === k ? '▶' : '♪'}</span>${esc(v.name)}${k === cur ? '<small>방 BGM</small>' : ''}</button>`).join('')}</div><div class="actions"><button class="btn" id="jbStop">음악 끄기</button>${mine && store.supports.shop ? '<button class="btn primary" id="jbShop">BGM 더 사기</button>' : ''}</div>`);
   if ($('jbShop')) $('jbShop').onclick = () => openShop(() => {});
-  { const vw = document.createElement('div'); vw.className = 'volRow'; vw.innerHTML = `<label for="volIn">소리 크기</label><input id="volIn" type="range" min="0" max="100" step="5" value="${Math.round(bgm.getVolume() * 100)}" aria-valuetext="${Math.round(bgm.getVolume() * 100)}%"><span id="volV">${Math.round(bgm.getVolume() * 100)}%</span>`; sheetExtra.prepend(vw);
+  { const vw = document.createElement('div'); vw.className = 'volRow'; vw.innerHTML = `<label for="volIn">소리 크기</label><input id="volIn" type="range" min="0" max="100" step="5" value="${Math.round(bgm.getVolume() * 100)}" aria-valuetext="${Math.round(bgm.getVolume() * 100)}%"><span id="volV">${Math.round(bgm.getVolume() * 100)}%</span>`; sheetExtra.querySelector('.jbT').after(vw);
     const vi = vw.querySelector('#volIn'); vi.oninput = () => { bgm.setVolume(vi.value / 100); vw.querySelector('#volV').textContent = vi.value + '%'; vi.setAttribute('aria-valuetext', vi.value + '%'); }; }
   for (const b of sheetExtra.querySelectorAll('[data-jb]')) b.onclick = () => { const k = b.dataset.jb; musicOn = true; saveMusicPref(); bgm.play(k); if (mine && state.me.bgm !== k) { state.me.bgm = k; save(); } syncMusicIcon(); openJukebox(r); };
   $('jbStop').onclick = () => { musicOn = false; saveMusicPref(); bgm.stop(); syncMusicIcon(); openJukebox(r); };
@@ -2399,6 +2399,8 @@ const isFriend = (id) => state.ilchon.friends.some((x) => x.other === id);
 async function refreshIlchons() {
   if (!store.supports.ilchon || !state.me) return;
   try { state.ilchon = await store.myIlchons(); } catch (e) {}
+  // 내가 보낸 신청이 받아들여졌으면(접속해 있거나, 다음에 들어왔을 때) 한 번 축하해요
+  { const w = new Set((pref('ilOut') || '').split(',').filter(Boolean)), won = state.ilchon.friends.find((x) => w.has(x.other) && !state.blocked.has(x.other)); for (const x of state.ilchon.outgoing) w.add(x.other); if (won && !document.hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') && $('feed').hidden) { w.delete(won.other); ilParty(won); } else if (won) setTimeout(refreshIlchons, 9000); const v = [...w].slice(-20).join(','); if (v !== (pref('ilOut') || '')) setPref('ilOut', v); }
   if (view === 'me' || view === 'surf') renderUI();
 }
 function ilchonBtn(r) {
@@ -2409,31 +2411,39 @@ function ilchonBtn(r) {
   if (state.ilchon.incoming.some((x) => x.other === r.id)) return '<button class="btn" id="sIl">열쇠친구 수락</button>';
   return '<button class="btn" id="sIl">열쇠친구 신청</button>';
 }
+// Day 444: 열쇠친구 맺기 — 두 미니미가 마주 서고, 서로 부를 이름이 바로 보여요
+const CALLS = ['단짝', '동네친구', '소울메이트', '붕어빵 메이트', '고마운 사람', '형', '누나', '언니', '오빠', '막내', '음악 친구', '산책 친구', '비밀 친구', '짱친'];
+const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path fill="#ff5f8f" d="M12 21C4 15 1 11 1 6.500 1 3 3.500 1 6.500 1 9 1 11 2.500 12 4.500 13 2.500 15 1 17.500 1 20.500 1 23 3 23 6.500 23 11 20 15 12 21z"/></svg>';
+function ilCard(id, name, my, their, wait) { return `<div class="ilC"><div>${faceSlot(state.me.id)}<b>${esc(state.me.name)}</b><em class="${their ? '' : 'q'}">${their ? esc(their) : wait || '?'}</em><small>나를 부르는 이름</small></div><span class="ilH">${HEART}</span><div>${faceSlot(id)}<b>${esc(name)}</b><em id="ilMy" class="${my ? '' : 'q'}">${my ? esc(my) : '?'}</em><small>내가 부르는 이름</small></div></div>`; }
+function ilForm(name, btn, extra) { const L = CALLS.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).slice(0, 6).map((x) => x[1]); return `<form id="ilForm" class="noteForm"><label for="ilName">${esc(name)}님을 뭐라고 부를까요? (10자)</label><div class="chipPick ilQ">${L.map((v) => `<button type="button" data-ilq="${esc(v)}">${esc(v)}</button>`).join('')}</div><input id="ilName" class="txtIn" maxlength="10" placeholder="직접 적어도 돼요" autocomplete="off"><div class="actions">${extra || ''}<button class="btn primary" type="submit">${btn}</button></div></form>`; }
+function ilBind() { const I = $('ilName'), E = $('ilMy'), up = () => { const v = I.value.trim(); E.textContent = v || '?'; E.classList.toggle('q', !v); E.classList.remove('pop'); void E.offsetWidth; E.classList.add('pop'); for (const b of sheetExtra.querySelectorAll('[data-ilq]')) b.classList.toggle('on', b.dataset.ilq === v); }; I.addEventListener('input', up); for (const b of sheetExtra.querySelectorAll('[data-ilq]')) b.onclick = () => { I.value = b.dataset.ilq; up(); }; fillFaces(sheetExtra); }
+async function ilParty(x) { const F = async (id) => { if (!faceMem.get(id)) { try { for (const r of await store.facesOf([id])) faceMem.set(r.id, { svg: roomFace(r), at: Date.now() }); } catch (e) {} } return (faceMem.get(id) || { svg: faceSvg(0xc7a0ff, 0x3b2a24) }).svg; }; const a = roomFace(state.me), b = await F(x.other); confetti(); bgm.jingle('coin'); finale({ tag: '열쇠친구가 됐어요', big: `<span class="ilF"><i>${a}</i>${HEART}<i>${b}</i></span>`, sub: `${esc(state.me.name)}${x.theirCall ? ` (${esc(x.theirCall)})` : ''} · ${esc(x.otherName)}${x.myCall ? ` (${esc(x.myCall)})` : ''}`, n: 26, pic: HEART }); }
 function ilchonAction(r) {
   if (!state.me) return joinFirst(r.id, '이름만 정하면 바로 신청할 수 있어요', 'il');
   const f = state.ilchon.friends.find((x) => x.other === r.id);
-  if (f) { openSheet(`${r.name}님과 열쇠친구`, `내가 부르는 이름: ${f.myCall || '없음'} · ${r.name}님이 나를 부르는 이름: ${f.theirCall || '없음'}`, store.supports.dm ? '<div class="actions"><button class="btn primary" id="ilDm">1:1 대화</button></div>' : ''); if ($('ilDm')) $('ilDm').onclick = () => openDm(r.id); return; }
+  if (f) { openSheet(`${r.name}님과 열쇠친구`, f.since ? `함께한 지 ${daysSince(f.since)}일째예요.` : '서로의 방 열쇠를 나눠 가진 사이예요.', ilCard(r.id, r.name, f.myCall, f.theirCall, '아직 없어요') + (store.supports.dm ? '<div class="actions"><button class="btn primary" id="ilDm">1:1 대화</button></div>' : '')); fillFaces(sheetExtra); if ($('ilDm')) $('ilDm').onclick = () => openDm(r.id); return; }
   const inc = state.ilchon.incoming.find((x) => x.other === r.id);
-  if (inc) return acceptSheet(inc);
-  openSheet(`${r.name}님에게 열쇠친구 신청`, '열쇠친구가 되면 서로의 방이 파도타기 맨 앞에 나와요.', `<form id="ilForm" class="noteForm"><label for="ilName">${esc(r.name)}님을 뭐라고 부를까요? (부르는 이름, 10자)</label><div class="row"><input id="ilName" maxlength="10" placeholder="예: 동네친구" autocomplete="off"><button class="btn primary" type="submit">신청</button></div></form>`);
+  if (inc) return acceptSheet(inc); if (state.ilchon.outgoing.some((x) => x.other === r.id)) return toast(`${r.name}님의 답을 기다리는 중이에요`);
+  openSheet(`${r.name}님에게 열쇠친구 신청`, '열쇠친구만 들어오는 방에도 갈 수 있고, 서로의 방이 파도타기 맨 앞에 나와요.', ilCard(r.id, r.name, '', '', '수락하면 정해져요') + ilForm(r.name, '신청 보내기')); ilBind();
   $('ilForm').addEventListener('submit', async (e) => {
-    e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
-    try { await store.requestIlchon(r.id, $('ilName').value.trim()); sheet.classList.remove('open'); toast(`${r.name}님에게 열쇠친구를 신청했어요`); await refreshIlchons(); }
+    e.preventDefault(); const btn = e.target.querySelector('[type=submit]'), v = $('ilName').value.trim(); if (hasBad(v)) return toast('고운 이름으로 불러 주세요'); btn.disabled = true;
+    try { await store.requestIlchon(r.id, v); sheet.classList.remove('open'); bgm.jingle('click'); finale({ tag: '신청서를 보냈어요', big: v ? `‘${esc(v)}’` : '두근두근', sub: `${esc(r.name)}님이 수락하면 알려 드릴게요`, n: 8, pic: HEART }); await refreshIlchons(); }
     catch (err) { btn.disabled = false; toast('열쇠친구 신청을 보내지 못했어요'); }
   });
 }
 function acceptSheet(inc) {
-  openSheet(`${inc.otherName}님의 열쇠친구 신청`, `${inc.otherName}님이 나를 '${inc.theirCall || '열쇠친구'}'(이)라고 부르고 싶대요.`, `<form id="acForm" class="noteForm"><label for="acName">${esc(inc.otherName)}님을 뭐라고 부를까요? (10자)</label><div class="row"><input id="acName" maxlength="10" placeholder="예: 동네친구" autocomplete="off"><button class="btn primary" type="submit">수락</button></div><button class="btn" type="button" id="acNo">거절</button></form>`);
-  $('acForm').addEventListener('submit', async (e) => { e.preventDefault(); try { await store.acceptIlchon(inc.other, $('acName').value.trim()); sheet.classList.remove('open'); toast(`${inc.otherName}님과 열쇠친구가 됐어요`); await refreshIlchons(); keepNudge('열쇠친구가 생겼어요.'); } catch (err) { toast('수락하지 못했어요'); } });
+  openSheet(`${inc.otherName}님의 열쇠친구 신청`, inc.theirCall ? `나를 ‘${inc.theirCall}’ 하고 부르고 싶대요.` : '나와 열쇠친구가 되고 싶대요.', ilCard(inc.other, inc.otherName, '', inc.theirCall, '안 정했어요') + ilForm(inc.otherName, '수락하기', '<button class="btn" type="button" id="acNo">거절</button>')); ilBind();
+  $('ilForm').addEventListener('submit', async (e) => { e.preventDefault(); const v = $('ilName').value.trim(), btn = e.target.querySelector('[type=submit]'); if (hasBad(v)) return toast('고운 이름으로 불러 주세요'); btn.disabled = true; try { await store.acceptIlchon(inc.other, v); sheet.classList.remove('open'); ilParty({ ...inc, myCall: v }); await refreshIlchons(); setTimeout(() => keepNudge('열쇠친구가 생겼어요.'), 3600); } catch (err) { btn.disabled = false; toast('수락하지 못했어요'); } });
   $('acNo').onclick = async () => { try { await store.removeIlchon(inc.other); sheet.classList.remove('open'); toast('신청을 거절했어요'); await refreshIlchons(); } catch (err) { toast('거절하지 못했어요'); } };
 }
 function openIlchons() {
   const { friends, incoming, outgoing } = state.ilchon;
-  const row = (x, kind) => `<div class="ilRow"><div><b>${kind === 'f' && onIds.has(x.other) ? '<i class="onDot" title="접속 중"></i>' : ''}${esc(x.otherName)}${kind === 'f' && onIds.has(x.other) ? '<small class="onTx">접속 중</small>' : ''}</b><span>${kind === 'f' ? `내가 부르는 이름 ${esc(x.myCall || '-')}${x.since ? ` · 함께한 지 ${daysSince(x.since)}일` : ''}` : kind === 'in' ? `나를 '${esc(x.theirCall || '열쇠친구')}'(이)라고 부르고 싶대요` : '수락을 기다리는 중'}</span></div><div class="row">${kind === 'f' ? `${store.supports.dm ? `<button class="btn dmBtn" data-dm="${esc(x.other)}">대화${dmN(x.other) ? `<b class="dmN">${dmN(x.other)}</b>` : ''}</button>` : ''}<button class="btn" data-visit="${esc(x.other)}">놀러 가기</button>` : kind === 'in' ? `<button class="btn primary" data-accept="${esc(x.other)}">답하기</button>` : ''}</div></div>`;
+  const row = (x, kind) => `<div class="ilRow ilRf">${faceSlot(x.other)}<div><b>${kind === 'f' && onIds.has(x.other) ? '<i class="onDot" title="접속 중"></i>' : ''}${esc(x.otherName)}${kind === 'f' && onIds.has(x.other) ? '<small class="onTx">접속 중</small>' : ''}</b><span>${kind === 'f' ? `내가 부르는 이름 ${esc(x.myCall || '-')}${x.since ? ` · 함께한 지 ${daysSince(x.since)}일` : ''}` : kind === 'in' ? `나를 '${esc(x.theirCall || '열쇠친구')}'(이)라고 부르고 싶대요` : '수락을 기다리는 중'}</span></div><div class="row">${kind === 'f' ? `${store.supports.dm ? `<button class="btn dmBtn" data-dm="${esc(x.other)}">대화${dmN(x.other) ? `<b class="dmN">${dmN(x.other)}</b>` : ''}</button>` : ''}<button class="btn" data-visit="${esc(x.other)}">놀러 가기</button>` : kind === 'in' ? `<button class="btn primary" data-accept="${esc(x.other)}">답하기</button>` : ''}</div></div>`;
   openSheet('내 열쇠친구', friends.length ? `열쇠친구 ${friends.length}명` : incoming.length ? '받은 신청에 답해 주세요.' : '아직 열쇠친구가 없어요. 파도타기에서 마음에 드는 방에 열쇠친구를 신청해 보세요.',
     `${incoming.length ? `<h3 class="subh">받은 신청</h3>${incoming.map((x) => row(x, 'in')).join('')}` : ''}${friends.length ? `<h3 class="subh">열쇠친구</h3>${friends.map((x) => row(x, 'f')).join('')}` : ''}${outgoing.length ? `<h3 class="subh">보낸 신청</h3>${outgoing.map((x) => row(x, 'out')).join('')}` : ''}`);
   for (const b of sheetExtra.querySelectorAll('[data-visit]')) b.onclick = () => { sheet.classList.remove('open'); enterRoomById(b.dataset.visit); };
   for (const b of sheetExtra.querySelectorAll('[data-dm]')) b.onclick = () => openDm(b.dataset.dm);
+  fillFaces(sheetExtra);
   for (const b of sheetExtra.querySelectorAll('[data-accept]')) b.onclick = () => acceptSheet(incoming.find((x) => x.other === b.dataset.accept));
 }
 // Day 181: 열쇠친구 1:1 대화(두 사람만, 90일) · 접속 중 표시 · 사랑방 새 말 점
