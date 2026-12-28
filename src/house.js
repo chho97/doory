@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-export const HOUSES = { basic: '네모 방', glass: '유리 온실', hanok: '기와 한옥', attic: '뾰족 다락방', castle: '돌 성', tree: '나무 위 집', cloud: '구름섬', ship: '우주선', cake: '케이크집' };
+import { HOUSES2, parts2 } from './house2.js';
+export const HOUSES = { basic: '네모 방', ...HOUSES2, glass: '유리 온실', hanok: '기와 한옥', attic: '뾰족 다락방', castle: '돌 성', tree: '나무 위 집', cloud: '구름섬', ship: '우주선', cake: '케이크집' };
 export const houseOf = (r) => { const w = r && !r.salon && Array.isArray(r.items) ? r.items.find((d) => d && d.type === '_wear') : null; return w && HOUSES[w.hm] ? w.hm : 'basic'; };
 function kit() {
   const L = [], E = [], O = new THREE.Object3D(), C = new THREE.Color();
@@ -16,7 +17,8 @@ export function houseParts(kind, { N, H, T, G }) {
   // 두 벽을 따라 같은 것을 놓아요: f(벽 위 자리, 놓는 함수)
   const both = (f) => { f((t, y, o = 0) => [W + o, y, t], 0); f((t, y, o = 0) => [t, y, W + o], 1); };
   const front = (f) => { f((t, y, o = 0) => [e + o, y, t], 0); f((t, y, o = 0) => [t, y, e + o], 1); };
-  if (kind === 'glass') {
+  if (HOUSES2[kind]) parts2(kind, { k, both, front, A, e, L, mid, W, H, T, rnd });
+  else if (kind === 'glass') {
     const n = Math.round(L / 1.9), s = L / n; both((p, b) => { for (let i = 0; i <= n; i++) { const [x, y, z] = p(A + i * s, H / 2); k.box(0.16, H, 0.16, '#ffffff', x, y, z, 0.03); } for (const y of [0.55, 3.55, H + 0.05]) { const [x, , z] = p(mid, y); k.box(b ? L + 0.3 : 0.2, 0.16, b ? 0.2 : L + 0.3, '#ffffff', x, y, z, 0.03); } for (let i = 0; i < n / 2; i++) { const [x, y, z] = p(A + s + i * s * 2, H + 0.1); if (A + s + i * s * 2 > e) continue; k.put(new THREE.TorusGeometry(s, 0.08, 8, 26, Math.PI), '#ffffff', x, y, z, 0, b ? 0 : Math.PI / 2, 0); k.cyl(0.04, 0.04, s, '#ffffff', x, y + s / 2, z); for (const q of [0.8, 2.34]) k.cyl(0.035, 0.035, s, '#ffffff', x + (b ? Math.cos(q) * s / 2 : 0), y + Math.sin(q) * s / 2, z - (b ? 0 : Math.cos(q) * s / 2), b ? 0 : Math.PI / 2 - q, 0, b ? q - Math.PI / 2 : 0); } });
     for (let i = 0; i < 46; i++) { const a = rnd() < 0.5, t = A + rnd() * L, y = rnd() < 0.6 ? 0.1 + rnd() * 0.9 : H - 0.6 + rnd() * 0.8, o = -0.45 - rnd() * 0.3; k.ball(0.24 + rnd() * 0.24, ['#5fae57', '#7cc56b', '#4b9650'][i % 3], a ? W + o : t, y, a ? t : W + o, [1, 0.8, 1]); }
     front((p, b) => { const [x, y, z] = p(mid, -0.42, 0.08); k.box(b ? L + 0.2 : 0.24, 0.56, b ? 0.24 : L + 0.2, '#c9785a', x, y, z, 0.05); for (let i = 0; i < 22; i++) { const [u, v, w] = p(A + (i + 0.5) * L / 22, -0.62, 0.34 + rnd() * 0.12); k.ball(0.26 + rnd() * 0.12, i % 3 ? '#6fb85e' : '#8fcf74', u, v, w, [1, 0.8, 1]); if (i % 3 === 1) k.ball(0.09, ['#ff8fb0', '#ffd95c', '#ffffff'][i % 9 % 3], u, v + 0.26, w + 0.1); } });
