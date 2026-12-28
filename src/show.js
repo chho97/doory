@@ -11,3 +11,24 @@ export function skyShow(ms = 7000, n = 15) {
     for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t += dt; if (p.t > p.l) { P.splice(i, 1); continue; } const d = Math.exp(-1.9 * dt); p.vx *= d; p.vy = p.vy * d + p.g * dt; const x0 = p.x, y0 = p.y; p.x += p.vx * dt; p.y += p.vy * dt; const k = 1 - p.t / p.l; g.globalAlpha = Math.min(1, k * 1.6); g.strokeStyle = p.c; g.lineWidth = p.r; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0 - p.vx * 0.17, y0 - p.vy * 0.17 - (p.g > 100 ? 14 : 0)); g.lineTo(p.x, p.y); g.stroke(); if (p.z && k < 0.55 && Math.random() < 0.5) { g.fillStyle = '#fff'; g.fillRect(p.x - 1.6, p.y - 1.6, 3.2, 3.2); } } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     if (now < cv.until + 1300 || P.length) raf = requestAnimationFrame(step); else { cancelAnimationFrame(raf); cv.remove(); cv = null; } }; raf = requestAnimationFrame(step);
 }
+// Day 439: 코인이 늘면 동전이 날아와 쌓이고 몇 개가 됐는지 보여 줘요
+let cfT = 0;
+export function coinFly(up, total, target) {
+  const old = document.getElementById('coinFly'); if (old) old.remove(); clearTimeout(cfT);
+  const d = document.createElement('div'); d.id = 'coinFly'; d.setAttribute('role', 'status'); d.innerHTML = `<p><i></i><span><b>열쇠코인 +${up}</b><small>모두 <u>${total - up}</u>개</small></span></p>`; document.body.appendChild(d);
+  const u = d.querySelector('u'), p = d.querySelector('p'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; if (calm) u.textContent = total;
+  else { const e = p.querySelector('i').getBoundingClientRect(), n = Math.min(12, 4 + up); let got = 0;
+    for (let k = 0; k < n; k++) { const c = document.createElement('em'), a = k / n * 6.28, r = 90 + Math.random() * 60, x = innerWidth / 2 + Math.cos(a) * r, y = innerHeight * 0.42 + Math.sin(a) * r * 0.7; d.appendChild(c); const an = c.animate([{ transform: `translate(${innerWidth / 2 - 14}px,${innerHeight * 0.42}px) scale(.2) rotateY(0)`, opacity: 0 }, { transform: `translate(${x}px,${y}px) scale(1.15) rotateY(360deg)`, opacity: 1, offset: 0.4, easing: 'cubic-bezier(.5,0,.8,.4)' }, { transform: `translate(${e.left + 2}px,${e.top + 2}px) scale(.8) rotateY(900deg)`, opacity: 1 }], { duration: 900 + k * 70, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+      an.onfinish = () => { c.remove(); got++; u.textContent = total - up + Math.round(up * got / n); p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit'); }; } }
+  if (target && target.animate && !calm) setTimeout(() => target.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 380 }), 1500);
+  cfT = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 350); }, 3400);
+}
+// Day 439: 놀이가 끝났을 때 큰 결과(누르면 바로 사라져요)
+let fnT = 0;
+export function finale({ big, sub, tag, pic, n = 12 }) {
+  const old = document.getElementById('finale'); if (old) old.remove(); clearTimeout(fnT); const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const d = document.createElement('div'); d.id = 'finale'; d.setAttribute('role', 'status'); d.innerHTML = `<div class="fnP"><small>${tag}</small><b>${big}</b><span>${sub}</span></div>`; document.body.appendChild(d);
+  const C = ['#ffd34d', '#ff6b9a', '#7ec8e3', '#7dd3a8', '#c7a0ff', '#ff9a52'];
+  if (!calm) for (let k = 0; k < Math.min(30, 10 + n); k++) { const c = document.createElement('i'); if (pic && k % 2) { c.className = 'pc'; c.innerHTML = pic; } else c.style.background = C[k % C.length]; d.prepend(c); const x = Math.random() * innerWidth, t = 1500 + Math.random() * 1300; c.animate([{ transform: `translate(${x}px,-60px) rotate(0)` }, { transform: `translate(${x + (Math.random() - 0.5) * 140}px,${innerHeight + 60}px) rotate(${(Math.random() - 0.5) * 900}deg)` }], { duration: t, delay: Math.random() * 500, easing: 'cubic-bezier(.3,.2,.7,1)', fill: 'both' }); }
+  const bye = () => { d.classList.add('out'); setTimeout(() => d.remove(), 300); }; d.onclick = bye; fnT = setTimeout(bye, 2800);
+}

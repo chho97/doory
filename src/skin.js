@@ -94,3 +94,5 @@ function tick(t) {
     else if (fx === 'gold') { wrap(0.05, Math.sin(T + p.a) * 0.01); g.save(); g.translate(p.x * W, p.y * H); g.rotate(p.a + T * 2 * p.v); g.scale(1, Math.sin(T * 3 + p.a)); g.fillStyle = p.s > 1 ? '#ffd45e' : '#fff0b8'; g.fillRect(-3.500 * p.s, -2.500 * p.s, 7 * p.s, 5 * p.s); g.restore(); }
     else if (fx === 'coin') { wrap(0.05); x = Math.round(p.x * W / 4) * 4; y = Math.round(p.y * H / 4) * 4; g.fillStyle = '#fff'; g.fillRect(x, y, 6, 6); } }
 }
+
+export const THEME_WR = { newyear: 'same', hanok: 'same', band: 'same', moon: 'same', snack: 'same', studio: 'same', loft: 'same', campnight: 'same', bubble: 'same', space: 'same', party: 'same', study: 'same', kitchen: 'same', gamer: 'deep', cafe: 'deep', garden: 'deep' };
