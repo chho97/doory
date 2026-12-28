@@ -61,7 +61,9 @@ export async function listRooms() {
   return rows.map(toRoom);
 }
 
-const toNote = (n) => ({ id: n.id, room: n.room, by: n.author, who: n.who, text: n.body, c: n.color, doodle: n.doodle ? mediaUrl(n.doodle) : null, reply: n.reply || '', pinned: !!n.pinned, at: Date.parse(n.created_at) });
+export const BOK_OPEN = Date.parse('2027-01-01T00:00:00+09:00'); // 복주머니(🧧로 시작하는 방명록)는 새해 0시까지 내용을 가려요
+const bokT = (b) => (String(b || '').startsWith('🧧') ? (Date.now() < BOK_OPEN ? '🧧 복주머니 · 1월 1일 0시에 열려요' : b) : b);
+const toNote = (n) => ({ id: n.id, room: n.room, by: n.author, who: n.who, text: bokT(n.body), bok: String(n.body || '').startsWith('🧧'), c: n.color, doodle: n.doodle ? mediaUrl(n.doodle) : null, reply: n.reply || '', pinned: !!n.pinned, at: Date.parse(n.created_at) });
 export async function getNotes(roomId) {
   if (roomId.startsWith('sample:')) return [];
   return must(await withTimeout(sbc().from('notes').select('*').eq('room', roomId).order('created_at', { ascending: false }).limit(60))).map(toNote);
@@ -74,7 +76,7 @@ export async function noteHearts(ids) { const out = { n: {}, mine: new Set() }; 
 export async function myHeartActivity() {
   const notes = must(await sbc().from('notes').select('id,room,body').or(`author.eq.${uid},room.eq.${uid}`).order('created_at', { ascending: false }).limit(200)); if (!notes.length) return [];
   const byId = new Map(notes.map((n) => [n.id, n])); const hs = must(await sbc().from('note_hearts').select('note_id,liker,created_at').in('note_id', [...byId.keys()]).neq('liker', uid).order('created_at', { ascending: false }).limit(20));
-  return hs.map((h) => { const n = byId.get(h.note_id); return { at: Date.parse(h.created_at), mine: n.room !== uid, body: n.body, room: n.room }; });
+  return hs.map((h) => { const n = byId.get(h.note_id); return { at: Date.parse(h.created_at), mine: n.room !== uid, body: bokT(n.body), room: n.room }; });
 }
 export async function care(roomId, who, kind) { if (!roomId || roomId === uid || roomId.startsWith('sample:')) return false; const r = await sbc().from('cares').insert({ room: roomId, author: uid, who: String(who).slice(0, 12), kind }); if (r.error) { if (r.error.code === '23505') return false; throw r.error; } return true; }
 export async function waterWeek(rid) { if (!rid || rid.startsWith('sample:')) return 0; return must(await sbc().rpc('doory_water_week', { rid })) || 0; }
@@ -427,7 +429,7 @@ export async function myReplies() {
   return rows.map((r) => ({ room: r.room, name: nm[r.room] || '이웃', body: r.body, reply: r.reply, at: Date.parse(r.replied_at) }));
 }
 export function watchMyReplies(cb) {
-  const ch = sbc().channel('my-replies').on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notes', filter: `author=eq.${uid}` }, (p) => { if (p.new.reply && p.new.reply !== (p.old && p.old.reply)) cb({ room: p.new.room, reply: p.new.reply, body: p.new.body }); }).subscribe();
+  const ch = sbc().channel('my-replies').on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'notes', filter: `author=eq.${uid}` }, (p) => { if (p.new.reply && p.new.reply !== (p.old && p.old.reply)) cb({ room: p.new.room, reply: p.new.reply, body: bokT(p.new.body) }); }).subscribe();
   return () => sbc().removeChannel(ch);
 }
 export async function removeMedia(path) { if (path && path.startsWith(uid + '/')) await sbc().storage.from('media').remove([path]); }
