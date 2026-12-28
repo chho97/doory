@@ -2,6 +2,7 @@
 let D = null; export const initFun = (c) => { D = c; };
 let K = null, kDay = '', here = {}, AW = null, awAt = 0; const $ = (id) => document.getElementById(id);
 export async function keyToday(force) { const t = D.store.today(); if (!D.me()) return null; if (!force && K && kDay === t) return K; K = await D.store.keyToday(); if (kDay !== t) here = {}; kDay = t; return K; }
+export const keyKnown = () => !!(K && kDay === D.store.today());
 export const keyLeft = () => !!(D.store.supports.fun && D.me() && !(K && kDay === D.store.today() && (K.n || K.mine)));
 const load = (b, m) => { b.innerHTML = `<p class="muted">${m || '불러오는 중…'}</p>`; };
 // ── 열쇠 찾기 ──
