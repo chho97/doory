@@ -66,7 +66,7 @@ const bokT = (b) => (String(b || '').startsWith('🧧') ? (Date.now() < BOK_OPEN
 const toNote = (n) => ({ id: n.id, room: n.room, by: n.author, who: n.who, text: bokT(n.body), bok: String(n.body || '').startsWith('🧧'), c: n.color, doodle: n.doodle ? mediaUrl(n.doodle) : null, reply: n.reply || '', pinned: !!n.pinned, at: Date.parse(n.created_at) });
 let bokOnce = null; // 1월 1일 0시가 지나면 처음 한 번 서버에 잠긴 덕담을 열어 달라고 해요
 export async function getNotes(roomId) {
-  if (Date.now() >= BOK_OPEN && Date.now() < BOK_OPEN + 30 * 864e5) await (bokOnce = bokOnce || withTimeout(sbc().rpc('bok_open'), 4000).catch(() => {}));
+  if (Date.now() >= BOK_OPEN && Date.now() < BOK_OPEN + 30 * 864e5) await (bokOnce = bokOnce || withTimeout(sbc().rpc('bok_open'), 4000).then((x) => { if (!x || x.error || x.data === -1) setTimeout(() => { bokOnce = null; }, 5000); }).catch(() => { bokOnce = null; }));
   if (roomId.startsWith('sample:')) return [];
   return must(await withTimeout(sbc().from('notes').select('*').eq('room', roomId).order('created_at', { ascending: false }).limit(60))).map(toNote);
 }
