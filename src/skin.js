@@ -1,4 +1,5 @@
 // Day 436: 홈피 스킨 — 방 뒤 풍경·떨어지는 효과·카드 종이·단추 색을 한 벌로 바꿔요. 고르지 않은 방은 방 번호로 정해져 모두 달라 보여요
+import { SK2, art2, MV } from './skin2.js';
 const rnd = (s) => () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
 const n1 = (v) => +v.toFixed(1);
 const cir = (x, y, r, f, o = '') => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="${f}" ${o}/>`;
@@ -52,12 +53,15 @@ export const SKINS14 = {
   gold: { n: '황금 불꽃축제', fx: 'gold', d: 1, lock: 4, a: '#9a5a00', s: '#fff0cc', p: '#fffcf4', t: '#8a4a00', b: '#e0a93f', g: 'radial-gradient(circle at 50% 100%,transparent 6px,#f9dc94 6.5px 8.5px,transparent 9px 13px,#f9dc94 13.5px 15px,transparent 15.5px) 0 0/32px 16px' },
   aurora: { n: '오로라 설원', fx: 'snow', d: 1, lock: 8, a: '#1b6f73', s: '#ddf5f1', p: '#fafffe', t: '#175a68', g: 'linear-gradient(100deg,#0f3b57,#2fae9a 40%,#8f7be0 70%,#0f3b57)' },
 };
-export const SKFREE = Object.keys(SKINS14).filter((k) => !SKINS14[k].lock), KEYS = SKFREE;
+const KEYS = Object.keys(SKINS14).filter((k) => !SKINS14[k].lock); // 고르지 않은 방에 정해 주는 풍경(처음 14가지에서만: 이미 있는 방이 바뀌지 않게)
+Object.assign(SKINS14, SK2); Object.assign(ART, art2({ rnd, cir, rect, path, cloud, hill, stars, flower, roof, grad, star4 }));
+export const SKFREE = Object.keys(SKINS14).filter((k) => !SKINS14[k].lock), isNew = (k) => !!SK2[k];
 // 테마마다 어울리는 풍경
-export const THEME_SKIN = { newyear: 'hanok', cafe: 'letter', gamer: 'neon', camp: 'forest', manga: 'pixel', band: 'sunset', moon: 'galaxy', snack: 'rain', studio: 'berry', winter: 'snowy', grandma: 'forest', study: 'letter', loft: 'cloudy', garden: 'blossom', hanok: 'hanok', campnight: 'galaxy', bubble: 'ocean', kitchen: 'berry', beach: 'sea', space: 'galaxy', party: 'neon' };
+export const THEME_SKIN = { newyear: 'hanok', cafe: 'letter', gamer: 'neon', camp: 'forest', manga: 'pixel', band: 'sunset', moon: 'galaxy', snack: 'alley', studio: 'berry', winter: 'snowy', grandma: 'forest', study: 'school', loft: 'cloudy', garden: 'blossom', hanok: 'hanok', campnight: 'galaxy', bubble: 'ocean', kitchen: 'candy', beach: 'sea', space: 'galaxy', party: 'park' };
 export const THEME_HOUSE = { newyear: 'hanok', cafe: 'attic', gamer: 'ship', camp: 'tree', manga: 'attic', band: 'basic', moon: 'cloud', snack: 'basic', studio: 'cake', winter: 'attic', grandma: 'hanok', study: 'attic', loft: 'basic', garden: 'glass', hanok: 'hanok', campnight: 'tree', bubble: 'cloud', kitchen: 'cake', beach: 'glass', space: 'ship', party: 'castle' };
 const idHash = (s) => { let h = 7; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 export const skinOf = (r) => { const w = r && Array.isArray(r.items) ? r.items.find((d) => d && d.type === '_wear') : null; return w && SKINS14[w.hs] ? w.hs : KEYS[idHash(r && r.id) % KEYS.length]; };
+export const sceneOf = (r) => { const w = r && Array.isArray(r.items) ? r.items.find((d) => d && d.type === '_wear') : null; return w && typeof w.bg === 'string' && Object.prototype.hasOwnProperty.call(SKINS14, w.bg) ? w.bg : skinOf(r); }; // 풍경만 따로 고를 수 있어요
 export const skinArt = (k) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${ART[k]()}</svg>`;
 const pics = {}; export const skinPic = (k) => (pics[k] = pics[k] || 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 0 400 340">${ART[k]()}</svg>`));
 const imgs = {}; export const skinImg = (k) => (imgs[k] = imgs[k] || new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 0 420 420" width="840" height="840">${ART[k]()}</svg>`); }));
@@ -69,19 +73,22 @@ export function setFont(k) { loadFont(k); const b = document.body; if (k === 'ba
 export const skinVars = (k) => { const q = SKINS14[k]; return `--ac:${q.a};--acs:${q.s};--pp:${q.p};--tt:${q.t}`; };
 let bg = null, cv = null, cur = '', raf = 0, P = [], last = 0, fx = '';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-export function setSkin(k) {
-  if (!bg) { const st = document.getElementById('stage'); bg = document.createElement('div'); bg.id = 'hsBg'; st.before(bg); cv = document.createElement('canvas'); cv.id = 'hsFx'; cv.setAttribute('aria-hidden', 'true'); st.after(cv); addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); }); }
-  if (k === cur) return; cur = k; const b = document.body; if (!k) { delete b.dataset.hs; bg.innerHTML = ''; fx = ''; stop(); return; }
-  const q = SKINS14[k]; b.dataset.hs = k; b.classList.toggle('hsD', !!q.d); for (const [v, x] of [['--ac', q.a], ['--acs', q.s], ['--pp', q.p], ['--tt', q.t], ['--pg', q.g], ['--pb', q.b || q.p]]) b.style.setProperty(v, x);
-  bg.innerHTML = skinArt(k); fx = q.fx; seed(); run();
+let sc = '', up = 0, mv = null; const UPW = { park: 46, farm: 90, train: 112, alley: 78, school: 52, dino: 96, desert: 118, candy: 104, harbor: 112, sea: 66, snowy: 92, sunset: 96, blossom: 92, rain: 92, hanok: 60, forest: 40 }, UP = { train: 74, desert: 92, candy: 78, alley: 44, school: 26, sea: 40, snowy: 74, sunset: 66, blossom: 62, rain: 60, hanok: 26 }; // 휴대폰에선 방 지붕에 가리는 풍경을 조금 올려요
+function lift() { const s = bg && bg.firstElementChild, v = Math.round(((innerWidth < 760 && innerHeight > innerWidth ? UP : UPW)[sc] || 0) * Math.max(innerWidth, innerHeight) / 800); up = v; if (s) { s.style.top = -v + 'px'; s.style.height = `calc(100% + ${v}px)`; } }
+export function setSkin(k, b0 = k) {
+  if (!bg) { const st = document.getElementById('stage'); bg = document.createElement('div'); bg.id = 'hsBg'; st.before(bg); mv = document.createElement('canvas'); mv.id = 'hsMv'; mv.setAttribute('aria-hidden', 'true'); st.before(mv); cv = document.createElement('canvas'); cv.id = 'hsFx'; cv.setAttribute('aria-hidden', 'true'); st.after(cv); addEventListener('resize', () => { fit(); lift(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); }); }
+  if (k + '|' + b0 === cur) return; cur = k + '|' + b0; sc = b0; const b = document.body; if (!k) { delete b.dataset.hs; bg.innerHTML = ''; fx = ''; stop(); return; }
+  const q = SKINS14[k], v0 = SKINS14[b0]; b.dataset.hs = k; b.classList.toggle('hsD', !!v0.d); for (const [v, x] of [['--ac', q.a], ['--acs', q.s], ['--pp', q.p], ['--tt', q.t], ['--pg', q.g], ['--pb', q.b || q.p]]) b.style.setProperty(v, x);
+  bg.innerHTML = skinArt(b0); lift(); fx = v0.fx; stop(); seed(); run();
 }
-const stop = () => { cancelAnimationFrame(raf); raf = 0; if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); };
-function fit() { if (!cv) return; const w = innerWidth, h = innerHeight; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+const stop = () => { cancelAnimationFrame(raf); raf = 0; document.body.classList.remove('mvOn'); if (mv) mv.getContext('2d').clearRect(0, 0, mv.width, mv.height); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); };
+function fit() { if (!cv) return; const w = innerWidth, h = innerHeight; if (cv.width !== w || cv.height !== h) { cv.width = mv.width = w; cv.height = mv.height = h; } }
 function seed() { fit(); const n = { petal: 22, snow: 46, rain: 60, leaf: 12, bubble: 16, heart: 12, spark: 16, firefly: 18, shoot: 2, bird: 4, coin: 6, gold: 26 }[fx] || 0; P = Array.from({ length: n }, () => ({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 0.8, v: 0.6 + Math.random() * 0.8, a: Math.random() * 6.28 })); }
 function run() { if (raf || !fx || still.matches || document.hidden) return; last = 0; raf = requestAnimationFrame(tick); }
 function tick(t) {
-  raf = 0; if (!fx || document.hidden) return; raf = requestAnimationFrame(tick); if (t - last < 40) return; const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t; if (document.body.classList.contains('town') || document.body.dataset.view === 'decorate') { if (cv.dataset.on) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.dataset.on = ''; } return; } cv.dataset.on = '1';
+  raf = 0; if (!fx || document.hidden) return; raf = requestAnimationFrame(tick); if (t - last < 40) return; const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t; if (document.body.classList.contains('town') || document.body.dataset.view === 'decorate') { if (cv.dataset.on) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.dataset.on = ''; mv.getContext('2d').clearRect(0, 0, mv.width, mv.height); document.body.classList.remove('mvOn'); } return; } cv.dataset.on = '1';
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, T = t / 1000; g.clearRect(0, 0, W, H);
+  if (MV[sc]) { const g = mv.getContext('2d'); g.clearRect(0, 0, W, H); const z = Math.max(W, H + up) / 800; g.save(); g.translate((W - 800 * z) / 2, -up); g.scale(z, z); MV[sc](g, T); g.restore(); document.body.classList.add('mvOn'); }
   for (const p of P) { const wrap = (vy, vx = 0) => { p.y += vy * dt * p.v; p.x += vx * dt; if (p.y > 1.04) { p.y = -0.04; p.x = Math.random(); } if (p.y < -0.06) { p.y = 1.03; p.x = Math.random(); } if (p.x > 1.06) p.x = -0.05; if (p.x < -0.06) p.x = 1.05; }; let x, y;
     if (fx === 'petal' || fx === 'leaf') { wrap(0.07, 0.022 + Math.sin(T + p.a) * 0.02); x = p.x * W; y = p.y * H; g.save(); g.translate(x, y); g.rotate(p.a + T * p.v); g.scale(1, 0.55 + Math.sin(T * 2 + p.a) * 0.35); g.fillStyle = fx === 'petal' ? '#ffa9c3' : p.s > 1 ? '#7fbf55' : '#c9d957'; g.beginPath(); g.ellipse(0, 0, 6 * p.s, 4 * p.s, 0, 0, 7); g.fill(); g.restore(); }
     else if (fx === 'snow') { wrap(0.06, Math.sin(T * 0.7 + p.a) * 0.012); g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(p.x * W, p.y * H, 1.4 + p.s * 1.7, 0, 7); g.fill(); }
