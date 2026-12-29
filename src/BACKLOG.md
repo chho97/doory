@@ -1323,3 +1323,9 @@
 - 8일차 영상 새 판: /home/claude/d8b/도어리 8일차 영상.mp4 (42초, 글 d8b/post.txt, 찍기 film9.py, W=clip 이름). 사용자 답 기다림. 옛 판 d8은 쓰지 않음
 - 남은 시험 방 '테스트실사용'(계정 20edc3aa-…, 12/29 04:29:50Z): 삭제 직전에 멈춤. 사용자가 좋다고 하면 지운다.
 - 8일차 영상 올림(12/29 16:01~16:10, 사용자 16:00 "일단 저 영상도 올리자"): 유튜브 https://youtube.com/shorts/-eGhw-jeTAM , 인스타 릴스 https://www.instagram.com/doory.official/reel/DhhgCeyAJLs/ , 스레드 https://www.threads.com/@doory.official/post/DhhgU47kRdH . 모두 Browser 2798에서 됨(유튜브 채널 전환: channel_switcher, 인스타 전환 목록에 doory.official·begin.farm 다 있음, 스레드는 로그아웃→인스타 계정으로 이어 로그인). 끝나고 스레드=begin.farm, 인스타=doory.official, 유튜브=도어리로 둠. 조각은 d8b/up/m0~m3.bin(3.5MB씩), 표지 up/cover.jpg
+
+## Day 478 (12/29 16~17시) 펫 키우기
+- pet.js(새 파일): 펫 3→16가지, 색 10, 꾸미개 11(정에 따라 열림), 재주 5, 하루 세 가지 돌보기(밥·쓰다듬기·공놀이)로 정 1~10. _wear 열쇠: pet, petName, pc(색), pa(꾸미개), pl(정 점수), pd('날짜:111')
+- 전체 메뉴 '내 펫'(hub pet), 꾸미기>펫에서도 열림. 돌볼 때 화면이 다가감(main.js petCam, front/spot). 이웃 펫을 누르면 쓰다듬고 하루 한 번 쪽지('🐾')
+- 동네에도 펫이 따라 나옴(town.js petTown, 최대 12마리). 시험 shot610(내 펫·동네), shot611(가짜 이웃 펫과 쪽지)
+- 다음: 펫을 '새로 생긴 것' 창과 처음 할 일에 알리기, 네 컷 사진에 펫 같이 찍기, 펫끼리 놀기
