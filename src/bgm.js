@@ -143,3 +143,6 @@ export function doorSound() { if (!ensure()) return; const t = ctx.currentTime +
   g.gain.setValueAtTime(0.0001, t + 0.45); g.gain.exponentialRampToValueAtTime(0.05, t + 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.05); o.connect(f); f.connect(g); g.connect(master); o.start(t + 0.45); o.stop(t + 1.1);
   [72, 76, 79].forEach((m, i) => tone(m, t + 1.0 + i * 0.09, 0.5, 'triangle', 0.06, 0.005));
 }
+
+// Day 497: 방 소리가 같은 판을 써요
+export const bus = () => (ensure() ? { ctx, master } : null);
