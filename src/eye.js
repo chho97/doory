@@ -1,6 +1,6 @@
 // Day 459: 눈썰미 놀이 — 방을 잠깐 보고 눈을 감았다 뜨면 가구 하나가 사라져 있어요. 어느 방에서나, 주인이 없어도 돼요
 import { finale } from './show.js';
-let C = null, S = null; export const initEye = (c) => { C = c; }; export const on = () => !!S;
+let C = null, S = null; export const initEye = (c) => { C = c; }; export const on = () => !!S; export const note = (r, t) => C.note(r, t);
 const SEC = [5, 5, 4, 4, 3], sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), mix = (L) => L.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 const pool = (seen) => { const M = C.meshes(), I = C.items(), N = {}; I.forEach((d) => { N[d.type] = (N[d.type] || 0) + 1; }); return I.map((d, i) => ({ d, i, m: M[i] })).filter((x) => x.m && x.m.parent && x.m.visible && !x.m.userData.hidden && x.d.type[0] !== '_' && N[x.d.type] === 1 && C.name(x.d.type) && (!seen || C.seen(x.m, top()))); };
 const top = () => { const s = document.querySelector('#eye section'); return s ? s.getBoundingClientRect().top : innerHeight; };
