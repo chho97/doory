@@ -1,0 +1,21 @@
+// Day 485: 노트 꾸미기와 노트 첫 장 — 속지·스프링·색인·표지 스티커를 고르고, 첫 장에는 미니룸 사진과 새로 올라온 것이 모여요
+let C = null; export const initNote = (c) => { C = c; }; const $ = (id) => document.getElementById(id);
+const NOTE = { nb: ['속지', { '': '하얀 종이', line: '줄 노트', grid: '모눈종이', dot: '점 노트', ivory: '아이보리', craft: '크래프트', heart: '하트', check: '체크' }], nr: ['스프링', { '': '은색', gold: '금색', skin: '스킨 색', heart: '하트 고리', tape: '테이프', none: '없음' }], ni: ['색인', { '': '스킨 색', rain: '알록달록', soft: '연한 색', paper: '하얀 종이' }] };
+const noteOf = (r, k) => { const v = C.wear(r)[k] || ''; return Object.hasOwn(NOTE[k][1], v) ? v : ''; };
+export function look(r, k) {
+  const sh = $('sheet'), H = $('mhH'); for (const q of Object.keys(NOTE)) sh.dataset[q] = noteOf(r, q);
+  const st = C.wear(r).nk, has = st && Object.hasOwn(C.STK, st); H.querySelector('.mhK')?.remove(); if (has) H.insertAdjacentHTML('beforeend', `<span class="mhK" aria-hidden="true">${C.svg(st)}</span>`); H.classList.toggle('stk', !!has);
+  $('mhEd')?.remove(); if (C.mine()) { $('mhT').insertAdjacentHTML('beforeend', `<button type="button" id="mhEd" class="${k === 'edit' ? 'on' : ''}" aria-label="노트 꾸미기">${C.ic('pen')}</button>`); $('mhEd').onclick = () => edit(); }
+}
+export function edit() {
+  const r = C.me(); if (!r) return; C.set('edit', r);
+  C.sheet('노트 꾸미기', '고르면 바로 바뀌어요. 놀러 온 이웃도 이 노트로 봐요.', `${Object.entries(NOTE).map(([k, [n, o]]) => `<span class="lab">${n}</span><div class="ntR nt-${k}" role="group" aria-label="${n}">${Object.entries(o).map(([v, t]) => `<button type="button" data-nk="${k}" data-v="${v}" class="${noteOf(r, k) === v ? 'on' : ''}" aria-pressed="${noteOf(r, k) === v}"><i class="p-${v || 'base'}"></i>${t}</button>`).join('')}</div>`).join('')}<span class="lab">표지 스티커</span><div class="ntS" role="group" aria-label="표지 스티커"><button type="button" data-ns="" class="${C.wear(r).nk ? '' : 'on'}">없음</button>${Object.entries(C.STK).map(([k, v]) => `<button type="button" data-ns="${k}" class="${C.wear(r).nk === k ? 'on' : ''}" aria-label="${v[0]}">${C.svg(k)}</button>`).join('')}</div>`);
+  const X = $('sheetExtra'), mark = (b) => { for (const q of b.parentElement.children) { q.classList.toggle('on', q === b); q.setAttribute('aria-pressed', q === b); } C.save(); look(r, 'edit'); };
+  for (const b of X.querySelectorAll('[data-nk]')) b.onclick = () => { C.my()[b.dataset.nk] = b.dataset.v; mark(b); }; for (const b of X.querySelectorAll('[data-ns]')) b.onclick = () => { C.my().nk = b.dataset.ns; mark(b); };
+}
+export function home(r) {
+  C.set('home', r); const me = C.mine(), { notes: N, diaries: D, tabs: T } = C.news(r), pic = C.shot(r), esc = C.esc, cut = (t, n) => { t = String(t).replace(/\s+/g, ' '); return esc(t.length > n ? t.slice(0, n) + '…' : t); };
+  C.sheet(C.title(r.name), '', `<div class="mhM" style="background-image:url(&quot;${C.scenery(r)}&quot;)">${pic ? `<img src="${pic}" alt="${esc(r.name)}의 미니룸">` : ''}<b>미니룸</b></div><div class="mhP">${C.face(r)}<div>${r.mood ? `<em>${esc(r.mood)}</em>` : ''}<p>${r.bio ? esc(r.bio) : me ? '아직 소개가 없어요. 한 줄 적어 볼까요?' : '반가워요, 천천히 둘러보고 가세요'}</p></div></div>${T.includes('pro') ? `<button type="button" class="btn mhPb" data-mg="pro">${me && !r.bio ? '소개 적기' : '프로필 보기'}</button>` : ''}<h3 class="mhN">새로 올라온 것</h3><ul class="mhU">${D.slice(0, 2).map((d) => `<li><button type="button" data-mg="dia"><i>다이어리</i><span>${cut(d.body, 24)}</span></button></li>`).join('')}${N.slice(0, 3).map((n) => `<li><button type="button" data-mg="gb"><i>방명록</i><span>${esc(n.who || '이웃')} · ${cut(n.text, 20)}</span></button></li>`).join('')}${D.length + N.length ? '' : `<li class="no">${me ? '아직 조용해요. 오늘 기분부터 남겨 볼까요?' : '아직 조용해요. 첫 쪽지를 남겨 보세요'}</li>`}</ul><div class="mhG" id="mhGal"></div>`);
+  for (const b of $('sheetExtra').querySelectorAll('[data-mg]')) b.onclick = () => C.go(b.dataset.mg, r); const fb = $('sheetExtra').querySelector('.mhP button'); if (fb) fb.onclick = () => C.go('pro', r);
+  C.photos(r).then((l) => { const e = $('mhGal'); if (!e || !l.length) return; e.innerHTML = `<h3 class="mhN">사진첩</h3><div>${l.slice(0, 3).map((p) => `<button type="button" aria-label="사진첩 열기"><img src="${esc(p.url)}" alt="" loading="lazy"></button>`).join('')}</div>`; for (const b of e.querySelectorAll('button')) b.onclick = () => C.go('gal', r); }).catch(() => {});
+}
