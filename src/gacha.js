@@ -1,7 +1,7 @@
 // Day 466: 뽑기통 — 캡슐에서 도트 피규어가 나와요. 하루 세 번, 이웃 방 뽑기통에서도 돼요. 모은 것은 _wear.gc(스무 자리 숫자)에 남아 어느 기기에서나 같아요
 import { finale, skyShow } from './show.js';
 import * as DOT from './dot.js';
-let C = null; export const initGacha = (c) => { C = c; }; const $ = (id) => document.getElementById(id), DAYN = 3, sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+let C = null; export const initGacha = (c) => { C = c; }, gctx = () => C; const $ = (id) => document.getElementById(id), DAYN = 3, sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const mir = (t) => t.trim().split(/\s+/).map((r) => r + [...r].reverse().join('')).join('');
 // [이름, 귀한 정도(클수록 귀함), 그림 왼쪽 반]
 const RAW = [

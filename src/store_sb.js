@@ -1,4 +1,5 @@
 // 도어리 저장소 — 수파베이스 버전(누구나 가입). store.js와 같은 함수 이름을 씀
+import { songText } from './inst.js';
 import { createClient } from '@supabase/supabase-js';
 
 const cfg = (typeof window !== 'undefined' && window.DOORY_CONFIG) || {};
@@ -62,8 +63,8 @@ export async function listRooms() {
 }
 
 export const BOK_OPEN = Date.parse('2027-01-01T00:00:00+09:00'); // 복주머니(🧧로 시작하는 방명록)는 새해 0시까지 내용을 가려요
-const bokT = (b) => (String(b || '').startsWith('🧧') ? (Date.now() < BOK_OPEN ? '🧧 복주머니 · 1월 1일 0시에 열려요' : b) : b);
-const toNote = (n) => ({ id: n.id, room: n.room, by: n.author, who: n.who, text: bokT(n.body), bok: String(n.body || '').startsWith('🧧'), c: n.color, doodle: n.doodle ? mediaUrl(n.doodle) : null, reply: n.reply || '', pinned: !!n.pinned, at: Date.parse(n.created_at) });
+const bokT = (b) => (String(b || '').startsWith('🧧') ? (Date.now() < BOK_OPEN ? '🧧 복주머니 · 1월 1일 0시에 열려요' : b) : songText(b) || b);
+const toNote = (n) => ({ id: n.id, room: n.room, by: n.author, who: n.who, text: bokT(n.body), song: songText(n.body) ? n.body : '', bok: String(n.body || '').startsWith('🧧'), c: n.color, doodle: n.doodle ? mediaUrl(n.doodle) : null, reply: n.reply || '', pinned: !!n.pinned, at: Date.parse(n.created_at) });
 let bokOnce = null; // 1월 1일 0시가 지나면 처음 한 번 서버에 잠긴 덕담을 열어 달라고 해요
 export async function getNotes(roomId) {
   if (Date.now() >= BOK_OPEN && Date.now() < BOK_OPEN + 30 * 864e5) await (bokOnce = bokOnce || withTimeout(sbc().rpc('bok_open'), 4000).then((x) => { if (!x || x.error || x.data === -1) setTimeout(() => { bokOnce = null; }, 5000); }).catch(() => { bokOnce = null; }));
