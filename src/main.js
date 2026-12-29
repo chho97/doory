@@ -1652,7 +1652,9 @@ async function doorGuests() {
   toast(pick.length === 1 ? `오늘 ${pick[0].name}님이 다녀갔어요` : `오늘 ${pick[0].name}님 외 ${pick.length - 1}명이 다녀갔어요`);
   setTimeout(() => { for (const m of guests) if (m.parent) m.parent.remove(m); guests = []; }, 7000);
 }
+let mineOn = false;
 function startMine() {
+  if (mineOn) { go('me'); return; } mineOn = true; // 없어진 방에서 돌아올 때 두 번 켜면 실시간 연결이 겹쳐 멈춰요
   if (!state.askJoin) firstGuide();
   view = 'me';
   startMine2();
