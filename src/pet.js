@@ -85,6 +85,7 @@ export function step(pt, t, dt, calm) { const { p, m } = pt, U = p.userData, g =
 let mt = 0, ms = 0, mk = '';
 export function meet(L, t) { const [a, b] = L, id = a.name + b.name + L.length; if (id !== mk || a.p.parent !== b.p.parent || t < ms - 60) { mk = id; mt = t + 5; ms = 0; } if (a.act || b.act || a.hold && !a.mh || document.body.classList.contains('petCam')) return;
   if (!ms) { if (t < mt) return; const [x, z] = C.front(); a.hold = [x - 0.5, z + 0.5]; b.hold = [x + 0.5, z - 0.5]; a.mh = b.mh = 1; ms = t; C.wake(); return; }
+  if (!a.hold || !b.hold) { ms = 0; mt = t + 3; for (const p of [a, b]) if (p.mh) { p.hold = null; p.mh = p.mg = 0; } return; } // 만나는 사이에 방을 다시 그렸어요
   const far = (p) => Math.hypot(p.hold[0] - p.p.position.x, p.hold[1] - p.p.position.z); if (t - ms < 6 && (far(a) > 0.2 || far(b) > 0.2)) return C.wake(); if (!a.mg) { a.mg = 1; for (const [p, q] of [[a, b], [b, a]]) p.p.rotation.y = Math.atan2(q.p.position.x - p.p.position.x, q.p.position.z - p.p.position.z); C.float(a.p, '❗', 0); C.float(b.p, '❗', 200); const k = ['jump', 'spin', 'pat', 'dance'][Math.floor(Math.random() * 4)]; act(a, k); act(b, k); a.act.done = () => { hearts(a, 3); hearts(b, 3); }; return; }
   if (t - ms > 1) { a.hold = b.hold = null; a.mh = b.mh = a.mg = 0; ms = 0; mt = t + 22 + Math.random() * 16; } }
 // ── 화면
