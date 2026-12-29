@@ -1317,3 +1317,9 @@
 - 마을버스가 시계(Date.now)를 보고 달려 모두 같은 자리. 정류장에서 기다렸다 타고, 이웃과 같이 앉음. 신호는 emote 'd:bus1'/'d:bus0'(옛 버전은 무시). street.js plan/etas/rider/tapBus. 시험 계정 둘로 확인(shot609), 가짜 이웃 셋(shot607)
 - 테마 만화방·게이머에 진열장, 새해 아침에 명절 단상
 - 12/29 13:54 사용자: "하루 동안 만든 게 꼴랑 저거 밖에 안되냐" → 8일차 영상에 5가지만 넣은 탓. 새로 만드는 중(film9.py)
+
+## Day 477 (12/29 16시쯤)
+- 정류장 앞에 누가 서 있거나 화면이 느리면 버스를 못 타던 것 고침(street.js stuck 1.5초, wait.due)
+- 8일차 영상 새 판: /home/claude/d8b/도어리 8일차 영상.mp4 (42초, 글 d8b/post.txt, 찍기 film9.py, W=clip 이름). 사용자 답 기다림. 옛 판 d8은 쓰지 않음
+- 남은 시험 방 '테스트실사용'(계정 20edc3aa-…, 12/29 04:29:50Z): 삭제 직전에 멈춤. 사용자가 좋다고 하면 지운다.
+- 8일차 영상 올림(12/29 16:01~16:10, 사용자 16:00 "일단 저 영상도 올리자"): 유튜브 https://youtube.com/shorts/-eGhw-jeTAM , 인스타 릴스 https://www.instagram.com/doory.official/reel/DhhgCeyAJLs/ , 스레드 https://www.threads.com/@doory.official/post/DhhgU47kRdH . 모두 Browser 2798에서 됨(유튜브 채널 전환: channel_switcher, 인스타 전환 목록에 doory.official·begin.farm 다 있음, 스레드는 로그아웃→인스타 계정으로 이어 로그인). 끝나고 스레드=begin.farm, 인스타=doory.official, 유튜브=도어리로 둠. 조각은 d8b/up/m0~m3.bin(3.5MB씩), 표지 up/cover.jpg
