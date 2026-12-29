@@ -1,4 +1,5 @@
 // Day 242: 복도형 아파트 — 층마다 복도를 걸으며 이웃집 문을 구경하고, 엘리베이터로 오르내려요
+import * as FT from './front.js';
 import * as THREE from 'three';
 import { skinOf, sceneOf, skinImg, SKINS14 } from './skin.js'; import { houseOf } from './house.js';
 export const roomOf = (o) => ({ id: o.uid, items: [{ ...(o.wear || {}), type: '_wear' }] });
@@ -6,6 +7,7 @@ export const U = 3.5, FH = 3.85, NF = 5, NU = 8, DP = 2.7, DX = -0.72;
 export const WALLS = [[0xfbe6cf, 0xe79a78], [0xdcecf3, 0x6f9fc0], [0xf7dfe2, 0xd98a9c], [0xe3efdc, 0x7fae83], [0xe9e2f5, 0x9484c4]];
 const DOORS = [0xc96a4f, 0x4f8f7a, 0x5b83b8, 0xb8566f, 0x8a6a4c, 0xd39a35, 0x6a62a8, 0x5f7f55];
 let C = null, sc = null, sun = null, hemi = null, amb = null, stat = null, dyn = null, cabin = null, arrow = null, door = null, glowM = null, lampM = null, nums = {}, plates = null; const M = new Map();
+const leafs = new Map(); let hid = null;
 export const initHall = (c) => { C = c; };
 export const unitX = (i) => i * U, floorY = (f) => (f - 1) * FH, spotOf = (D, f, i) => `c${D}${f}0${i + 1}`;
 export const hallScene = () => sc;
@@ -70,15 +72,16 @@ export function eaves(k, g, hm, x, y) { const W = U - 0.2, y0 = y + 3.02;
 }
 // 집마다 다른 것: 문·창·문패·장식
 export function drawHall(D) {
-  if (!sc) build(); if (!stat || stat.userData.D !== D) shell(D); if (dyn) { sc.remove(dyn); dyn.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.userData.keep) o.material.dispose(); }); } dyn = new THREE.Group(); sc.add(dyn);
+  if (!sc) build(); if (!stat || stat.userData.D !== D) shell(D); if (dyn) { sc.remove(dyn); dyn.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.userData.keep) o.material.dispose(); }); } dyn = new THREE.Group(); sc.add(dyn); leafs.clear();
   const k = C.kit(), g = C.kit(), on = C.kit(), off = C.kit(), on2 = C.kit(); let a = 0, b = 0, gn = 0, lit2 = 0; const E = [];
   for (let f = 1; f <= NF; f++) for (let i = 0; i < NU; i++) { const id = spotOf(D, f, i), h = C.HM()[id], o = h && h.uid ? h : null, l = (o && o.look) || {}, x = unitX(i), y = floorY(f), c = new THREE.Color(doorCol(id, o)); if (!o) c.lerp(new THREE.Color(0xf0e8dc), 0.42); const dk = c.clone().multiplyScalar(0.82);
     const rm = o && roomOf(o), sk = rm && skinOf(rm), S = sk && SKINS14[sk]; if (o) { if (C.HC[l.w] === undefined) mural(dyn, sceneOf(rm), x, y); const hm = houseOf(rm); eaves(k, on2, hm, x, y); if (hm === 'hanok' || ['ship', 'train', 'pirate', 'tent', 'sub'].includes(hm)) lit2 = 1; }
     if (o && C.HC[l.w] !== undefined) k.box(U - 0.2, FH - 1.2, 0.03, C.HC[l.w], x, y + 0.95 + (FH - 1.2) / 2, 0.006, 0);
-    k.box(1.2, 2.32, 0.1, c, x + DX, y + 1.18, 0.04, 0.03); for (const [q, w] of [[1.72, 0.82], [0.62, 0.72]]) { k.box(0.88, w, 0.03, dk, x + DX, y + q, 0.092, 0.02); k.box(0.78, w - 0.1, 0.03, c, x + DX, y + q, 0.1, 0.02); } k.sph(0.045, 0xe9bb4a, x + DX, y + 1.72, 0.12, 8); k.box(0.12, 0.44, 0.07, 0x2b2f3a, x + DX + 0.46, y + 1.2, 0.12, 0.03); k.box(0.2, 0.05, 0.06, 0xd9dde3, x + DX + 0.4, y + 1.1, 0.17, 0.02);
+    k.box(1.2, 2.32, 0.1, c, x + DX, y + 1.18, 0.04, 0.03); const dr = o ? FT.doorKey(o, C.HC) : 'skin'; if (dr !== 'skin') { const m = FT.doorMesh(dr, 1.2, 2.32); m.position.set(x + DX, y + 1.18, 0.094); dyn.add(m); leafs.set(id, m); } else for (const [q, w] of [[1.72, 0.82], [0.62, 0.72]]) { k.box(0.88, w, 0.03, dk, x + DX, y + q, 0.092, 0.02); k.box(0.78, w - 0.1, 0.03, c, x + DX, y + q, 0.1, 0.02); } if (dr === 'skin') k.sph(0.045, 0xe9bb4a, x + DX, y + 1.72, 0.12, 8); if (dr === 'skin') k.box(0.12, 0.44, 0.07, 0x2b2f3a, x + DX + 0.46, y + 1.2, 0.12, 0.03); if (dr === 'skin') k.box(0.2, 0.05, 0.06, 0xd9dde3, x + DX + 0.4, y + 1.1, 0.17, 0.02);
     const w = o ? on : off; w.box(1.34, 1.16, 0.06, 0xffffff, x + 0.95, y + 1.78, 0.06, 0); if (o) a++; else b++; if (o) { const cu = new THREE.Color(o.shirt ?? 0xc7a0ff).offsetHSL(0, -0.1, 0.1); for (const s of [-1, 1]) k.box(0.26, 1.12, 0.03, cu, x + 0.95 + s * 0.52, y + 1.78, 0.1, 0.01); k.box(1.16, 0.04, 0.66, new THREE.Color(S.a), x + DX, y + 0.035, 0.64, 0.02); k.box(1, 0.045, 0.5, new THREE.Color(S.s), x + DX, y + 0.04, 0.64, 0.02); }
     if (l.h && l.h !== 'none') k.in(x + DX, y + 1.72, 0.17, 0, () => g.in(x + DX, y + 1.72, 0.17, 0, () => { C.hangOn(k, g, l.h); if (l.h === 'star' || l.h === 'lantern') gn++; }, 1.15), 1.15);
     if (l.f && l.f !== 'none') k.in(x + 0.92, y + 0.03, 0.95, 0, () => g.in(x + 0.92, y + 0.03, 0.95, 0, () => C.frontOf(k, g, l.f), 0.95), 0.95);
+    if (FT.hasFront(o, l)) { if (FT.glows(o)) gn++; k.in(x + 0.95, y + 0.03, 0.9, 0, () => g.in(x + 0.95, y + 0.03, 0.9, 0, () => FT.front(k, g, o))); }
     if (l.l) { gn++; const LC = [0xffd166, 0xff6b6b, 0x7ec8e3, 0xffffff, 0xff9ad5]; for (let q = 0; q <= 14; q++) { const u = q / 14; g.sph(0.05, LC[q % 5], x - 1.5 + u * 3, y + 3.02 - Math.sin((u * 3 % 1) * Math.PI) * 0.16, 0.12, 8); } }
     if (o) C.sign(o.name + (o.locked ? ' 🔒' : ''), x + 0.95, y + 2.68, 0.06, 0, 1.36, '#fff', '#2b3350', dyn); else E.push([x + DX, y + 1.42, 0.13]); }
   dyn.add(k.mesh({ roughness: 0.62 })); if (a) { const m = on.mesh({ color: 0xffe2a8, emissive: 0xffbe55, emissiveIntensity: 0.35 }); m.userData.lit = 1; dyn.add(m); } if (b) dyn.add(off.mesh({ color: 0xa9bccd, roughness: 0.25 })); if (gn) { const m = g.mesh(); m.material.dispose(); m.material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); m.castShadow = m.receiveShadow = false; dyn.add(m); }
@@ -88,8 +91,8 @@ export function light() { if (!sc) return; const n = C.night(); sc.background = 
 // 그 층에 사는 이웃이 문 앞에 나와 있어요
 export function residents(D, f, skip) { for (const m of M.values()) { sc.remove(m); C.unbake(m); } M.clear(); if (!f) return; for (let i = 0; i < NU; i++) { const o = C.HM()[spotOf(D, f, i)]; if (!o || !o.uid || o.uid === skip || C.blocked(o.uid)) continue; const m = C.bake(C.minimi(o.shirt ?? 0xc7a0ff, o.hair ?? 0x3b2a24, C.wear(o.wear))); m.scale.setScalar(0.62); m.position.set(unitX(i) + 0.22, floorY(f) + 0.03, 1.15); m.rotation.y = 0.25; m.userData.uid = o.uid; m.userData.i = i; sc.add(m); M.set(i, m); } C.shadow(); }
 export const people = () => M;
-export function openDoor(id, x, y, o) { const { pv, pn } = door.userData; pn.material.color.set(doorCol(id, o)); door.position.set(x + DX, y, 0.02); pv.rotation.y = 0; door.visible = true; door.userData.t = 0; C.jingle('door'); }
-export function shutDoor() { if (door) door.visible = false; }
+export function openDoor(id, x, y, o) { const { pv, pn } = door.userData; const dr = o ? FT.doorKey(o, C.HC) : 'skin'; shutDoor(); pn.material = dr === 'skin' ? pn.userData.m0 || (pn.userData.m0 = pn.material) : (pn.userData.m0 = pn.userData.m0 || pn.material, FT.doorMat(dr)); if (dr === 'skin') pn.material.color.set(doorCol(id, o)); hid = leafs.get(id) || null; if (hid) hid.visible = false; door.position.set(x + DX, y, 0.02); pv.rotation.y = 0; door.visible = true; door.userData.t = 0; C.jingle('door'); }
+export function shutDoor() { if (door) door.visible = false; if (hid) { hid.visible = true; hid = null; } }
 export function hallTick(S, t, dt, cam, d) { const y = floorY(1) + S.y; if (door.visible) { door.userData.t = Math.min(1, door.userData.t + dt * 2.6); const q = door.userData.t; door.userData.pv.rotation.y = -1.75 * (1 - (1 - q) * (1 - q)); }
   arrow.position.set(unitX(S.i) + DX, floorY(S.f) + 3.08 + (C.calm() ? 0 : Math.abs(Math.sin(t * 3.4)) * 0.14), 0.45); arrow.rotation.y = C.calm() ? 0 : t * 1.4; sun.position.set(S.x + 6, y + 4.6, 13); sun.target.position.set(S.x, y + 1, 0.4); amb.position.set(S.x + 0.2, y + 2.9, 2.2);
   for (const m of M.values()) { C.limbs(m, false, t); m.userData.body.position.y = 0; }
