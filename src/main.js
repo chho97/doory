@@ -2152,7 +2152,7 @@ function editDoor() { let md = state.me.mood || ''; openSheet('대문 꾸미기'
   const keep = () => { const v = $('dIn').value.trim().slice(0, 40); if (hasBad(v)) { toast('고운 말로 적어 주세요'); return false; } const was = state.me.mood; state.me.bio = v; state.me.mood = md; save(true); if (was !== md) rebuild(); renderUI(); return true; };
   $('dPic').onclick = () => { if (!keep()) return; sheet.classList.remove('open'); pickPhoto(); }; $('dF').onsubmit = (e) => { e.preventDefault(); if (!keep()) return; sheet.classList.remove('open'); bgm.jingle('coin'); toast('대문을 새로 걸었어요'); }; }
 // Day 448: 새로 생긴 것 — 말 대신 내 방에 입혀 본 모습 세 장과, 누르면 바로 가는 칸
-const NEW_AT = Date.parse('2026-12-29T13:45:00+09:00'), NLOOK = [['choga', 'farm'], ['train', 'train'], ['pirate', 'sea'], ['tent', 'park'], ['igloo', 'snowy'], ['sub', 'ocean'], ['mush', 'forest'], ['gift', 'candy'], ['castle', 'balloon'], ['tree', 'dino'], ['attic', 'school'], ['glass', 'harbor']];
+const NEW_AT = Date.parse('2026-12-29T13:25:00+09:00'), NLOOK = [['choga', 'farm'], ['train', 'train'], ['pirate', 'sea'], ['tent', 'park'], ['igloo', 'snowy'], ['sub', 'ocean'], ['mush', 'forest'], ['gift', 'candy'], ['castle', 'balloon'], ['tree', 'dino'], ['attic', 'school'], ['glass', 'harbor']];
 const newsDue = () => !!state.me && !TOSS && !state.me.sample && (state.me.createdAt || 0) < NEW_AT && pref('new1229b') !== '1' && Date.now() < NEW_AT + 30 * 864e5;
 function openWhatsNew() {
   setPref('new1229b', '1'); setPref('newLook', '1'); const cur = [houseOf(state.me), skinOf(state.me)], T = NLOOK.filter((q) => q[0] !== cur[0] && q[1] !== cur[1]).map((q) => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), P = []; for (const q of T) if (P.length < 3 && !P.some((x) => x[0] === q[0])) P.push(q);
