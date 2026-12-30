@@ -1585,3 +1585,6 @@
 - 예시 방 세 곳 사진은 미리 넣어 둠(poster-eg-*, 낮·밤). 예시 방 꾸밈을 바꾸면 egshot.py로 다시 찍을 것.
 - 시험 shot672(권함·바꿈·새로고침·원래대로).
 - 첫 화면 크기: index 213KB + app 826KB(gz).
+## Day 533 (12/31) — 피드 손질, 첫 페이지 가볍게
+- index.html 213KB→101KB(gz): 집 모양 그림 17장과 새 소식 그림을 CSS에서 빼 poster-u-*.webp로. 재는 법 perf5.py(6Mbps). 토스 dist에도 poster-u·poster-eg 복사(mk_toss.sh 7줄).
+- 소식: 새로 온 이웃은 방 사진으로 한 카드에 묶음. 이름이 '테스트…'인 계정은 소식에서도 숨김(전에는 방 목록에서만 숨김). 친구·그룹·저장 빈 화면을 밝게, '놀러 가 볼 이웃'을 방 사진으로(data-rp 칸 + main.js rpFill). 시험 shot673.
