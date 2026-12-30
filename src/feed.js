@@ -6,7 +6,7 @@ const MAX_MB = 15, MAX_SEC = 30;
 const fd = { tag: null, open: false, mode: 'all', owner: null, group: null, items: [], groups: [], stories: [], uploadTo: null };
 
 // 비어 있을 때는 놀러 갈 만한 이웃을 보여 줘요
-function recHtml() { const L = (C.state.others || []).filter((x) => !x.sample && !x.salon && !(C.state.me && x.id === C.state.me.id) && !C.state.blocked.has(x.id)).slice(0, 6); return L.length ? `<div class="fdRec"><b>놀러 가 볼 이웃</b><div>${L.map((x) => `<button type="button" data-rec="${C.esc(x.id)}"><i>${C.roomFace(x)}</i>${C.esc(x.name)}</button>`).join('')}</div></div>` : ''; }
+function recHtml() { const L = (C.state.others || []).filter((x) => !x.sample && !x.salon && !(C.state.me && x.id === C.state.me.id) && !C.state.blocked.has(x.id)).slice(0, 6); return L.length ? `<div class="fdRec"><b>놀러 가 볼 이웃</b><div>${L.map((x) => `<button type="button" data-rec="${C.esc(x.id)}"><span class="rpB" data-rp="${C.esc(x.id)}"></span><em><i>${C.roomFace(x)}</i>${C.esc(x.name)}</em></button>`).join('')}</div></div>` : ''; }
 export function initFeed(ctx) {
   C = ctx; T.initPosts({ dv: C.dv, esc: C.esc, ic: C.ic, ago: C.ago, store: C.store, toast: C.toast, me: () => C.state.me, ava, join: (w) => { closeFeed(); C.join(w); }, shrink, bgms: C.bgmChoices });
   const el = document.createElement('div');
