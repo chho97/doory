@@ -1,0 +1,20 @@
+// Day 516: 동네의 밤 — 가로등 밑 불빛, 복도 등, 가게 앞 불빛, 달과 별. 밤에만 보여요
+import * as THREE from 'three';
+let G = null, tw = null; const d = new THREE.Object3D(), H2 = Math.PI / 2;
+function dot(soft) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, '#fff'); q.addColorStop(soft ? 0.3 : 0.12, `rgba(255,255,255,${soft ? 0.62 : 0.55})`); q.addColorStop(0.65, 'rgba(255,255,255,.16)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+// L: [x, y, z, 너비, 높이, 색, 세기, rx, ry]
+function glow(L, tex) { const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), L.length); L.forEach(([x, y, z, w, h, c, k, rx = 0, ry = 0], i) => { d.position.set(x, y, z); d.rotation.set(rx, ry, 0, 'YXZ'); d.scale.set(w, h, 1); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, new THREE.Color(c).multiplyScalar(k)); }); m.frustumCulled = false; m.renderOrder = 3; return m; }
+export function build(scene, lamps, homes) { G = new THREE.Group(); G.visible = false; scene.add(G); const soft = dot(true), hard = dot(false), A = [], B = [];
+  for (const [x, y, z] of lamps) { A.push([x, 0.19, z, 7.4, 7.4, 0xffa94a, 0.5, -H2]); B.push([x, y, z, 2.3, 2.3, 0xffc46b, 0.75, -0.6, H2 / 2]); }
+  // 가게 앞과 관람차, 카페
+  for (const [x, z, w, c, k] of [[7, -11.6, 13, 0xffb45a, 0.6], [17.7, -11.8, 10, 0xff6fc4, 0.6], [19.5, -2.4, 9.5, 0xff8fb4, 0.55], [9.8, -5.2, 6.5, 0xff9a3c, 0.55], [-15.6, 15.2, 10, 0xffa64a, 0.6], [20.6, 16.4, 15, 0xff7fb4, 0.42], [-4.4, 2.6, 5, 0xffc37a, 0.4]]) A.push([x, x === 20.6 ? 0.38 : 0.2, z, w, w, c, k, -H2]);
+  for (const [x, y, z, w, h, c, k, r] of [[7, 2.1, -14.2, 10.5, 5.6, 0xffb45a, 0.4, 0], [17.7, 2.2, -14.6, 9, 5.4, 0xb06bff, 0.5, 0], [19.5, 2, -4.9, 7.6, 4.8, 0xff8fb4, 0.38, 0], [-18, 2, 15.2, 7.6, 4.8, 0xffa64a, 0.45, H2]]) A.push([x, y, z, w, h, c, k, 0, r]);
+  // 아파트 복도 등: 문마다 하나씩
+  for (const h of homes) if (h.k === 'apt') { const o = 0.5, s = Math.sin(h.r), c = Math.cos(h.r); A.push([h.x + s * o, h.y + 1.5, h.z + c * o, 3.3, 3, 0xffa245, 0.36, 0, h.r]); B.push([h.x + s * 0.62, h.y + 2.32, h.z + c * 0.62, 0.7, 0.5, 0xffdc9a, 1, 0, h.r]); }
+  G.add(glow(A, soft), glow(B, hard));
+  // 별과 달 (관람차에서 고개를 들면 보여요)
+  const n = 520, P = new Float32Array(n * 3), K = new Float32Array(n * 3), cl = new THREE.Color(); for (let i = 0; i < n; i++) { const a = i * 2.39996, y = 0.04 + 0.94 * ((i * 0.61803) % 1), r = Math.sqrt(1 - y * y); P.set([Math.cos(a) * r * 170, y * 150 + 4, Math.sin(a) * r * 170], i * 3); cl.set([0xffffff, 0xcfe0ff, 0xffe9c2][i % 3]).multiplyScalar(0.55 + (i * 7 % 10) / 14); K.set([cl.r, cl.g, cl.b], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3)); tw = new THREE.Points(g, new THREE.PointsMaterial({ size: 3.4, sizeAttenuation: false, map: hard, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); tw.frustumCulled = false; G.add(tw);
+  const M = new THREE.Group(); M.position.set(-96, 41, -70); M.add(new THREE.Mesh(new THREE.SphereGeometry(8, 28, 20), new THREE.MeshBasicMaterial({ color: 0xffefc4, toneMapped: false }))); M.lookAt(0, 8, 0); for (const [x, y, r] of [[-2.6, 2.4, 1.7], [2.7, -0.6, 2.2], [-1.4, -3.4, 1.3], [3, 3.9, 1]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color: 0xf3d99a, toneMapped: false })); const z = Math.sqrt(64.6 - x * x - y * y); m.position.set(x, y, z); m.lookAt(M.localToWorld(new THREE.Vector3(x * 2, y * 2, z * 2))); M.add(m); } G.add(M, glow([[-95, 40.7, -69, 52, 52, 0xffdf9a, 0.5, 0, Math.PI / 4]], soft)); }
+export const night = (v) => { if (G) G.visible = v; };
+export const step = (t) => { if (G && G.visible && tw) tw.material.opacity = 0.82 + Math.sin(t * 1.7) * 0.18; };
