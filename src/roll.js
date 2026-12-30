@@ -7,6 +7,9 @@ export const label = (s, v) => (s === 'it' ? C.themes[v].name : s === 'hm' ? C.h
 function next(s) { const T = Object.keys(C.themes), r = Math.random(); if (s === 'it' || s === 'hm') return pick(T, R[s]); if (s === 'fx') { const L = FXS(), m = L.filter((x) => x[0] === 'm'), t = L.filter((x) => x[0] === 't'); return r < 0.55 ? pick(m, R.fx) : r < 0.93 ? pick(t, R.fx) : ''; } return r < 0.62 ? '' : pick(Object.keys(C.tones).filter((k) => k && !['mono', 'plan', 'game'].includes(k)), R.tn); }
 export const now = () => R;
 export function open() { if (!C.me()) return C.join(); R = { it: '', hm: '', fx: null, tn: null, lock: {}, n: 0, busy: false }; for (const s of Object.keys(SLOT)) R[s] = next(s); C.show(R, true); spin(Object.keys(SLOT)); }
+// 처음 방을 만들 때: 한 번 누를 때마다 바로 섞인 방 하나(화면 느낌은 빼고)
+export function mix(was) { const keep = R; R = was || { it: '', hm: '', fx: null, tn: '' }; const q = { it: next('it'), hm: next('hm'), fx: next('fx'), tn: '' }; R = keep; return q; }
+export const names = (q) => [label('it', q.it), label('hm', q.hm), q.fx ? label('fx', q.fx) : ''].filter(Boolean);
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function spin(L) { const me = R; if (!me || me.busy) return; me.busy = true; me.n++; paint(); const el = (s) => document.querySelector(`#rlC [data-rs="${s}"] b`), names = (s) => { const v = s === 'fx' ? pick(FXS()) : s === 'tn' ? pick(Object.keys(C.tones)) : pick(Object.keys(C.themes)); return label(s, v); };
   for (let k = 0; k < (C.calm() ? 1 : 11); k++) { if (R !== me) return; L.forEach((s, i) => { const e = el(s); if (e) { e.textContent = k > 5 + i * 1.6 ? label(s, me[s]) : names(s); e.parentElement.classList.toggle('sp', k <= 5 + i * 1.6); } }); C.tick(k); await wait(62 + k * 7); } if (R !== me) return; me.busy = false; C.show(me); C.done(); paint(); }
