@@ -123,6 +123,7 @@ export function jingle(kind) { if (!ensure()) return; const t = ctx.currentTime 
   if (kind === 'piano') { const ph = [[60, 67, 72], [64, 71, 76], [62, 69, 74], [65, 72, 77]][Math.floor(Math.random() * 4)]; ph.forEach((m, i) => { tone(m, t + i * 0.16, 0.9, 'triangle', 0.16, 0.005); tone(m + 12, t + i * 0.16, 0.5, 'sine', 0.04, 0.005); }); }
   else if (kind === 'guitar') { [52, 57, 62, 67, 71, 76].forEach((m, i) => tone(m, t + i * 0.035, 1.2, 'sawtooth', 0.035, 0.003)); }
   else if (kind === 'bells') { [76, 76, 76, 0, 76, 76, 76, 0, 76, 79, 72, 74, 76].forEach((m, i) => { if (m) { tone(m, t + i * 0.13, 0.5, 'triangle', 0.09, 0.004); tone(m + 24, t + i * 0.13, 0.25, 'sine', 0.03, 0.002); } }); }
+  else if (kind === 'gong') { [[43, 5.5, 0.3], [43.09, 5.5, 0.22], [55.2, 4.2, 0.13], [62.6, 3, 0.08], [67.3, 2.2, 0.06], [72.8, 1.4, 0.04], [79.5, 0.7, 0.03]].forEach(([m, d, v]) => tone(m, t, d, 'sine', v, 0.004)); noise(t, 0.05, 0.14, 500, 'bandpass'); }
   else if (kind === 'coin') { [83, 88].forEach((m, i) => tone(m, t + i * 0.09, i ? 0.5 : 0.12, 'triangle', 0.09, 0.003)); }
   else if (kind === 'pop') { noise(t, 0.09, 0.3, 1400, 'bandpass'); tone(64, t, 0.08, 'sine', 0.16, 0.002); }
   else if (kind === 'wipe') noise(t, 0.22, 0.12, 2600, 'bandpass');
