@@ -388,17 +388,28 @@ function bindGroupBar(g) {
 }
 
 // ───────── 열쇠코인 상점 ─────────
+let shT = 0;
 export async function openShop(onChange) {
   if (!C.store.supports.shop) return C.toast('상점은 정식 사이트에서 열려요');
-  C.openSheet('열쇠코인 상점', '방에 놀러 온 사람, 방명록, 다이어리, 올린 영상, 받은 좋아요로 열쇠코인이 모여요.', '<p class="muted">불러오는 중…</p>');
+  C.openSheet('열쇠코인 상점', '', '<p class="muted">불러오는 중…</p>');
   let coins = 0, items = [], owned = [];
   try { [coins, items, owned] = await Promise.all([C.store.coins(), C.store.listShop(), C.store.myPurchases()]); } catch (e) { C.sheetExtra.innerHTML = '<p class="muted">상점을 열지 못했어요.</p>'; return; }
   C.state.owned = new Set(owned);
-  C.sheetExtra.innerHTML = `<div class="coinBig">${C.ic('key')}<b>${coins}</b> 열쇠코인</div><div class="shopList">${items.map((it) => `<div class="shopIt"><span class="shopIc">${it.kind === 'bgm' ? C.ic('music') : `<i class="sw sw-${C.esc(it.id.replace('furn:', ''))}"></i>`}</span><span><b>${C.esc(it.name)}</b><small>${it.kind === 'bgm' ? '방 BGM' : '가구'}</small></span>${owned.includes(it.id) ? '<em>내 것</em>' : `<button class="btn ${coins >= it.price ? 'primary' : ''}" data-buy="${C.esc(it.id)}" data-price="${it.price}" data-name="${C.esc(it.name)}">${C.ic('key')}${it.price}</button>`}${it.kind === 'bgm' ? `<button class="fdChip" data-pre="${C.esc(it.id.split(':')[1])}" aria-label="${C.esc(it.name)} 미리 듣기">▶</button>` : ''}</div>`).join('')}</div><p class="muted small">진짜 돈으로 충전하는 기능은 아직 없어요. 모든 음악은 도어리가 직접 만들었어요.</p>`;
-  for (const b of C.sheetExtra.querySelectorAll('[data-pre]')) b.onclick = () => { const was = b.classList.contains('on'); for (const x of C.sheetExtra.querySelectorAll('[data-pre]')) { x.classList.remove('on'); x.textContent = '▶'; } if (was) return C.preview(''); b.classList.add('on'); b.textContent = '■'; C.preview(b.dataset.pre); setTimeout(() => { if (b.isConnected && b.classList.contains('on')) { b.classList.remove('on'); b.textContent = '▶'; } }, 8000); };
+  // Day 540: 글자 줄 대신 진열대 — 가구는 큰 그림, 음악은 돌아가는 레코드. 사면 바로 내 방에 놓고 틀어요
+  const VC = ['#ff8fab', '#7aa7ff', '#ffc24d', '#8bd3a0', '#b79bff', '#ff9f6b'], F = items.filter((x) => x.kind !== 'bgm'), M = items.filter((x) => x.kind === 'bgm'), has = (x) => owned.includes(x.id), key = (x) => x.id.split(':')[1];
+  const foot = (x) => (has(x) ? (x.kind === 'bgm' ? (C.state.me.bgm === key(x) ? '<em class="shM">내 방 음악</em>' : `<button type="button" class="shB o" data-use="${C.esc(x.id)}">내 방에 틀기</button>`) : `<button type="button" class="shB o" data-use="${C.esc(x.id)}">내 방에 놓기</button>`) : coins >= x.price ? `<button type="button" class="shB" data-buy="${C.esc(x.id)}">${C.ic('key')}${x.price}</button>` : `<button type="button" class="shB n" data-buy="${C.esc(x.id)}">${C.ic('key')}${x.price}<small>${x.price - coins}개 모자라요</small></button><i class="shP"><i style="width:${Math.round((coins / x.price) * 100)}%"></i></i>`);
+  C.sheetExtra.innerHTML = `<div class="shC"><span class="sw sw-treasure"></span><div><small>내 열쇠코인</small><b>${coins}개</b></div><button type="button" id="shHow">모으는 법</button></div><div id="shTip" hidden>방에 손님이 오거나, 방명록·다이어리를 쓰거나, 올린 영상이 좋아요를 받으면 모여요. 출석하고 이웃 방의 금열쇠를 찾아도 받아요. 진짜 돈으로 충전하는 기능은 없어요.</div>
+  <h3 class="shH">가구</h3><div class="shG">${F.map((x) => `<div class="shI"><span class="shV"><span class="sw sw-${C.esc(key(x))}"></span></span><b>${C.esc(x.name)}</b>${foot(x)}</div>`).join('')}</div>
+  <h3 class="shH">방 음악<small>판을 누르면 미리 들려요</small></h3><div class="shG">${M.map((x, n) => `<div class="shI"><button type="button" class="shV shR" data-pre="${C.esc(key(x))}" aria-pressed="false" aria-label="${C.esc(x.name)} 미리 듣기" style="--v:${VC[n % VC.length]}"><i></i></button><b>${C.esc(x.name)}</b>${foot(x)}</div>`).join('')}</div>`;
+  const R = [...C.sheetExtra.querySelectorAll('[data-pre]')], off = () => { for (const x of R) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); } };
+  for (const b of R) b.onclick = () => { const was = b.classList.contains('on'); off(); clearTimeout(shT); if (was) return C.preview(''); b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); C.preview(b.dataset.pre); shT = setTimeout(off, 8000); };
+  C.$('shHow').onclick = () => { const q = C.$('shTip'); q.hidden = !q.hidden; };
+  const use = (x) => { clearTimeout(shT); if (x.kind === 'bgm') { C.useBgm(key(x)); C.toast(`내 방 음악을 '${x.name}'${C.ro(x.name)} 바꿨어요`); C.closeSheet(); } else C.lay(key(x)); };
+  for (const b of C.sheetExtra.querySelectorAll('[data-use]')) b.onclick = () => use(items.find((x) => x.id === b.dataset.use));
   for (const b of C.sheetExtra.querySelectorAll('[data-buy]')) b.onclick = () => {
-    const price = +b.dataset.price; if (coins < price) return C.toast(`열쇠코인이 ${price - coins}개 모자라요`);
-    C.openSheet(`'${b.dataset.name}' 살까요?`, `열쇠코인 ${price}개를 써요. 남는 코인: ${coins - price}개`, '<div class="actions"><button class="btn primary" id="buyYes">사기</button></div>');
-    C.$('buyYes').onclick = async () => { try { await C.store.buy(b.dataset.buy); C.toast(`'${b.dataset.name}'을(를) 샀어요! 방 BGM에서 고를 수 있어요`); if (onChange) onChange(); openShop(onChange); } catch (e) { C.toast(String(e && e.message).includes('모자라') ? '열쇠코인이 모자라요' : '사지 못했어요'); } };
+    const x = items.find((q) => q.id === b.dataset.buy), pic = x.kind === 'bgm' ? `<span class="shV shR on" style="--v:${VC[M.indexOf(x) % VC.length]}"><i></i></span>` : `<span class="shV"><span class="sw sw-${C.esc(key(x))}"></span></span>`; if (coins < x.price) { C.$('shTip').hidden = false; C.$('shTip').scrollIntoView({ block: 'center' }); return C.toast(`열쇠코인이 ${x.price - coins}개 모자라요`); }
+    C.openSheet(`${x.name}${C.eul(x.name)} 살까요?`, '', `<div class="shBig">${pic}</div><p class="shLe">열쇠코인 ${x.price}개를 쓰면 ${coins - x.price}개가 남아요</p><div class="actions"><button class="btn" id="buyNo">더 볼래요</button><button class="btn primary" id="buyYes">사기</button></div>`);
+    C.$('buyNo').onclick = () => openShop(onChange);
+    C.$('buyYes').onclick = async (e) => { e.currentTarget.disabled = true; try { await C.store.buy(x.id); C.state.owned.add(x.id); if (onChange) onChange(); C.openSheet(`${x.name}, 이제 내 거예요!`, '', `<div class="shBig w">${pic}</div><div class="actions"><button class="btn" id="byM">상점 더 보기</button><button class="btn primary" id="byU">${x.kind === 'bgm' ? '내 방에 틀기' : '내 방에 놓기'}</button></div>`); C.$('byM').onclick = () => openShop(onChange); C.$('byU').onclick = () => use(x); C.win(); } catch (er) { C.toast(String(er && er.message).includes('모자라') ? '열쇠코인이 모자라요' : '사지 못했어요. 잠시 뒤 다시 해 주세요'); const q = C.$('buyYes'); if (q) q.disabled = false; } };
   };
 }
