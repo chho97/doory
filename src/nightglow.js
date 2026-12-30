@@ -7,7 +7,7 @@ function glow(L, tex) { const m = new THREE.InstancedMesh(new THREE.PlaneGeometr
 export function build(scene, lamps, homes) { G = new THREE.Group(); G.visible = false; scene.add(G); const soft = dot(true), hard = dot(false), A = [], B = [];
   for (const [x, y, z] of lamps) { A.push([x, 0.19, z, 7.4, 7.4, 0xffa94a, 0.5, -H2]); B.push([x, y, z, 2.3, 2.3, 0xffc46b, 0.75, -0.6, H2 / 2]); }
   // 가게 앞과 관람차, 카페
-  for (const [x, z, w, c, k] of [[7, -11.6, 13, 0xffb45a, 0.6], [17.7, -11.8, 10, 0xff6fc4, 0.6], [19.5, -2.4, 9.5, 0xff8fb4, 0.55], [9.8, -5.2, 6.5, 0xff9a3c, 0.55], [-15.6, 15.2, 10, 0xffa64a, 0.6], [20.6, 16.4, 15, 0xff7fb4, 0.42], [-4.4, 2.6, 5, 0xffc37a, 0.4], [-5, 16.8, 11, 0x6fc0ff, 0.42]]) A.push([x, x === 20.6 ? 0.38 : 0.2, z, w, w, c, k, -H2]);
+  for (const [x, z, w, c, k] of [[7, -11.6, 13, 0xffb45a, 0.6], [17.7, -11.8, 10, 0xff6fc4, 0.6], [19.5, -2.4, 9.5, 0xff8fb4, 0.55], [9.8, -5.2, 6.5, 0xff9a3c, 0.55], [20.3, 3.2, 8.5, 0xffce7a, 0.6], [-15.6, 15.2, 10, 0xffa64a, 0.6], [20.6, 16.4, 15, 0xff7fb4, 0.42], [-4.4, 2.6, 5, 0xffc37a, 0.4], [-5, 16.8, 11, 0x6fc0ff, 0.42]]) A.push([x, x === 20.6 ? 0.38 : 0.2, z, w, w, c, k, -H2]);
   for (const [x, y, z, w, h, c, k, r] of [[7, 2.1, -14.2, 10.5, 5.6, 0xffb45a, 0.4, 0], [17.7, 2.2, -14.6, 9, 5.4, 0xb06bff, 0.5, 0], [19.5, 2, -4.9, 7.6, 4.8, 0xff8fb4, 0.38, 0], [-18, 2, 15.2, 7.6, 4.8, 0xffa64a, 0.45, H2]]) A.push([x, y, z, w, h, c, k, 0, r]);
   // 아파트 복도 등: 문마다 하나씩
   for (const h of homes) if (h.k === 'apt') { const o = 0.5, s = Math.sin(h.r), c = Math.cos(h.r); A.push([h.x + s * o, h.y + 1.5, h.z + c * o, 3.3, 3, 0xffa245, 0.36, 0, h.r]); B.push([h.x + s * 0.62, h.y + 2.32, h.z + c * 0.62, 0.7, 0.5, 0xffdc9a, 1, 0, h.r]); }
