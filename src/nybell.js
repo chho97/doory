@@ -3,6 +3,7 @@ import * as THREE from 'three';
 export const AT = [-10.8, 1.1], RY = Math.PI / 4, SPOT = [-10, 5], bT = { off: 0 }; const PI = Math.PI, now = () => Date.now() + bT.off, NY = Date.parse('2027-01-01T00:00:00+09:00');
 // 12월 30일~1월 5일, 설 무렵(2월 4일~9일)에만 서 있어요
 export const open = () => { const k = new Date(now() + 324e5).toISOString().slice(0, 10); return (k >= '2026-12-30' && k <= '2027-01-05') || (k >= '2027-02-04' && k <= '2027-02-09'); };
+export const day = () => { const k = new Date(now() + 324e5).toISOString().slice(5, 10); return window.__toss ? 0 : k === '12-31' ? 1 : k === '01-01' ? 2 : 0; };
 let C = null, G = null, B = null, L = null, S = null, cv = null, hit = -9, rings = [], n = 0, said = '', left = null, busy = 0, heardAt = new Map(), auto = [];
 // 종각 뼈대는 동네 한 덩어리에 같이 묶어요
 export function frame(k, roof) { k.in(AT[0], 0, AT[1], RY, () => { k.box(5.2, 0.34, 3.7, 0xc9c2b8, 0, 0.17, 0, 0.06); k.box(4.7, 0.24, 3.2, 0xe4ddd2, 0, 0.44, 0, 0.05); for (const x of [-2.35, 2.35]) for (const z of [-1.6, 1.6]) { k.cyl(0.13, 0.15, 0.62, 0xb9b2a6, x, 0.6, z, 12); k.sph(0.17, 0xd8cfc2, x, 0.98, z, 12); }
