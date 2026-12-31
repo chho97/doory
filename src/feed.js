@@ -337,7 +337,7 @@ const allSeen = (l, seen) => l.every((s) => seen.has(s.id));
 function markSeen(id) { try { const s = seenStories(); s.add(id); localStorage.setItem('doory.storySeen', JSON.stringify([...s].slice(-300))); } catch (e) {} }
 let stT = null, stList = [], stI = 0;
 export async function openStory(owner, opt = {}) {
-  if (opt.hl) { let l = []; try { l = await C.store.listHighlights(owner); } catch (e) {} stList = l; if (!stList.length) return C.toast(C.store.info().uid === owner ? '아직 하이라이트가 없어요. 내 스토리에서 ⭐를 눌러 모아 보세요' : '아직 하이라이트가 없어요'); stI = 0; const sv = C.$('storyView'); sv.hidden = false; return showStory(); }
+  if (opt.hl) { let l = []; try { l = await C.store.listHighlights(owner); } catch (e) {} stList = l; if (!stList.length) { if (C.store.info().uid !== owner) return C.toast('아직 하이라이트가 없어요'); C.openSheet('하이라이트', '', '<div class="emS" style="--e:#fff0c2" aria-hidden="true"><span class="sw sw-lamp"></span><span class="sw sw-rainbow"></span><span class="sw sw-moonlamp"></span></div><p class="scN">하루면 사라지는 스토리를<br>별을 눌러 모아 두는 곳이에요.</p><div class="actions"><button type="button" class="btn primary" id="hlGo">스토리 올리기</button></div>'); C.$('hlGo').onclick = () => { C.closeSheet(); openUpload(); fd.upStory = true; }; return; } stI = 0; const sv = C.$('storyView'); sv.hidden = false; return showStory(); }
   if (!fd.stories.length) { try { fd.stories = vis(await C.store.listStories()); } catch (e) {} }
   stList = fd.stories.filter((s) => s.owner === owner); if (!stList.length) return C.toast('스토리가 없어요');
   stI = 0; const sv = C.$('storyView'); sv.hidden = false; showStory();
