@@ -26,7 +26,7 @@ function strike(sound) { if (!G) return; hit = performance.now(); busy = 1; setT
 export const moving = () => busy > 0;
 export function step() { if (!G) return; sign(); const p = performance.now(), l = NY - now(); if (l > 0 && l < 14000 && !gaze && C.ok()) { gaze = 1; C.slim(); C.look(AT, 25500); }
   // 0시: 종이 저절로 세 번. 잠깐 다른 앱에 있다가 10분 안에 돌아와도 울리고, 탈것을 타는 중이면 소리만 들려요
-  if (left !== null && left > 0 && l <= 0 && l > -6e5) { rang = Date.now(); for (let i = 0; i < 3; i++) auto.push(setTimeout(() => { if (C.ok()) strike(1); else C.jingle('gong'); }, i * 3400)); }
+  if (left !== null && left > 0 && l <= 0 && l > -6e5) { rang = Date.now(); for (let i = 0; i < 3; i++) auto.push(setTimeout(() => { if (C.ok()) strike(1); else C.jingle('gong'); }, i * 3400)); if (l > -6e4) auto.push(setTimeout(() => { if (C.ok()) C.toast('새해 첫 소원을 걸어 볼까요?', { label: '소원 걸기', ms: 12000, run: C.wish }); }, 29000)); }
   left = l;
   const x = (p - hit) / 1000; if (x > 6) { if (busy) { busy = 0; for (const r of rings) r.visible = false; G.userData.piv.rotation.x = 0; L.rotation.x = 0; B.userData.m.emissiveIntensity = 0; } return; }
   if (C.calm()) { B.userData.m.emissiveIntensity = Math.max(0, 0.6 * (1 - x / 3)); return; } L.rotation.x = x < 0.36 ? -0.2 * Math.sin(x / 0.36 * PI / 2) : x < 0.52 ? -0.2 + 0.24 * ((x - 0.36) / 0.16) : 0.04 * Math.exp(-(x - 0.52) * 2.4) * Math.cos((x - 0.52) * 6);
