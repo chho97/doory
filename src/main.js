@@ -165,6 +165,7 @@ const NOTE_COLORS = ['#fff7a8', '#ffd1dc', '#c9f2dd', '#e3d9ff'];
 const MOODS = ['😊 맑음', '🥱 졸려', '🔥 열일', '🌧 꿀꿀', '💗 설렘', '🎧 음악 중', '🍜 배고파', '🌙 밤샘'];
 const state = { blocked: new Set(), owned: new Set(), extras: { id: null, diaries: [], pyeongs: [] }, me: null, draft: null, others: [], visitIndex: 0, counts: { today: 0, total: 0, knock: 0 }, myNotes: [], notes: [], stays: [], staysOf: null, ilchon: { friends: [], incoming: [], outgoing: [] }, ilchonN: 0, returnTo: null };
 const urlPost = (() => { try { return new URLSearchParams(location.search).get('post'); } catch (e) { return null; } })();
+const urlGrp = (() => { try { return new URLSearchParams(location.search).get('grp'); } catch (e) { return null; } })(); // 모임 초대 링크
 const urlInv = (() => { try { return new URLSearchParams(location.search).get('inv'); } catch (e) { return null; } })();
 const urlPlay = (() => { try { const k = new URLSearchParams(location.search).get('play'); return ['yut', 'card', 'fish', 'ten'].includes(k) ? k : null; } catch (e) { return null; } })();
 const urlVs = (() => { try { return Math.max(0, Math.min(3000, parseInt(new URLSearchParams(location.search).get('v'), 10) || 0)); } catch (e) { return 0; } })();
@@ -192,7 +193,7 @@ let undoStack = [], redoStack = [], lastSnap = null;
 const LAST_KEYS = ['id', 'name', 'bio', 'tags', 'wall', 'floor', 'shirt', 'hair', 'items', 'mood', 'bgm', 'photoPath', 'photoDay', 'createdAt'];
 let early = false;
 const keepLast = () => { const r = state.me; if (!r || !r.id) return; try { localStorage.setItem('doory.myroom', JSON.stringify(Object.fromEntries(LAST_KEYS.map((k) => [k, r[k]])))); } catch (e) {} };
-const lastMine = () => { try { if (urlRoom || urlSalon || urlPost || urlSet) return null; const r = JSON.parse(localStorage.getItem('doory.myroom') || 'null'), k = Object.keys(localStorage).find((x) => /^sb-.*auth-token$/.test(x)), u = k && JSON.parse(localStorage.getItem(k)); return r && Array.isArray(r.items) && u && u.user && u.user.id === r.id ? r : null; } catch (e) { return null; } };
+const lastMine = () => { try { if (urlRoom || urlSalon || urlPost || urlGrp || urlSet) return null; const r = JSON.parse(localStorage.getItem('doory.myroom') || 'null'), k = Object.keys(localStorage).find((x) => /^sb-.*auth-token$/.test(x)), u = k && JSON.parse(localStorage.getItem(k)); return r && Array.isArray(r.items) && u && u.user && u.user.id === r.id ? r : null; } catch (e) { return null; } };
 const openEnd = () => { early = false; document.body.classList.remove('opening'); };
 // 저장이 끝나기 전에 창을 닫았으면, 다음에 열 때 이 기기에 적어 둔 모습으로 이어서 저장해요(그사이 다른 기기에서 바꿨으면 서버 것을 써요)
 let saveNo = 0;
@@ -3149,7 +3150,7 @@ async function boot() {
     $('retry').onclick = () => { $('card').innerHTML = ''; bootLoad(); }; if (window.__spShow) window.__spShow('room');
     return;
   }
-  const w = lazyRoom; if (w && (mine || urlRoom || urlSalon || urlPost || urlSet)) lateRoom(); afterLoad(mine); if (w) tick();
+  const w = lazyRoom; if (w && (mine || urlRoom || urlSalon || urlPost || urlGrp || urlSet)) lateRoom(); afterLoad(mine); if (w) tick();
 }
 async function bootLoad() { try { const w = lazyRoom; lateRoom(); if (w) tick(); afterLoad(await loadMineRetry()); } catch (e) { toast('아직 연결이 안 돼요'); } }
 var friendNewIds = [];
@@ -3177,16 +3178,17 @@ function afterLoad(mine) { openEnd(); if (!mine) { try { localStorage.removeItem
   if (mine) { state.me = { ...mine, items: Array.isArray(mine.items) ? mine.items.slice(0, 60) : starterItems() }; setTimeout(keepLast, 1500); setTimeout(() => { const c = $('card'); if (view === 'me' && !townOn() && innerWidth < 760 && (cardStop.me ?? 1) === 1 && c.offsetHeight > 80) setPref('cardH', JSON.stringify([innerWidth, innerHeight, c.offsetHeight])); }, 3500); state.returnTo = target; // Day 445: 이웃 방 링크로 오면 내 방을 거치지 않고, 그 방이 준비될 때까지 문 그림을 보여 줘요(길어도 6초)
     if (target) Promise.race([Promise.all([loadOthers().catch(() => {}), store.getRoom(target).catch(() => null)]).then(([, r]) => { if (r && !state.others.some((x) => x.id === r.id)) state.others.unshift({ ...r, items: (r.items || []).slice(0, 60) }); }), new Promise((ok) => setTimeout(ok, 6000))]).catch(() => {}).then(startMine); else startMine(); }
   else if (target) enterRoomById(target);
-  else { view = 'onboard'; obStep = 0; if (!lazyRoom) rebuild(); if (store.supports.town && pref('townSkip') !== '1' && !urlSalon && !urlPost && !urlSet) openTown({ first: true }); }
+  else { view = 'onboard'; obStep = 0; if (!lazyRoom) rebuild(); if (store.supports.town && pref('townSkip') !== '1' && !urlSalon && !urlPost && !urlGrp && !urlSet) openTown({ first: true }); }
   if (urlPlay) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => (urlPlay === 'card' ? openCards() : openPlay(urlPlay, urlVs, urlYut ? { code: urlYut } : undefined)), mine ? 900 : 500); }
   if (urlSet) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => receiveSet(urlSet), 1500); }
+  if (urlGrp && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ group: urlGrp }), 1200); }
   if (urlPost && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ postId: urlPost }), 1200); }
 }
 if (store.supports.news) initNews({ card: postCard, esc, ic, store, ago, me: () => state.me, blocked: (id) => state.blocked.has(id), friend: (id) => isFriend(id), face: (id) => `<span class="hubAva" data-face="${esc(id)}">${faceSvg(0xc7a0ff)}</span>`, fill: (el) => fillFaces(el),
   room: (id) => { shutFeed(); if (state.me && id === state.me.id) go('me'); else enterRoomById(id); }, diary: (r, id) => openDiaryBook(state.me && r.id === state.me.id ? state.me : r, id), album: (r, id) => openAlbum(state.me && r.id === state.me.id ? state.me : r, id), post: (id) => openShorts({ postId: id }), wish: () => openWishes(), play: () => openPlay('chain'),
   make: (k) => (k === 'dia' ? openDiaryBook(state.me) : k === 'gal' ? openAlbum(state.me) : openPlay()) });
 initScrap({ esc, ic, store, toast, sheet: openSheet, close: () => sheet.classList.remove('open'), me: () => state.me, uid: () => store.info().uid, wear: wearRaw, myWear: () => myWear(), hang: () => { try { return hangBoard(); } catch (e) { return false; } }, seen: () => rebuild(), inMine: () => view === 'me', save: () => save(true), blocked: (id) => state.blocked.has(id), jingle: (k) => bgm.jingle(k), card: postCard, join: (why) => { if (!$('feed').hidden) shutFeed(); joinFirst(null, why); }, home: () => { if (!$('feed').hidden) shutFeed(); if (view !== 'me') go('me'); }, open: (id) => openShorts({ postId: id }), feed: () => openShorts({ talk: true }) });
-initFeed({ deco: (f) => PHD.open(f), cards: { list: () => { const d = KST(), ny = (d.getUTCMonth() === 11 && d.getUTCDate() > 25) || (d.getUTCMonth() === 0 && d.getUTCDate() < 16), L = PHD.names(); return ny ? L : L.filter((x) => x[0] !== 'ny').concat(L.filter((x) => x[0] === 'ny')); }, thumb: (k, box) => PHD.thumb(PHD.tmp(k), 96, 120, box), open: (k) => PHD.open(null, { make: PHD.tmp(k) }) }, eul: (w) => eul(w), ro: (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00, q = c >= 0 && c < 11172 ? c % 28 : 0; return q && q !== 8 ? '으로' : '로'; }, lay: (k) => layGift(k), win: () => { confetti(); if (musicOn) bgm.jingle('coin'); }, useBgm: (k) => { state.me.bgm = k; save(true); musicOn = true; saveMusicPref(); bgm.play(k); syncMusicIcon(); }, roomFace, dv: dvOf, audSeg, bindAud, rooms: RF.draw, news: store.supports.news ? drawNews : null, faceSvg, fillFaces, ic, noEmo, store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.classList.remove('open'), sheetExtra, $, hex,
+initFeed({ doll: (w, h, r, e, a) => dollPic(w, h, r, e, a), deco: (f) => PHD.open(f), cards: { list: () => { const d = KST(), ny = (d.getUTCMonth() === 11 && d.getUTCDate() > 25) || (d.getUTCMonth() === 0 && d.getUTCDate() < 16), L = PHD.names(); return ny ? L : L.filter((x) => x[0] !== 'ny').concat(L.filter((x) => x[0] === 'ny')); }, thumb: (k, box) => PHD.thumb(PHD.tmp(k), 96, 120, box), open: (k) => PHD.open(null, { make: PHD.tmp(k) }) }, eul: (w) => eul(w), ro: (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00, q = c >= 0 && c < 11172 ? c % 28 : 0; return q && q !== 8 ? '으로' : '로'; }, lay: (k) => layGift(k), win: () => { confetti(); if (musicOn) bgm.jingle('coin'); }, useBgm: (k) => { state.me.bgm = k; save(true); musicOn = true; saveMusicPref(); bgm.play(k); syncMusicIcon(); }, roomFace, dv: dvOf, audSeg, bindAud, rooms: RF.draw, news: store.supports.news ? drawNews : null, faceSvg, fillFaces, ic, noEmo, store, state, esc, ago, toast, openSheet, closeSheet: () => sheet.classList.remove('open'), sheetExtra, $, hex,
   join: (why) => joinFirst(view === 'surf' && visiting() ? visiting().id : null, why),
   playBgm: (k) => bgm.play(k), stopBgm: () => bgm.stop(), isFriend: (id) => isFriend(id), bgmName: (k) => (bgm.BGMS[k] || {}).name,
   bgmChoices: () => Object.entries(bgm.BGMS).filter(([k, v]) => k !== 'off' && (!v.shop || state.owned.has(v.shop))).map(([k, v]) => [k, v.name]),
