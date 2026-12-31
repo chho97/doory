@@ -4,7 +4,7 @@ export const AT = [-10.8, 1.1], RY = Math.PI / 4, SPOT = [-10, 5], bT = { off: 0
 // 12월 30일~1월 5일, 설 무렵(2월 4일~9일)에만 서 있어요
 export const open = () => { const k = new Date(now() + 324e5).toISOString().slice(0, 10); return (k >= '2026-12-30' && k <= '2027-01-05') || (k >= '2027-02-04' && k <= '2027-02-09'); };
 export const day = () => { const k = new Date(now() + 324e5).toISOString().slice(5, 10); return window.__toss ? 0 : k === '12-31' ? 1 : k === '01-01' ? 2 : 0; };
-let C = null, G = null, B = null, L = null, S = null, cv = null, hit = -9, rings = [], n = 0, said = '', left = null, busy = 0, heardAt = new Map(), auto = [], gaze = 0;
+let C = null, G = null, B = null, L = null, S = null, cv = null, hit = -9, rings = [], n = 0, said = '', left = null, busy = 0, heardAt = new Map(), auto = [], gaze = 0, rang = 0;
 // 종각 뼈대는 동네 한 덩어리에 같이 묶어요
 export function frame(k, roof) { k.in(AT[0], 0, AT[1], RY, () => { k.box(5.2, 0.34, 3.7, 0xc9c2b8, 0, 0.17, 0, 0.06); k.box(4.7, 0.24, 3.2, 0xe4ddd2, 0, 0.44, 0, 0.05); for (const x of [-2.35, 2.35]) for (const z of [-1.6, 1.6]) { k.cyl(0.13, 0.15, 0.62, 0xb9b2a6, x, 0.6, z, 12); k.sph(0.17, 0xd8cfc2, x, 0.98, z, 12); }
   // 큰 기둥 둘, 버팀 기둥 넷, 좁은 기와지붕
@@ -24,10 +24,13 @@ function sign() { const s = Math.ceil((NY - now()) / 1000), x = s > 0 ? `2027년
 // 종소리: 당목이 뒤로 갔다가 땡 — 종이 흔들리고 금빛 물결이 퍼져요
 function strike(sound) { if (!G) return; hit = performance.now(); busy = 1; setTimeout(() => { if (sound) C.jingle('gong'); if (B) B.userData.m.emissiveIntensity = 0.7; if (navigator.vibrate && sound === 2) try { navigator.vibrate(60); } catch (e) { /* 진동 없음 */ } }, C.calm() ? 0 : 520); C.wake(); }
 export const moving = () => busy > 0;
-export function step() { if (!G) return; sign(); const p = performance.now(), l = NY - now(); if (l > 0 && l < 14000 && !gaze && C.ok()) { gaze = 1; C.slim(); C.look(AT, 25500); } // Day 547: 0시 직전부터 모두 종을 바라봐요 if (left !== null && left > 0 && l <= 0 && C.ok()) { for (let i = 0; i < 3; i++) auto.push(setTimeout(() => { if (C.ok()) { strike(1); if (i === 2) auto.push(setTimeout(() => { if (C.ok()) C.works(); }, 3400)); } }, i * 3400)); } left = l;
+export function step() { if (!G) return; sign(); const p = performance.now(), l = NY - now(); if (l > 0 && l < 14000 && !gaze && C.ok()) { gaze = 1; C.slim(); C.look(AT, 25500); }
+  // 0시: 종이 저절로 세 번. 잠깐 다른 앱에 있다가 10분 안에 돌아와도 울리고, 탈것을 타는 중이면 소리만 들려요
+  if (left !== null && left > 0 && l <= 0 && l > -6e5) { rang = Date.now(); for (let i = 0; i < 3; i++) auto.push(setTimeout(() => { if (C.ok()) strike(1); else C.jingle('gong'); }, i * 3400)); }
+  left = l;
   const x = (p - hit) / 1000; if (x > 6) { if (busy) { busy = 0; for (const r of rings) r.visible = false; G.userData.piv.rotation.x = 0; L.rotation.x = 0; B.userData.m.emissiveIntensity = 0; } return; }
   if (C.calm()) { B.userData.m.emissiveIntensity = Math.max(0, 0.6 * (1 - x / 3)); return; } L.rotation.x = x < 0.36 ? -0.2 * Math.sin(x / 0.36 * PI / 2) : x < 0.52 ? -0.2 + 0.24 * ((x - 0.36) / 0.16) : 0.04 * Math.exp(-(x - 0.52) * 2.4) * Math.cos((x - 0.52) * 6);
   const y = x - 0.52; if (y > 0) { G.userData.piv.rotation.x = 0.1 * Math.exp(-y * 0.75) * Math.sin(y * 5.2); B.userData.m.emissiveIntensity = 0.7 * Math.exp(-y * 1.3); rings.forEach((r, i) => { const u = (y - i * 0.42) / 2.2; r.visible = u > 0 && u < 1; if (r.visible) { const q = 0.9 + (1 - Math.pow(1 - u, 2)) * 5.4; r.scale.set(q, 1, q); r.material.opacity = 0.75 * (1 - u); } }); } }
 export function tap() { if (!G || !C.ok()) return; const d = C.dist(SPOT), f = () => { if (!C.ok()) return; if (performance.now() - hit < 2200) return; strike(2); C.look(AT); C.send('d:nb'); C.act(); n++; setTimeout(() => { if (C.ok()) C.toast(n === 1 ? '댕! 새해 소원을 하나 빌어 보세요' : `댕! 종을 ${n}번 울렸어요`, n === 1 ? { label: '소원 걸기', ms: 7000, run: C.wish } : { label: '한 번 더', run: tap }); }, 1300); }; if (d < 0.7) f(); else { C.toast('종각으로 가는 중이에요'); C.go(SPOT, f); } }
 export function heard(id) { const p = performance.now(); if (!G || p - (heardAt.get(id) || -9e9) < 2000) return false; heardAt.set(id, p); strike(1); return true; }
-export const _v = () => ({ on: !!G, n, x: (performance.now() - hit) / 1000, said, ring: rings.map((r) => r.visible) });
+export const rung = () => rang; export const _v = () => ({ rang, on: !!G, n, x: (performance.now() - hit) / 1000, said, ring: rings.map((r) => r.visible) });

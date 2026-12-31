@@ -148,3 +148,6 @@ export function doorSound() { if (!ensure()) return; const t = ctx.currentTime +
 
 // Day 497: 방 소리가 같은 판을 써요
 export const bus = () => (ensure() ? { ctx, master } : null);
+// Day 552: 지금 소리가 나는 상태인지 / 누른 순간 소리 켜기
+export const loud = () => !!ctx && ctx.state === 'running' && vol > 0.05;
+export function unlock() { if (!ensure()) return; if (vol < 0.3) setVolume(0.5); }
