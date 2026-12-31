@@ -1639,3 +1639,4 @@
 - 10일차 영상 올림(12/31 15:33~15:40, 사용자 15:30 "올리세요 그리고 12시에 진짜 종 울릴 수 있게 준비 제대로"): 유튜브 https://youtube.com/shorts/WC6g_zKCnio , 인스타 https://www.instagram.com/doory.official/reel/DhmmGfkgjEI/ , 스레드 https://www.threads.com/@doory.official/post/DhmmXVIEdyW . 9일차 댓글 둘(유튜브 스케이트, 스레드 vibe_showcase)에 답글. 브라우저: 스레드가 doory.official로 되어 있음.
 - Day 552: **0시 자동 종이 Day 547부터 꺼져 있었음**(한 줄 주석 // 뒤에 코드가 묻힘, nybell.js step). 고침 + 10분 안에 돌아와도 울림, 탈것·파티장에 있으면 소리만, 기기 시계 2초 넘게 틀리면 사이트 시각(Date)으로 맞춤(nySync), 0시 3분 전~1분 뒤 화면 안 꺼지게(wakeLock), 1분 전 '종소리 켜기'. 시험 shot709·710(회원, e=시계 30초 틀림)·711(손님, DU=진짜 주소로도 됨: 읽기 가짜·쓰기 막음). **한 줄 주석 뒤에 코드 붙이지 말 것.**
 - 브라우저 되돌림: 스레드=begin.farm, 인스타=doory.official. **12/31 22:30부터 1/1 01:00까지는 배포하지 않는다(12시 종 사고 막기).** 종 점검 예약: 23:20(trig_01DKFTqE1co516RNvjTyQnVr), 0:08(trig_01TSYzVrjZVZh1J87ivBjRBk) — 지우지 말 것. 토스 안 앱은 새 판을 안 올려 이번 고침이 없음.
+- Day 553: 0시 전후 26초 동안 장소 이름표 숨김, 종·불꽃 뒤 '첫 소원 걸기' 안내. 두 사람 동시에 울리는 것 확인(shot712), 관람차 탄 채 0시(shot713).
