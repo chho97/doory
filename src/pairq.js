@@ -18,7 +18,7 @@ export const pairBar = (r) => { const H = hung(r); if (!r || r.sample || !H.some
 // 프로필 한 칸
 export const pairCard = (r) => { const H = hung(r), me = C.me() && C.me().id === r.id, s = H.findIndex((v, i) => v && mine(i)); if (r.sample || (!me && !H.some(Boolean))) return '';
   const t = me ? ['이웃과 얼마나 통할까?', H.some(Boolean) ? '내 답을 걸어 뒀어요. 이웃이 오면 맞춰 볼 수 있어요' : '열 개만 골라 걸어 두면 이웃이 맞춰 봐요'] : s >= 0 ? [`나와 10개 중 ${same(H[s], mine(s))}개 통해요`, '무엇이 같은지 보기'] : ['나와 얼마나 통할까?', '열 개만 고르면 바로 나와요'];
-  return `<button type="button" class="pqC" id="pfPq"><i aria-hidden="true">💞</i><span><b>${t[0]}</b><small>${t[1]}</small></span></button>`; };
+  return `<button type="button" class="pqC" id="pfPq"><i aria-hidden="true" class="pqI"><span class="sw sw-cocoa"></span></i><span><b>${t[0]}</b><small>${t[1]}</small></span></button>`; };
 export function openPair(r) {
   const me = C.me(), own = !r || (me && r.id === me.id), H = own ? null : hung(r), L = PQ.map((_, i) => i).filter((i) => own || H[i]);
   if (!own && L.length === 1) return mine(L[0]) ? result(r, L[0]) : quiz(r, L[0]); menu(r, own, H, L); }
