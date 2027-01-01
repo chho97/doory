@@ -36,7 +36,7 @@ function hit(i){if(!run)return;var s=q[i],n=performance.now();if(!s){q[i]={t:n,d
 c.forEach(function(x,i){x.onpointerdown=function(e){e.preventDefault();hit(i)};x.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)hit(i)}}});"""
 TEN="""var t0=0,iv=0,n=$('n'),m=$('s'),C=$('C');
 function stop(){var ms=Math.round(performance.now()-t0),d=Math.abs(ms-10000);clearInterval(iv);t0=0;n.textContent=(ms/1000).toFixed(2);C.className='C '+(d<100?'g':d<500?'o':'');m.textContent=d<30?'소름! 거의 완벽해요':d<100?'대단해요!':d<500?'아깝다, 조금만 더!':ms<10000?'너무 빨랐어요':'조금 늦었어요';$('B').textContent='한 번 더';if(3000-d>0)out(3000-d)}
-$('B').onpointerdown=function(e){e.preventDefault();if(t0)return stop();st('2 가벼운 '+N+' 시작');$('R').innerHTML='';t0=performance.now();$('B').textContent='멈추기';C.className='C';m.textContent='속으로 세어 보세요';iv=setInterval(function(){var q=(performance.now()-t0)/1000;n.textContent=q<3?q.toFixed(2):'?.??'},40)};
+var te=0;$('B').onpointerdown=function(e){e.preventDefault();var nw=performance.now();if(t0){if(nw-t0<700)return;te=nw;return stop()}if(te&&nw-te<700)return;st('2 가벼운 '+N+' 시작');$('R').innerHTML='';t0=performance.now();$('B').textContent='멈추기';C.className='C';m.textContent='속으로 세어 보세요';iv=setInterval(function(){var q=(performance.now()-t0)/1000;n.textContent=q<3?q.toFixed(2):'?.??'},40)};
 $('B').onkeydown=function(e){if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();$('B').onpointerdown(e)}};"""
 P={'fish':dict(t='붕어빵 잘 구울 수 있어요?',d='가입 없이 누르면 바로 구울 수 있어요. 30초 한 판!',n='붕어빵 굽기',h='30초 붕어빵 굽기',say='노릇할 때 꺼내는 게 요령이에요!',a=600,
   T="function T(s){return s+'점'}",W="function W(s){return '붕어빵 굽기 '+s+'점! 나보다 잘 구울 수 있어요?'}",
