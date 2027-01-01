@@ -14,7 +14,7 @@ export const YOU = {
   band: ['연주자', '야', '#d3dcf7', ['흥을 못 참아서', '늘 콧노래를 불러서', '노래방에서 마이크를 안 놔서']] };
 export const line = (k) => `너는 ${YOU[k][0]}${YOU[k][1]}!`;
 // 링크로 받은 것: ?you=fish&n=도리&w=1
-export function read() { const y = window.__you; if (!y || !YOU[y.k]) return null; let n = String(y.n || '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 10); if (n && C.bad(n)) n = ''; return { k: y.k, n: n || '친구', w: YOU[y.k][3][[0, 1, 2].includes(+y.w) ? +y.w : 0] }; }
+export function read() { const y = window.__you; if (!y || !YOU[y.k]) return null; let n = String(y.n || '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 10); if (n && C.bad(n)) n = ''; return { k: y.k, i: y.i || '', n: n || '친구', w: YOU[y.k][3][[0, 1, 2].includes(+y.w) ? +y.w : 0] }; }
 // 받은 미니미는 이 기기에 모아 둬요
 const box = () => { try { const l = JSON.parse(localStorage.getItem('doory.yous') || '[]'); return Array.isArray(l) ? l.filter((x) => x && YOU[x.k]) : []; } catch (e) { return []; } };
 export function keep(y) { const l = box().filter((x) => !(x.k === y.k && x.n === y.n)); l.unshift({ k: y.k, n: String(y.n).slice(0, 10), w: y.w }); try { localStorage.setItem('doory.yous', JSON.stringify(l.slice(0, 12))); } catch (e) { /* 저장이 막혀 있어도 돼요 */ } }
@@ -29,7 +29,7 @@ export function open(k0, o = {}) {
   for (const b of document.querySelectorAll('[data-yk]')) b.onclick = () => { cur = { k: b.dataset.yk, w: 0 }; draw(); };
   draw(); { const o = document.querySelector(`[data-yk="${cur.k}"]`); if (o) o.parentElement.scrollLeft = Math.max(0, o.offsetLeft - o.parentElement.offsetLeft - 110); }
   const name = () => { const v = (n0 || ($('ypN') ? $('ypN').value : '')).trim().slice(0, 10); return v && !C.bad(v) ? v : ''; };
-  if ($('ypGo')) $('ypGo').onclick = async () => { const n = name(), url = `${new URL(`you-${cur.k}.html`, location.origin + location.pathname).href}?${n ? `n=${encodeURIComponent(n)}&` : ''}w=${cur.w}`, text = `${line(cur.k)} ${YOU[cur.k][3][cur.w]}. 눌러서 변신해 봐`; if (window.__st) window.__st('5 친구 골라 주기 보냄: ' + cur.k);
+  if ($('ypGo')) $('ypGo').onclick = async () => { const n = name(), url = `${new URL(`you-${cur.k}.html`, location.origin + location.pathname).href}?${n ? `n=${encodeURIComponent(n)}&` : ''}w=${cur.w}${me && C.uid() ? `&inv=${encodeURIComponent(C.uid())}` : ''}`, text = `${line(cur.k)} ${YOU[cur.k][3][cur.w]}. 눌러서 변신해 봐`; if (window.__st) window.__st('5 친구 골라 주기 보냄: ' + cur.k);
     try { if (navigator.share) { await navigator.share({ title: line(cur.k), text, url }); return; } await navigator.clipboard.writeText(`${text} ${url}`); C.toast('링크를 복사했어요. 친구에게 붙여 넣어 주세요'); } catch (e) { if (!(e && e.name === 'AbortError')) C.toast('링크를 복사하지 못했어요. 한 번 더 눌러 주세요'); } };
   if ($('ypSv')) $('ypSv').onclick = () => save(name());
   if ($('ypPut')) $('ypPut').onclick = async () => { const b = $('ypPut'); b.disabled = true; try { const c = await paint(name()), f = await new Promise((q) => c.toBlob(q, 'image/jpeg', 0.88)); o.put(f, `${line(cur.k)} ${YOU[cur.k][3][cur.w]}`); } catch (e) { b.disabled = false; C.toast('카드를 만들지 못했어요. 한 번 더 눌러 주세요'); } };
