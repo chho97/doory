@@ -240,7 +240,7 @@ export function askBlock(id, name, after) {
 }
 export async function openBlockList() {
   C.openSheet('차단 목록', '차단을 풀면 다시 서로의 글이 보여요.', '<p class="muted">불러오는 중…</p>');
-  const ids = [...blocked()]; if (!ids.length) { C.sheetExtra.innerHTML = '<p class="muted">차단한 사람이 없어요.</p>'; return; }
+  const ids = [...blocked()]; if (!ids.length) { C.sheetExtra.innerHTML = '<div class="emS" style="--e:#e4e9fb" aria-hidden="true"><span class="sw sw-plant"></span><span class="sw sw-sofa"></span><span class="sw sw-lamp"></span></div><p class="scN">차단한 사람이 없어요.<br>불편한 사람은 그 방의 더 보기에서 차단할 수 있어요.</p>'; return; }
   let rooms = []; try { rooms = await Promise.all(ids.map((id) => C.store.getRoom(id).catch(() => null))); } catch (e) {}
   C.sheetExtra.innerHTML = `<div class="blkList">${ids.map((id, i) => `<div class="blk"><b>${C.esc((rooms[i] && rooms[i].name) || '알 수 없음')}</b><button class="btn" data-unb="${C.esc(id)}">차단 풀기</button></div>`).join('')}</div>`;
   for (const b of C.sheetExtra.querySelectorAll('[data-unb]')) b.onclick = async () => { try { await C.store.unblock(b.dataset.unb); C.state.blocked.delete(b.dataset.unb); openBlockList(); C.toast('차단을 풀었어요'); } catch (e) { C.toast('풀지 못했어요'); } };

@@ -40,6 +40,7 @@ function home() {
   for (const b of $('dyBox').querySelectorAll('[data-di]')) b.onclick = () => page(L[+b.dataset.di]);
 }
 function write(d, only, feel) {
+  if ($('wr')) return; // 두 번 눌려도 창은 하나만
   const s = S, o = d ? { body: d.body, feel: d.feel, weather: d.weather, paper: d.paper, vis: visOf(d) } : { body: '', feel: 0, weather: 0, paper: 0, vis: C.dv ? ['all', 'friends', 'me'].indexOf(C.dv().d) : 0, ...(draft() || {}), ...(only ? { vis: 2 } : {}), ...(feel ? { feel } : {}) }; let blob = null, had = d ? d.photo : null, busy = false;
   const row = (k, label, arr, draw) => `<div class="dwRow"><span id="dl_${k}">${label}</span><div role="group" aria-labelledby="dl_${k}">${arr.map((n, i) => (n ? `<button type="button" data-${k}="${i}" class="${o[k] === i ? 'on' : ''}" aria-pressed="${o[k] === i}" aria-label="${n}">${draw(i)}<span>${n}</span></button>` : '')).join('')}</div></div>`;
   const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.500" y="10.500" width="13" height="9" rx="2"/><path d="M8.500 10.500V8a3.500 3.500 0 017 0v2.500"/></svg>', DN = '<svg class="dn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg>';
