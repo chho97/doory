@@ -57,6 +57,7 @@ export async function openFeed(opts = {}) {
   C.$('feed').hidden = false; document.body.classList.add('feedOpen'); C.onFeed(true); startNewPoll();
   if (C.store.myHiddenPosts && C.state.me) { try { fd.hiddenMine = new Set(await C.store.myHiddenPosts()); } catch (e) { fd.hiddenMine = new Set(); } }
   await render(opts.startId);
+  if (opts.cm && fd.open) setTimeout(() => { const a = fd.open && C.$('fdList').querySelector(`[data-pid="${CSS.escape(String(opts.startId))}"]`), b = a && a.querySelector('[data-cm]'); if (b) b.click(); }, 700);
   if (opts.back && fd.open && fd.mode === 'one' && C.state.me) { const a = C.$('fdList').querySelector('.fdItem'); if (a) { const lb = a.querySelector('[data-like]'); if (opts.back === 2 && lb && lb.getAttribute('aria-pressed') !== 'true') lb.click(); setTimeout(() => { if (fd.open && a.isConnected) a.querySelector('[data-cm]').click(); }, 900); } }
 }
 let lastBurstAt = 0;
