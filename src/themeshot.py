@@ -11,7 +11,7 @@ o='''    b=await p.chromium.launch(executable_path="/usr/bin/google-chrome",args
     for n,k in enumerate(keys):
       u=await A.evaluate("""async(k)=>{const D=__doory,P=D.PRESETS[k],m=D.state.me,w={type:'_wear',...D._fx(k),x:0,z:0,r:0,big:1,fs:D.LVL._fs[k]||"",hs:D.TS[k]||'cloudy',hm:D.TH[k]||'basic',wr:D.TW[k]||'tint'};if(P){m.wall=P.wall;m.floor=P.floor;Object.assign(w,{curtain:P.curtain||'',area:P.area||0,glow:P.glow||'none'});m.items=[...P.items.map(x=>({...x})),w]}else{m.wall='sky';m.floor='wood';m.items=[...D.starter(),w]}const bl=await D.shootLook();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(bl)})}""",k)
       im=Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).convert('RGB').resize((168,168),Image.LANCZOS).crop((0,20,168,152)); out.paste(im,(168*n,0)); Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).convert('RGB').save('/tmp/th_%s.png'%k)
-    out.save('/tmp/themes.new.png'); (KS is None) and out.save('furn.themes10.webp',quality=86,method=6); o2=Image.new('RGB',(168*15,264)); o2.paste(out.crop((0,0,168*15,132)),(0,0)); o2.paste(out.crop((168*15,0,168*30,132)),(0,132)); o2.save('/tmp/T.jpg'); print(len(keys),er); await b.close()
+    out.save('/tmp/themes.new.png'); (KS is None) and out.save('furn.themes11.webp',quality=86,method=6); o2=Image.new('RGB',(168*15,264)); o2.paste(out.crop((0,0,168*15,132)),(0,0)); o2.paste(out.crop((168*15,0,168*30,132)),(0,132)); o2.save('/tmp/T.jpg'); print(len(keys),er); await b.close()
 asyncio.run(main())
 '''
 exec(H+o)

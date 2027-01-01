@@ -1,6 +1,6 @@
-// Day 605: 새 집 모양 네 가지 — 필름 카메라 집, 캠핑카, 떡볶이 그릇 분식집, 옥상집
+// Day 605: 새 집 모양 — 필름 카메라 집, 캠핑카, 떡볶이 그릇 분식집, 옥상집, (Day 606) 만화책 집, 오락기 집, 미러볼 클럽
 import * as THREE from 'three';
-export const HOUSES3 = { camera: '필름 카메라 집', van: '캠핑카', bunsik: '떡볶이 분식집', rooftop: '빨랫줄 옥상집' };
+export const HOUSES3 = { camera: '필름 카메라 집', van: '캠핑카', bunsik: '떡볶이 분식집', rooftop: '빨랫줄 옥상집', book: '만화책 집', arcade: '오락기 집', disco: '미러볼 클럽' };
 export function parts3(kind, { k, both, front, A, e, L, mid, W, H, T, rnd }) {
   const bx = (b, along, y, deep) => (b ? [along, y, deep] : [deep, y, along]), bar = (b, l, h, d, c, P, r = 0.05) => k.box(...bx(b, l, h, d), c, ...P, r);
   const disc = (r, d, c, P, b, glow, n = 26) => k.cyl(r, r, d, c, ...P, b ? Math.PI / 2 : 0, 0, b ? 0 : Math.PI / 2, n, glow);
@@ -60,5 +60,39 @@ export function parts3(kind, { k, both, front, A, e, L, mid, W, H, T, rnd }) {
     // 모서리의 파란 물탱크
     const X = W - 0.1; for (const [x, z] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) k.cyl(0.1, 0.1, 0.9, '#8f9ab0', X + x, H + 1.7, X + z, 0, 0, 0, 8); k.cyl(1.75, 1.75, 0.16, '#a8b2c6', X, H + 2.1, X, 0, 0, 0, 30); k.cyl(1.5, 1.6, 2.3, '#4f8fe0', X, H + 3.3, X, 0, 0, 0, 34); for (const y of [3.1, 3.9, 4.7]) k.cyl(1.64, 1.64, 0.14, '#3f7bcb', X, H + y - 0.6, X, 0, 0, 0, 34); k.cyl(0.5, 1.56, 0.62, '#6aa5ee', X, H + 4.74, X, 0, 0, 0, 34); k.cyl(0.4, 0.4, 0.26, '#3f7bcb', X, H + 5.14, X, 0, 0, 0, 20);
     front((p, b) => { const n = 18, s = L / n; for (let j = 0; j < 4; j++) for (let i = 0; i < n; i++) brick(b, s - 0.05, 0.36, 0.5, B[Math.floor(rnd() * 4)], p(A + (i + 0.5 + (j % 2 ? 0.25 : -0.05)) * s, -0.42 - j * 0.4, 0.02)); bar(b, L + 0.3, 0.2, 0.66, '#efe6d6', p(mid, -0.14, 0.06), 0.06); for (const u of [0.2, 0.5, 0.8]) { const t = A + L * u; bar(b, 1.5, 0.9, 0.6, '#efe6d6', p(t, -1.05, 0.06), 0.06); bar(b, 1.2, 0.64, 0.66, '#ffe9a0', p(t, -1.05, 0.06), 0.05); bar(b, 0.08, 0.64, 0.7, '#ffffff', p(t, -1.05, 0.06), 0.02); } });
+  } else if (kind === 'book') {
+    const C = ['#ff6b5e', '#ffc53d', '#4f8fe0', '#3fae7a', '#ff9fb8', '#8a6fe0', '#fff3d6', '#ff8f4a'], PG = '#fffaf0';
+    both((p, b) => { bar(b, L + 0.5, 0.26, 1.3, '#8a5434', p(mid, H + 0.12), 0.08);
+      // 벽 위에 꽂힌 만화책들
+      let x = A + 1.7, n = 0; while (x < e - 0.9) { const w = 0.34 + rnd() * 0.3, h = 1.5 + rnd() * 1.1, c = C[Math.floor(rnd() * C.length)], tl = n % 7 === 6 ? (b ? -0.2 : 0.2) : 0; const P = p(x + w / 2 + (tl ? 0.18 : 0), H + 0.25 + h / 2); k.box(...bx(b, w, h, 1), c, ...P, 0.05, b ? 0 : tl, 0, b ? tl : 0); if (!tl) { brick(b, w * 0.72, 0.16, 1.04, '#ffffff', p(x + w / 2, H + 0.25 + h * 0.78)); brick(b, w * 0.5, 0.3, 1.04, c === '#fff3d6' ? '#ff6b5e' : '#fff3d6', p(x + w / 2, H + 0.25 + h * 0.3)); } x += w + (tl ? 0.5 : 0.05); n++; }
+      // 눕혀 쌓은 책
+      for (let i = 0; i < 3; i++) { bar(b, 1.5 - i * 0.16, 0.3, 1.1, C[(i * 3 + (b ? 1 : 0)) % 6], p(A + 0.7 + i * 0.05, H + 0.42 + i * 0.32), 0.05); brick(b, 1.34 - i * 0.16, 0.18, 1.14, PG, p(A + 0.76 + i * 0.05, H + 0.42 + i * 0.32)); } });
+    // 모서리의 '펑!' 말풍선
+    const X = W + 0.3, Y = H + 3.1, star = (r0, r1, d, c, o, glow) => { const s = new THREE.Shape(); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, r = (i % 2 ? r0 : r1) * (i % 4 ? 1 : 1.12); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * 1.18, Math.sin(a) * r); } s.closePath(); k.put(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }), c, X + o, Y, X + o, 0, Math.PI / 4, 0, 1, glow); };
+    star(1.5, 2.25, 0.3, '#26213a', 0, false); star(1.34, 2.02, 0.34, '#ffd23f', 0.03, true); k.box(0.46, 1.5, 0.3, '#ff4b4b', X + 0.4, Y + 0.32, X + 0.4, 0.14, 0, Math.PI / 4, 0.1); k.ball(0.28, '#ff4b4b', X + 0.42, Y - 0.82, X + 0.42); k.cyl(0.1, 0.1, 1.4, '#8a5434', X + 0.05, H + 0.9, X + 0.05, 0, 0, 0, 8);
+    // 앞면은 눕힌 책 두 권
+    front((p, b) => { for (const [y, c, d] of [[-0.62, '#ff6b5e', 0.1], [-1.5, '#4f8fe0', -0.06]]) { bar(b, L + 0.5, 0.16, 0.7, c, p(mid, y + 0.4, d), 0.05); bar(b, L + 0.5, 0.16, 0.7, c, p(mid, y - 0.34, d), 0.05); bar(b, L + 0.3, 0.6, 0.52, PG, p(mid, y + 0.03, d), 0.03); for (let i = 0; i < 4; i++) brick(b, L + 0.26, 0.025, 0.55, '#e3d9c4', p(mid, y - 0.17 + i * 0.13, d)); } bar(b, 0.44, 1.5, 0.08, '#ffc53d', p(A + L * 0.3, -1.1, 0.5), 0.03); });
+  } else if (kind === 'arcade') {
+    const D = '#3b2a78', D2 = '#2b1e5c', N1 = '#ff4fb4', N2 = '#45e6ff', HEART = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'], KEY = ['01110000000', '11011000000', '10001111111', '11011000101', '01110000101'], CAT = ['100000001', '110000011', '111111111', '101111101', '111101111', '111111111', '011111110'], STAR = ['0001000', '0001000', '1111111', '0111110', '0011100', '0110110', '0100010'];
+    both((p, b) => { bar(b, L + 0.5, 2.1, 1, D, p(mid, H + 1, -0.05), 0.2); bar(b, L + 0.3, 1.5, 0.2, '#171033', p(mid, H + 1, 0.42), 0.1); for (const [y, c] of [[H + 1.92, N1], [H + 0.1, N2]]) k.cyl(0.07, 0.07, L + 0.3, c, ...p(mid, y, 0.52), b ? 0 : Math.PI / 2, 0, b ? Math.PI / 2 : 0, 8, true);
+      const px = (M, t0, c, s) => M.forEach((row, j) => [...row].forEach((v, i) => { if (v === '1') k.put(new THREE.BoxGeometry(...bx(b, s * 0.94, s * 0.94, 0.08)), c, ...p(t0 + (b ? i : row.length - 1 - i) * s, H + 1.5 - j * s, 0.55), 0, 0, 0, 1, true); }));
+      px(HEART, A + L * 0.3, N1, 0.17); px(KEY, A + L * 0.44, '#ffe14d', 0.16); px(CAT, A + L * 0.66, N2, 0.15); px(STAR, A + L * 0.85, '#7dff9a', 0.16); });
+    // 모서리의 큰 조이스틱
+    const X = W + 0.2; k.cyl(1.9, 2.15, 0.7, D2, X, H + 2.1, X, 0, 0, 0, 36); k.cyl(1.94, 1.94, 0.1, N2, X, H + 2.46, X, 0, 0, 0, 36, true); k.cyl(0.95, 1.2, 0.42, '#8f9ab0', X, H + 2.66, X, 0, 0, 0, 28); k.cyl(0.24, 0.28, 1.9, '#dfe4ee', X + 0.22, H + 3.6, X + 0.22, 0.14, 0, -0.14, 16); k.put(new THREE.SphereGeometry(0.98, 28, 20), '#ff3d4f', X + 0.42, H + 4.9, X + 0.42); k.ball(0.2, '#ffd0d4', X + 1.1, H + 5.35, X + 0.85, 1, true);
+    // 앞면은 조작판: 단추·작은 조이스틱·동전 구멍
+    front((p, b) => { bar(b, L + 0.5, 1.1, 0.7, D, p(mid, -0.68, 0.06), 0.18); bar(b, L + 0.3, 0.6, 0.6, D2, p(mid, -1.45, -0.04), 0.14); k.cyl(0.06, 0.06, L + 0.4, N1, ...p(mid, -0.16, 0.42), b ? 0 : Math.PI / 2, 0, b ? Math.PI / 2 : 0, 8, true); k.cyl(0.06, 0.06, L + 0.4, N2, ...p(mid, -1.2, 0.42), b ? 0 : Math.PI / 2, 0, b ? Math.PI / 2 : 0, 8, true); const BC = ['#ff4b5c', '#ffd23f', '#45e6ff', '#7dff9a']; for (const u of [0.14, 0.5, 0.86]) { const t = A + L * u; for (let i = 0; i < 4; i++) { disc(0.27, 0.2, '#171033', p(t - 0.1 + i * 0.66, -0.68 + (i % 2) * 0.16, 0.42), b, false, 18); disc(0.21, 0.3, BC[i], p(t - 0.1 + i * 0.66, -0.68 + (i % 2) * 0.16, 0.44), b, true, 18); } disc(0.34, 0.16, '#8f9ab0', p(t - 1, -0.68, 0.42), b, false, 18); k.cyl(0.07, 0.07, 0.6, '#dfe4ee', ...p(t - 1, -0.68, 0.72), b ? Math.PI / 2 : 0, 0, b ? 0 : Math.PI / 2, 8); k.ball(0.24, '#ff3d4f', ...p(t - 1, -0.68, 1.06)); }
+      for (const u of [0.32, 0.68]) { bar(b, 0.9, 0.5, 0.64, '#c9ccd8', p(A + L * u, -1.48, 0), 0.06); bar(b, 0.1, 0.32, 0.7, '#171033', p(A + L * u - 0.14, -1.48, 0), 0.02); disc(0.13, 0.7, '#ffd23f', p(A + L * u + 0.2, -1.48, 0), b, true, 14); } });
+  } else if (kind === 'disco') {
+    const NC = ['#ff4fb4', '#ff8f3d', '#ffe14d', '#5dffa0', '#45e6ff', '#9b7bff'], M = '#2a2146';
+    both((p, b) => { bar(b, L + 0.5, 0.5, 0.9, M, p(mid, H + 0.24), 0.12); k.cyl(0.07, 0.07, L + 0.3, '#ffe9a0', ...p(mid, H + 0.24, 0.5), b ? 0 : Math.PI / 2, 0, b ? Math.PI / 2 : 0, 8, true);
+      // 소리 막대
+      const n = 15, s = L * 0.56 / n, hs = [3, 5, 4, 7, 6, 8, 5, 7, 9, 6, 8, 5, 6, 4, 3]; for (let i = 0; i < n; i++) for (let j = 0; j < hs[(i + (b ? 0 : 5)) % n]; j++) k.put(new THREE.BoxGeometry(...bx(b, s * 0.74, 0.2, 0.36)), NC[j < 3 ? 4 : j < 5 ? 3 : j < 7 ? 2 : 0], ...p(A + L * 0.24 + (i + 0.5) * s, H + 0.68 + j * 0.27), 0, 0, 0, 1, true);
+      // 큰 스피커
+      const t = A + L * 0.9; bar(b, 2.1, 3.1, 1.1, '#3a3158', p(t, H + 2), 0.16); for (const [y, r] of [[1.35, 0.78], [2.85, 0.46]]) { disc(r, 0.2, '#171033', p(t, H + y, 0.52), b); disc(r * 0.74, 0.26, '#6a5f8e', p(t, H + y, 0.52), b); disc(r * 0.34, 0.34, NC[b ? 0 : 4], p(t, H + y, 0.53), b, true); } });
+    // 모서리의 미러볼
+    const X = W + 0.35, Y = H + 3, R = 1.75; k.put(new THREE.SphereGeometry(R * 0.97, 24, 18), '#8d93b8', X, Y, X); k.cyl(0.9, 1.2, 0.6, M, X, H + 0.85, X, 0, 0, 0, 24); k.cyl(0.2, 0.2, 0.5, '#dfe4ee', X, H + 1.25, X, 0, 0, 0, 12);
+    for (let j = 1; j < 13; j++) { const th = j * Math.PI / 13, m = Math.max(4, Math.round(Math.sin(th) * 24)); for (let i = 0; i < m; i++) { const a = (i + (j % 2) * 0.5) * 6.2832 / m, sx = Math.sin(th) * Math.sin(a), sy = Math.cos(th), sz = Math.sin(th) * Math.cos(a); if (sx + sz < -0.35) continue; const o = new THREE.Object3D(); o.lookAt(sx, sy, sz); const q = rnd(), lit = q < 0.34; k.put(new THREE.BoxGeometry(0.37, 0.37, 0.06), lit ? (q < 0.14 ? '#ffffff' : NC[Math.floor(rnd() * 6)]) : ['#e6e9f7', '#c3c9e6', '#a9b0d6'][Math.floor(rnd() * 3)], X + sx * R, Y + sy * R, X + sz * R, o.rotation.x, o.rotation.y, o.rotation.z, 1, lit); } }
+    for (const [dx, dy, dz, r] of [[2.1, 1.5, 0.6, 0.34], [0.5, 1.9, 1.9, 0.26]]) { k.put(new THREE.OctahedronGeometry(r, 0), '#ffffff', X + dx, Y + dy, X + dz, 0, 0, 0, [0.5, 1.5, 0.5], true); k.put(new THREE.OctahedronGeometry(r, 0), '#ffffff', X + dx, Y + dy, X + dz, 0, Math.PI / 4, 0, [1.5, 0.5, 0.5], true); }
+    front((p, b) => { bar(b, L + 0.5, 1.9, 0.4, M, p(mid, -1.05, 0), 0.1); bar(b, L + 0.5, 0.14, 0.6, '#ffe9a0', p(mid, -0.12, 0.06), 0.04); const n = 12, s = L / n; for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) k.put(new THREE.BoxGeometry(...bx(b, s - 0.16, 0.66, 0.46)), NC[(i * 2 + j * 3 + (b ? 1 : 0)) % 6], ...p(A + (i + 0.5) * s, -0.62 - j * 0.82, 0.02), 0, 0, 0, 1, true); });
   }
 }
