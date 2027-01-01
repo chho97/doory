@@ -1069,7 +1069,7 @@ async function openNotes() {
     catch (e) { b.disabled = false; toast('쪽지를 떼지 못했어요'); }
   };
   for (const b of sheetExtra.querySelectorAll('[data-nrep]')) b.onclick = () => askReport('note', b.dataset.nrep, '이 쪽지');
-  const jn = document.getElementById('joinFromNote'); if (jn) jn.onclick = () => joinFirst(r.id, '이름만 정하면 바로 쪽지를 남길 수 있어요', 'note');
+  const jn = document.getElementById('joinFromNote'); if (jn) jn.onclick = () => joinFirst(r.id, '이름만 정하면 바로 쪽지가 붙어요', $('noteInput') && $('noteInput').value.trim() ? 'noteGo' : 'note');
   for (const b of sheetExtra.querySelectorAll('[data-stk]')) b.onclick = () => { const i = $('noteInput'); if (!i) return; if (i.value.length + 2 <= 40) i.value += b.dataset.stk; i.focus(); };
   const ni = $('noteInput'); let np = null;
   if (ni && !state.me) { np = $('npP'); ni.addEventListener('input', () => { if (/\n/.test(ni.value)) ni.value = ni.value.replace(/\n+/g, ' '); }); }
@@ -2780,7 +2780,7 @@ function heySheet(f) { let k = 0; const nm = esc(f.name), bt = heyBeat(f.id), HE
     try { await store.requestIlchon(f.id, ''); state.ilchon = await store.myIlchons(); } catch (e) { /* 이미 신청했으면 쪽지만 */ }
     if (window.__st) window.__st(bt ? '9 겨룬 친구에게 결과 알림' : '9 초대한 친구에게 인사'); setTimeout(() => todoMark('hello'), 4500); sheet.classList.remove('open'); confetti(); finale({ tag: '인사를 보냈어요', big: `${nm}님에게`, sub: '답이 오면 새 소식으로 알려 줄게요', n: 16 }); setTimeout(askBackPost, 6000); }; }
 // Day 333: 쪽지·선물·열쇠친구를 하려다 방을 만들었으면, 돌아가서 하려던 창을 바로 열어요
-function resumeAct(a) { let n = 0; const t = setInterval(() => { const r = visiting(); if (n++ > 40 || !state.me) return clearInterval(t); if (!r || r.id !== a.id || view !== 'surf' || !owner) return; clearInterval(t); setTimeout(() => { if (visiting() !== r && (visiting() || {}).id !== a.id || view !== 'surf' || sheet.classList.contains('open')) return; if (a.k === 'note') openNotes(); else if (a.k === 'say') openSay(); else if (a.k === 'stay') openStay(r); else if (a.k === 'il') ilchonAction(r); else if (a.k === 'gift') GF.send(r); else if (a.k === 'trick') TR.open(r); }, 1400); }, 300); }
+function resumeAct(a) { let n = 0; const t = setInterval(() => { const r = visiting(); if (n++ > 40 || !state.me) return clearInterval(t); if (!r || r.id !== a.id || view !== 'surf' || !owner) return; clearInterval(t); setTimeout(() => { if (visiting() !== r && (visiting() || {}).id !== a.id || view !== 'surf' || sheet.classList.contains('open')) return; if (a.k === 'note') openNotes(); else if (a.k === 'noteGo') openNotes().then(() => setTimeout(() => { const f = $('noteForm'), i = $('noteInput'); if (f && i && i.value.trim() && sheet.classList.contains('open')) f.requestSubmit(f.querySelector('.npGo')); }, 1100)); else if (a.k === 'say') openSay(); else if (a.k === 'stay') openStay(r); else if (a.k === 'il') ilchonAction(r); else if (a.k === 'gift') GF.send(r); else if (a.k === 'trick') TR.open(r); }, 1400); }, 300); }
 function joinFirst(returnTo, why, then) { closeTown(); state.from = null; state.then = then && returnTo ? { id: returnTo, k: then } : null;
   state.returnTo = returnTo === 'salon' ? null : returnTo || null; state.toSalon = returnTo === 'salon'; state.salon = false; sheet.classList.remove('open');
   view = 'onboard'; obStep = draftStep || 1; const again = draftStep > 0; draftStep = 0; rebuild(); toast(again ? '고르던 미니미와 방을 그대로 두었어요' : why || '먼저 내 방을 만들어요');
