@@ -1,5 +1,6 @@
 """친구에게 보내는 가벼운 놀이 쪽(3D 없이 바로 열림): python3 gamepage.py → fish.html, ten.html, yut.html, card.html, letter.html, luck.html"""
 INVS=open('invshim.js',encoding='utf-8').read()
+INVC=(lambda c,s:s.replace('__U__',__import__('json').dumps(c['supabaseUrl'])).replace('__K__',__import__('json').dumps(c['supabaseKey'])))(__import__('json').load(open('config.json')),open('invcard.js',encoding='utf-8').read())
 import re,base64,io,json
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -167,7 +168,7 @@ try{{if(Object.keys(localStorage).some(function(k){{return /^sb-.*auth-token/.te
 </head>
 <body><div id="c" aria-hidden="true"></div><main><a class="bk" id="bk" href="./?r={g}">‹ 도어리</a><header><img alt="도리" src="data:image/webp;base64,{DORI}"><p id="D">{x['say']}</p></header><section><h1>{x['h']}</h1>{x['body']}<div id="R" aria-live="polite"></div></section><a class="dc" href="./?r={g}"><img alt="" width="84" height="84" src="data:image/webp;base64,{DCT}"><span><b>도어리 구경하기</b><small>내 방을 꾸미고 이웃과 노는 동네예요</small></span><i aria-hidden="true">›</i></a><p class="m"><a href="privacy.html">개인정보 안내</a></p>{MORE(g)}</main>
 <script>(function(){{var G='{g}',N='{x['n']}',A={x['a']};{x['T']}{x['W']}
-{JS}{x['js']}}})()</script>{'<script>'+x['x']+'</script>' if x.get('x') else ''}
+{JS}{x['js']}}})()</script><script>{INVC}</script>{'<script>'+x['x']+'</script>' if x.get('x') else ''}
 </body>
 </html>
 '''
