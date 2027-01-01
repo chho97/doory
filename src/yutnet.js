@@ -14,13 +14,13 @@ export function connect(cfg, code, me, n, h, kind = 'yut') {
   const N = { code, role, me, peer: null, g: 0, st: 'h', n, L: [], used: 0, on: false, closed: false }; let ws = null, ref = 1, hb = null, beat = null, seen = 0, joined = false, retry = 0, pid = null, started = false, emoAt = 0;
   const topic = `realtime:${kind}:` + code, raw = (t, e, p) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic: t, event: e, payload: p, ref: String(ref++), join_ref: '1' })); };
   const send = (ev, d) => joined && raw(topic, 'broadcast', { type: 'broadcast', event: ev, payload: { f: id, ...d } });
-  const hello = (re) => send('hi', { re: re ? 1 : 0, r: role, name: me.name, pic: me.pic || '', g: N.g, st: N.st, n: N.n, k: N.L.length }), pulse = () => { if (!h.alive()) return N.close(); if (!pid) return hello(); send('hb', { g: N.g, k: N.L.length }); if (N.x) N.tell(); const on = Date.now() - seen < 12000; if (on !== N.on) { N.on = on; h.state(on); } };
+  const hello = (re) => send('hi', { re: re ? 1 : 0, r: role, name: me.name, pic: me.pic || '', u: me.u || '', g: N.g, st: N.st, n: N.n, k: N.L.length }), pulse = () => { if (!h.alive()) return N.close(); if (!pid) return hello(); send('hb', { g: N.g, k: N.L.length }); if (N.x) N.tell(); const on = Date.now() - seen < 12000; if (on !== N.on) { N.on = on; h.state(on); } };
   const again = (g) => { N.g = g; N.L = []; N.used = 0; N.st = N.lost || 'h'; h.ready(); };
   const fill = (k) => { if (k < N.L.length) send('log', { g: N.g, i: k, A: N.L.slice(k, k + 60) }); };
   function got(ev, d) {
     if (!d || typeof d.f !== 'string' || d.f === id || N.closed) return;
     if (ev === 'hi') { if (d.r === role || (d.r !== 'h' && d.r !== 'g')) return; if (pid && pid !== d.f) { if (role === 'h') send('full', { to: d.f }); return; }
-      const first = !pid; pid = d.f; seen = Date.now(); N.on = true; N.peer = { name: name1(d.name), pic: PIC.test(d.pic) && d.pic !== me.pic ? d.pic : '' }; if (!d.re) hello(true);
+      const first = !pid; pid = d.f; seen = Date.now(); N.on = true; N.peer = { u: /^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(d.u || '') ? d.u : '', name: name1(d.name), pic: PIC.test(d.pic) && d.pic !== me.pic ? d.pic : '' }; if (!d.re) hello(true);
       const dk = Math.max(0, d.k | 0), dg = Math.max(0, d.g | 0); if (dg > N.g || (dg === N.g && !N.L.length && (dk > 0 || role === 'g'))) { if (dg > N.g) { N.L = []; N.used = 0; started = false; } N.g = dg; N.st = d.st === 'g' ? 'g' : 'h'; N.n = d.n === 4 ? 4 : 2; }
       if (!started) { started = true; h.ready(); } else if (first) h.state(true); else h.state(true); if (dg === N.g) fill(dk); send('hb', { g: N.g, k: N.L.length }); return; }
     if (ev === 'full') { if (d.to === id && !pid) h.full(); return; }
