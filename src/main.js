@@ -2448,7 +2448,18 @@ async function nbHint() { if (!state.me || MV.on() || view !== 'me' || townOn() 
 async function newNeighbors() { await loadOthers(); return state.others.filter((x) => isNewRoom(x) && !state.blocked.has(x.id)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 8); }
 function awayDigest() {
   const last = +(pref('lastOpen') || 0), now = Date.now(); setPref('lastOpen', String(now)); if (!last || now - last < 3 * 36e5) return;
-  let n = 0; const go = () => { if (!state.me || n++ > 25) return; if (view !== 'me' || townOn() || petCam || GD.moving() || document.hidden || invQ || sheet.classList.contains('open') || document.getElementById('termsBar')) return void setTimeout(go, 3000); if (!awaySheet(last) && n < 9) setTimeout(go, 3000); }; setTimeout(go, 5500);
+  const nwsDue = newsDue(); let n = 0; const go = () => { if (!state.me || n++ > 25) return; if (view !== 'me' || townOn() || petCam || GD.moving() || document.hidden || invQ || sheet.classList.contains('open') || document.getElementById('termsBar')) return void setTimeout(go, 3000); if (awaySheet(last)) return; if (n < (nwsDue ? 9 : 4)) return void setTimeout(go, 3000); if (!nwsDue && now - last > 20 * 36e5) awayTown(last); }; setTimeout(go, 5500);
+}
+// Day 601: 내 소식이 하나도 없어도 — 그사이 바뀐 이웃 방과 새로 이사 온 이웃을 사진으로 보여 줘요
+async function awayTown(last) {
+  try { await loadOthers(); } catch (e) { return; }
+  const L = state.others.filter((x) => !x.sample && !x.salon && !state.blocked.has(x.id) && ((x.createdAt || 0) > last || (x.updatedAt || 0) > last)).map((x) => [isFriend(x.id) ? 0 : (x.createdAt || 0) > last ? 1 : 2, x]).sort((a, b) => a[0] - b[0] || (b[1].updatedAt || 0) - (a[1].updatedAt || 0)).slice(0, 3);
+  if (!L.length || view !== 'me' || townOn() || petCam || GD.moving() || document.hidden || sheet.classList.contains('open') || document.getElementById('termsBar')) return;
+  const gone = Math.floor((Date.now() - last) / 864e5), TAG = ['열쇠친구 방이 바뀌었어요', '새로 이사 왔어요', '방이 바뀌었어요'];
+  openSheet(L.some((x) => x[0] === 1) ? '그사이 새 이웃이 왔어요' : '그사이 이웃 방이 달라졌어요', `${gone > 0 ? `${gone}일 만이에요. ` : ''}눌러서 구경 가 봐요.`, `<div class="bkG n${L.length}">${L.map(([k, x], i) => `<button type="button" data-bk="${i}" class="at${k}"><span class="bkP"><i class="skel"></i></span><b>${esc(x.name)}</b><small>${TAG[k]}</small></button>`).join('')}</div><div class="whA"><button type="button" id="bkNo">내 방에 있을게요</button></div>`);
+  if (window.__st) window.__st('10 돌아와서 바뀐 이웃 방 봄'); const go = (x) => { sheet.classList.remove('open'); enterRoomById(x.id); };
+  for (const b of sheetExtra.querySelectorAll('[data-bk]')) b.onclick = () => go(L[+b.dataset.bk][1]); $('bkNo').onclick = () => sheet.classList.remove('open');
+  for (let i = 0; i < L.length; i++) { await new Promise((ok) => setTimeout(ok, i ? 120 : 500)); const q = sheetExtra.querySelector(`[data-bk="${i}"] .bkP`); if (!q || !sheet.classList.contains('open') || view !== 'me') return; try { const [u] = await shootRooms([L[i][1]]); if (u && q.isConnected) { const im = new Image(); im.alt = ''; im.src = u; q.replaceChildren(im); } } catch (e) { q.replaceChildren(); } }
 }
 // Day 600: 돌아왔을 때 — 글자 한 줄 대신, 들렀던 이웃이 서 있는 장면과 바로 눌러 가는 소식
 function awaySheet(last) {
