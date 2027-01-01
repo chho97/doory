@@ -298,9 +298,8 @@ export async function listFeed({ owner, owners, group, kind, limit = 20, before,
   if (owners) { if (!owners.length) return []; q = q.in('owner', owners.slice(0, 200)); }
   q = onlyIds ? q : group ? q.eq('group_id', group) : owner || tag || owners ? q : q.is('group_id', null);
   const rows = must(await q); const ids = rows.map((r) => r.id);
-  const pl = {}, pi = rows.filter((r) => (r.poll || []).length).map((r) => r.id); if (pi.length) try { Object.assign(pl, await pollCounts(pi)); } catch (e) {}
-  const mine = ids.length && uid ? must(await sbc().from('post_likes').select('post_id').eq('liker', uid).in('post_id', ids)).map((r) => r.post_id) : [];
-  const names = await namesOf(rows.map((r) => r.owner));
+  const pi = rows.filter((r) => (r.poll || []).length).map((r) => r.id);
+  const [pl, mine, names] = await Promise.all([pi.length ? pollCounts(pi).catch(() => ({})) : {}, ids.length && uid ? sbc().from('post_likes').select('post_id').eq('liker', uid).in('post_id', ids).then((x) => must(x).map((r) => r.post_id)) : [], namesOf(rows.map((r) => r.owner))]); // 셋을 한꺼번에 물어 빨리 보여 줘요
   return rows.map((r) => ({ topic: r.topic || '', aud: r.audience, poll: r.poll || [], votes: pl[r.id] || null, id: r.id, owner: r.owner, kind: r.kind, url: r.path ? mediaUrl(r.path) : '', path: r.path, pics: (r.pics || []).map(mediaUrl), picPaths: r.pics || [], deco: r.deco || {}, thumb: r.thumb || '', thumbUrl: r.thumb ? mediaUrl(r.thumb) : '', caption: r.caption, group: r.group_id, friendsOnly: r.audience === 'friends', bgm: r.bgm || '', tags: (names[r.owner] || {}).tags || [], at: Date.parse(r.created_at), likes: (r.post_likes[0] || {}).count || 0, comments: (r.post_comments[0] || {}).count || 0, liked: mine.includes(r.id), name: (names[r.owner] || {}).name || '이웃', shirt: (names[r.owner] || {}).shirt, hair: (names[r.owner] || {}).hair }));
 }
 export async function setAudience(id, aud) { must(await sbc().from('posts').update({ audience: aud === 'friends' ? 'friends' : 'all' }).eq('id', id).eq('owner', uid)); }
