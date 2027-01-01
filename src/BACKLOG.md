@@ -1944,3 +1944,8 @@
 - house3.js: 새 집 모양 네 가지(필름 카메라 집 camera, 캠핑카 van, 떡볶이 분식집 bunsik, 빨랫줄 옥상집 rooftop). 이제 집 모양 21가지. 문 모양 짝(doors.js BY)도 연결. 삼각형 2.5만~5.2만(벽돌은 BoxGeometry로 가볍게).
 - 시작 방: 사진관→camera, 캠핑→'캠핑카 여행' van, 분식 골목→bunsik, 할머니 댁→'할머니 댁 옥상' rooftop(노을). furn.themes10.webp. 목록 그림 poster-u-hm-*.webp(202×180, themeshot 그림에서 줄임).
 - 남은 닮은 짝: 새해 아침·한옥 사랑채, 공룡·캠핑장의 밤(나무 집), 놀이공원·파티룸(천막), 교실·만화방·포근한 방(뾰족 지붕), 게이머·우주 기지.
+
+## Day 606 (1/2 아침)
+- house3.js에 만화책 집 book, 오락기 집 arcade, 미러볼 클럽 disco. 집 모양 24가지. 시작 방: 만화방·게이머·별밤 파티룸에 적용. furn.themes11.webp.
+- 오락기 간판 도트는 직접 만든 열쇠·하트·별·고양이(남의 게임 캐릭터 금지).
+- 이미 방이 있는 사람에게 '새 집 모양이 나왔어요' 한 번(openNewHomes, pref hm0102, HM_AT 전 가입자, 30일). 그사이 소식 창이 뜬 날엔 안 뜸(newsPop.hold). 시험 shot809.
