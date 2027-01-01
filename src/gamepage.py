@@ -1,4 +1,5 @@
 """친구에게 보내는 가벼운 놀이 쪽(3D 없이 바로 열림): python3 gamepage.py → fish.html, ten.html, yut.html, card.html, letter.html, luck.html"""
+INVS=open('invshim.js',encoding='utf-8').read()
 import re,base64,io,json
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -159,6 +160,7 @@ for g,x in P.items():
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="{BG}">
 <link rel="icon" href="icon-192.png">
+<script>{INVS}</script>
 <script>// 방이 있는 사람은 점수가 남는 도어리 안에서
 try{{if(Object.keys(localStorage).some(function(k){{return /^sb-.*auth-token/.test(k)}})&&localStorage.getItem('doory.myroom')){'window.__own=1;throw 0;' if g in('letter','luck','pair','bok') else ''}var _q=new URLSearchParams(location.search);location.replace('./?play={'fish' if g=='fishduo' else g}&v='+(parseInt(_q.get('v'),10)||0)+(/^[a-z2-9]{{8}}$/.test(_q.get('r')||'')?'&yr='+_q.get('r'):''))}}catch(e){{}}</script>
 <style>@font-face{{font-family:J;src:url(data:font/woff2;base64,{f}) format('woff2')}}{CSS}{x.get('css','').replace('Jua','J') if g in ('yut','fishduo') else x.get('css','')}</style>
