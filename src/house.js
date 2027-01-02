@@ -4,7 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { HOUSES2, parts2 } from './house2.js';
 import { HOUSES3, parts3 } from './house3.js';
-export const HOUSES = { basic: '네모 방', ...HOUSES3, ...HOUSES2, glass: '유리 온실', hanok: '기와 한옥', attic: '뾰족 다락방', castle: '돌 성', tree: '나무 위 집', cloud: '구름섬', ship: '우주선', cake: '케이크집' };
+import { HOUSES4, parts4 } from './house4.js';
+export const HOUSES = { basic: '네모 방', ...HOUSES4, ...HOUSES3, ...HOUSES2, glass: '유리 온실', hanok: '기와 한옥', attic: '뾰족 다락방', castle: '돌 성', tree: '나무 위 집', cloud: '구름섬', ship: '우주선', cake: '케이크집' };
 export const houseOf = (r) => { const w = r && !r.salon && Array.isArray(r.items) ? r.items.find((d) => d && d.type === '_wear') : null; return w && HOUSES[w.hm] ? w.hm : 'basic'; };
 function kit() {
   const L = [], E = [], O = new THREE.Object3D(), C = new THREE.Color();
@@ -18,6 +19,7 @@ export function houseParts(kind, { N, H, T, G }) {
   // 두 벽을 따라 같은 것을 놓아요: f(벽 위 자리, 놓는 함수)
   const both = (f) => { f((t, y, o = 0) => [W + o, y, t], 0); f((t, y, o = 0) => [t, y, W + o], 1); };
   const front = (f) => { f((t, y, o = 0) => [e + o, y, t], 0); f((t, y, o = 0) => [t, y, e + o], 1); };
+  if (HOUSES4[kind]) parts4(kind, { k, both, front, A, e, L, mid, W, H, T, rnd });
   if (HOUSES3[kind]) parts3(kind, { k, both, front, A, e, L, mid, W, H, T, rnd });
   if (HOUSES2[kind]) parts2(kind, { k, both, front, A, e, L, mid, W, H, T, rnd });
   else if (kind === 'glass') {

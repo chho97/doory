@@ -1,7 +1,7 @@
 // Day 487: 문 모양 열넷 — 링크로 온 손님이 처음 서는 문, 이웃 방에 들어갈 때 열리는 문, 내 방 영상의 문이 방마다 달라요
 const PI = Math.PI, H = 1280;
 export const DOORS = { skin: '스킨 색 문', wood: '통나무 문', hanok: '한옥 대문', paper: '창호문', school: '교실 문', shut: '문방구 셔터', elev: '엘리베이터', fridge: '냉장고', book: '동화책', gift: '선물 상자', candy: '과자집', leaf: '덩굴 숲', ship: '우주선', sub: '잠수함' };
-const BY = { hanok: 'hanok', choga: 'paper', ship: 'ship', sub: 'sub', gift: 'gift', cake: 'candy', tree: 'leaf', attic: 'wood', pirate: 'wood', mush: 'wood', glass: 'leaf', van: 'leaf', bunsik: 'shut', rooftop: 'wood', camera: 'elev', book: 'book', arcade: 'elev', disco: 'elev' };
+const BY = { hanok: 'hanok', choga: 'paper', ship: 'ship', sub: 'sub', gift: 'gift', cake: 'candy', tree: 'leaf', attic: 'wood', pirate: 'wood', mush: 'wood', glass: 'leaf', van: 'leaf', bunsik: 'shut', rooftop: 'wood', camera: 'elev', book: 'book', arcade: 'elev', disco: 'elev', palace: 'hanok', bones: 'leaf', schoolh: 'school' };
 export const doorOf = (w) => (w && Object.hasOwn(DOORS, w.dr || '') ? w.dr : (w && BY[w.hm]) || 'skin');
 const MODE = { school: 's', elev: 's', ship: 's', leaf: 's', paper: 's', shut: 'u' }; export const modeOf = (k) => MODE[k] || 'h';
 const fill = (g, c, x, y, w, h, r = 0) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }, line = (g, c, lw, ...p) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.stroke(); }, box = (g, c, lw, x, y, w, h, r = 0) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.roundRect(x, y, w, h, r); g.stroke(); }, dot = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
