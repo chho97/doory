@@ -11,7 +11,7 @@ export function initFeed(ctx) {
   C = ctx; T.initPosts({ dv: C.dv, esc: C.esc, ic: C.ic, ago: C.ago, store: C.store, toast: C.toast, me: () => C.state.me, ava, join: (w) => { closeFeed(); C.join(w); }, shrink, deco: C.deco, bgms: C.bgmChoices, shot: C.shot, canShot: C.canShot });
   const el = document.createElement('div');
   el.id = 'feed'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '도어리 피드'); el.hidden = true;
-  el.innerHTML = `<header class="fdTop"><button class="fdIcon" id="fdClose" aria-label="피드 닫기">${C.ic('left')}</button><div class="fdTabs" role="tablist">${C.rooms ? '<button role="tab" data-ft="rooms">방</button>' : ''}${C.news ? '<button role="tab" data-ft="news">소식</button>' : ''}${C.store.supports.talk ? '<button role="tab" data-ft="talk">글</button>' : ''}<button role="tab" data-ft="all">넘겨보기</button><button role="tab" data-ft="friends" aria-label="열쇠친구 글만">친구</button><button role="tab" data-ft="groups">그룹</button><button role="tab" data-ft="saved">저장</button></div><button class="fdIcon fdAdd" id="fdAdd" aria-label="글·사진·영상 올리기">${C.ic('plus')}</button><button class="fdIcon fdAuto" id="fdAuto" aria-pressed="true" aria-label="영상 자동 재생">${C.ic('play')}</button></header>
+  el.innerHTML = `<header class="fdTop"><button class="fdIcon" id="fdClose" aria-label="피드 닫기">${C.ic('left')}</button><div class="fdTabs" role="tablist">${C.news ? '<button role="tab" data-ft="news">모두</button>' : ''}${C.rooms ? '<button role="tab" data-ft="rooms">방</button>' : ''}${C.store.supports.talk ? '<button role="tab" data-ft="talk">글</button>' : ''}<button role="tab" data-ft="all">넘겨보기</button><button role="tab" data-ft="friends" aria-label="열쇠친구 글만">친구</button><button role="tab" data-ft="groups">그룹</button><button role="tab" data-ft="saved">저장</button></div><button class="fdIcon fdAdd" id="fdAdd" aria-label="글·사진·영상 올리기">${C.ic('plus')}</button><button class="fdIcon fdAuto" id="fdAuto" aria-pressed="true" aria-label="영상 자동 재생">${C.ic('play')}</button></header>
   <div class="fdSub" id="fdSub" hidden></div><div class="stories" id="fdStories" aria-label="스토리"></div><div class="fdList" id="fdList"></div>`;
   document.body.appendChild(el);
   const sv = document.createElement('div'); sv.id = 'storyView'; sv.hidden = true; sv.setAttribute('role', 'dialog'); sv.setAttribute('aria-label', '스토리');
@@ -53,7 +53,7 @@ const ava = (name, shirt, hair, id) => face('fdAva', id, shirt, hair);
 
 export async function openFeed(opts = {}) {
   if (!C.store.supports.feed) { C.toast('피드는 정식 사이트에서 쓸 수 있어요'); return; }
-  fd.open = true; fd.newIds = new Set(opts.newIds || []); fd.postId = opts.postId || null; fd.tag = opts.tag || null; fd.mode = opts.rooms && C.rooms ? 'rooms' : opts.postId ? 'one' : opts.tag ? 'tag' : opts.group ? 'group' : opts.owner ? 'owner' : opts.talk || (opts.news && C.store.supports.talk) ? 'talk' : opts.news && C.news ? 'news' : 'all'; fd.owner = opts.owner || null; fd.group = opts.group || null; fd.ownerName = opts.name || '';
+  fd.open = true; fd.newIds = new Set(opts.newIds || []); fd.postId = opts.postId || null; fd.tag = opts.tag || null; fd.mode = opts.home && C.news ? 'news' : (opts.rooms || opts.home) && C.rooms ? 'rooms' : opts.postId ? 'one' : opts.tag ? 'tag' : opts.group ? 'group' : opts.owner ? 'owner' : opts.talk || (opts.news && C.store.supports.talk) ? 'talk' : opts.news && C.news ? 'news' : 'all'; fd.owner = opts.owner || null; fd.group = opts.group || null; fd.ownerName = opts.name || '';
   C.$('feed').hidden = false; document.body.classList.add('feedOpen'); C.onFeed(true); startNewPoll();
   if (C.store.myHiddenPosts && C.state.me) { try { fd.hiddenMine = new Set(await C.store.myHiddenPosts()); } catch (e) { fd.hiddenMine = new Set(); } }
   await render(opts.startId);
@@ -480,3 +480,7 @@ export async function openShop(onChange) {
     C.$('buyYes').onclick = async (e) => { e.currentTarget.disabled = true; try { await C.store.buy(x.id); C.state.owned.add(x.id); if (onChange) onChange(); C.openSheet(`${x.name}, 이제 내 거예요!`, '', `<div class="shBig w">${pic}</div><div class="actions"><button class="btn" id="byM">상점 더 보기</button><button class="btn primary" id="byU">${x.kind === 'bgm' ? '내 방에 틀기' : '내 방에 놓기'}</button></div>`); C.$('byM').onclick = () => openShop(onChange); C.$('byU').onclick = () => use(x); C.win(); } catch (er) { C.toast(String(er && er.message).includes('모자라') ? '열쇠코인이 모자라요' : '사지 못했어요. 잠시 뒤 다시 해 주세요'); const q = C.$('buyYes'); if (q) q.disabled = false; } };
   };
 }
+
+// 피드 첫 칸에서: 방 없는 손님의 좋아요는 글을 기억해 두고 방을 만든 뒤 다시 데려다줘요
+export const needRoom = (p) => { keepPost(p, 1); wantRoom(p, '좋아요를 남기려면'); };
+export const toRooms = () => { fd.mode = 'rooms'; render(); };

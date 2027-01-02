@@ -24,7 +24,7 @@ import { _fx as townFx } from './town.js';
 import { initLife, openLife, openOpen, openFans, seg as audSeg, bindSeg as bindAud } from './life.js';
 import { initAccount, openJoin, openLogin, openAccount } from './account.js';
 import { BAD, hasBad, cleanSay, BadWordError } from './badwords.js';
-import { dataSaverNote, initFeed, openFeed as openShorts, openStory, hasStory, askBlock, askReport, openBlockList, openShop, closeFeed as shutFeed, postCard, openWritePost, clubDone, mateIn } from './feed.js';
+import { dataSaverNote, initFeed, needRoom, toRooms, openFeed as openShorts, openStory, hasStory, askBlock, askReport, openBlockList, openShop, closeFeed as shutFeed, postCard, openWritePost, clubDone, mateIn } from './feed.js';
 import { initNews, drawNews } from './news.js';
 import * as LK from './look.js';
 import * as RM from './room.js';
@@ -2917,11 +2917,11 @@ for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('c
   if (g === 'salon') { sheet.classList.remove('open'); return state.salon && view === 'surf' ? undefined : enterSalon(); }
   if (g === 'surf' && state.salon && state.me) { state.salon = false; return loadOthers().then(() => enterRoom(0)); }
   if (!state.me && g === 'surf') { sheet.classList.remove('open'); if (view === 'surf' && visiting()) { surfBack.push(visiting().id); return enterRoom(state.visitIndex + 1); } return guestLook(); }
-  if (!state.me && g === 'feed') { stopTour(); return openShorts({ rooms: true }); }
+  if (!state.me && g === 'feed') { stopTour(); return openShorts({ home: true }); }
   if (!state.me) return joinFirst(view === 'surf' && visiting() ? visiting().id : null, JOIN_WHY[g]);
   if (g === 'photo') { if (view !== 'me') go('me'); pickPhoto(); }
   else if (g === 'notes') { if (view !== 'me') go('me'); openNotes(); }
-  else if (g === 'feed') { const ids = friendNewIds; friendNewIds = []; setPref('feedSeen', String(Date.now())); feedDot(0); openShorts({ newIds: ids, rooms: true }); }
+  else if (g === 'feed') { const ids = friendNewIds; friendNewIds = []; setPref('feedSeen', String(Date.now())); feedDot(0); openShorts({ newIds: ids, home: true }); }
   else go(g);
 });
 
@@ -3285,7 +3285,7 @@ function afterLoad(mine) { openEnd(); if (!mine) { try { localStorage.removeItem
   if (urlGrp && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ group: urlGrp }), 1200); }
   if (urlPost && store.supports.feed) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => openShorts({ postId: urlPost }), 1200); }
 }
-if (store.supports.news) initNews({ card: postCard, esc, ic, store, ago, me: () => state.me, blocked: (id) => state.blocked.has(id), friend: (id) => isFriend(id), face: (id) => `<span class="hubAva" data-face="${esc(id)}">${faceSvg(0xc7a0ff)}</span>`, fill: (el) => fillFaces(el),
+if (store.supports.news) initNews({ toast, strip: (b) => RF.strip(b), rooms: () => toRooms(), needRoom: (p) => needRoom(p), cm: (id) => openShorts({ postId: id, startId: id, cm: true }), card: postCard, esc, ic, store, ago, me: () => state.me, blocked: (id) => state.blocked.has(id), friend: (id) => isFriend(id), face: (id) => `<span class="hubAva" data-face="${esc(id)}">${faceSvg(0xc7a0ff)}</span>`, fill: (el) => fillFaces(el),
   room: (id) => { shutFeed(); if (state.me && id === state.me.id) go('me'); else enterRoomById(id); }, diary: (r, id) => openDiaryBook(state.me && r.id === state.me.id ? state.me : r, id), album: (r, id) => openAlbum(state.me && r.id === state.me.id ? state.me : r, id), post: (id) => openShorts({ postId: id }), wish: () => openWishes(), play: () => openPlay('chain'),
   make: (k) => (k === 'dia' ? openDiaryBook(state.me) : k === 'gal' ? openAlbum(state.me) : openPlay()) });
 initScrap({ esc, ic, store, toast, sheet: openSheet, close: () => sheet.classList.remove('open'), me: () => state.me, uid: () => store.info().uid, wear: wearRaw, myWear: () => myWear(), hang: () => { try { return hangBoard(); } catch (e) { return false; } }, seen: () => rebuild(), inMine: () => view === 'me', save: () => save(true), blocked: (id) => state.blocked.has(id), jingle: (k) => bgm.jingle(k), card: postCard, join: (why) => { if (!$('feed').hidden) shutFeed(); joinFirst(null, why); }, home: () => { if (!$('feed').hidden) shutFeed(); if (view !== 'me') go('me'); }, open: (id) => openShorts({ postId: id }), feed: () => openShorts({ talk: true }) });
