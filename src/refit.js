@@ -35,7 +35,7 @@ export function bind(card) { const tr = card.querySelector('.fzR'); if (!tr) ret
 function wear(k) { shut(); const pic = C.before(); C.use(k, FITS[k]); old = pic; const still = C.calm();
   if (!still) { const ln = document.createElement('i'); ln.className = 'fzL'; old.after(ln); setTimeout(() => ln.remove(), 1150); old.classList.add('go'); } else old.classList.add('off');
   const me = old; setTimeout(() => { me.classList.remove('go'); me.classList.add('off'); }, still ? 0 : 1100);
-  hide = document.createElement('div'); hide.id = 'fzB'; hide.setAttribute('role', 'status'); hide.innerHTML = `<b>${FITS[k].n}</b><button type="button" id="fzH">꾹 누르면 전 모습</button><button type="button" id="fzU">되돌리기</button>`; document.body.appendChild(hide);
+  hide = document.createElement('div'); hide.id = 'fzB'; hide.className = 'topP'; hide.setAttribute('role', 'status'); hide.innerHTML = `<b>${FITS[k].n}</b><button type="button" id="fzH">꾹 누르면 전 모습</button><button type="button" id="fzU">되돌리기</button>`; document.body.appendChild(hide);
   const h = hide.querySelector('#fzH'), on = (v) => (e) => { if (e.cancelable && e.type !== 'keyup') e.preventDefault(); if (e.key && e.key !== ' ' && e.key !== 'Enter') return; me.classList.toggle('see', v); h.textContent = v ? '이게 전 모습' : '꾹 누르면 전 모습'; };
   h.onpointerdown = (e) => { try { h.setPointerCapture(e.pointerId); } catch (x) {} on(true)(e); }; h.onpointerup = h.onpointercancel = on(false); h.onkeydown = on(true); h.onkeyup = on(false); h.onblur = on(false); h.oncontextmenu = (e) => e.preventDefault();
   hide.querySelector('#fzU').onclick = () => { shut(); C.undo(); }; }
