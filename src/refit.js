@@ -22,7 +22,8 @@ export const FITS = {
 const CLR = { wallC: '', floorC: '', bg: '', wp: '', fp: '', wq: '', fq: '' };
 export const wearFor = (k, w) => ({ ...w, ...CLR, ...FITS[k].w }), isOn = (k, r, w) => r.wall === FITS[k].wall && (w.hm || 'basic') === FITS[k].w.hm && w.hs === FITS[k].w.hs;
 // 사람마다 차례가 달라서 이웃끼리 같은 방이 되기 어려워요
-const order = (id) => { let h = 11; for (const c of String(id)) h = (h * 33 + c.charCodeAt(0)) >>> 0; const L = Object.keys(FITS), out = []; while (L.length) { h = (h * 1103515245 + 12345) >>> 0; out.push(L.splice((h >>> 8) % L.length, 1)[0]); } return out; };
+let top = ''; export const first = (k) => { top = k; };
+const order = (id) => { let h = 11; for (const c of String(id)) h = (h * 33 + c.charCodeAt(0)) >>> 0; const L = Object.keys(FITS), out = []; while (L.length) { h = (h * 1103515245 + 12345) >>> 0; out.push(L.splice((h >>> 8) % L.length, 1)[0]); } return top ? [top, ...out.filter((k) => k !== top)] : out; };
 export const row = (r, w) => `<div class="fzW"><div class="fzR" role="group" aria-label="집 갈아입히기">${order(r.id).map((k) => `<button type="button" class="fzC${isOn(k, r, w) ? ' sel' : ''}" data-fz="${k}" aria-pressed="${isOn(k, r, w)}"><span class="fzP" style="background-image:url(&quot;${C.sky(FITS[k].w.hs)}&quot;)"><canvas width="360" height="300"></canvas></span><b>${FITS[k].n}</b><small>${FITS[k].s}</small></button>`).join('')}</div></div>`;
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function shoot(tr) { const me = ++run, sig = C.sig();
