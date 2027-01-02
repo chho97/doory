@@ -1,7 +1,7 @@
 // Day 437: 집 모양 — 벽·바닥 자리는 그대로 두고 지붕 테두리·받침·겉모습을 통째로 바꿔요
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { rbox, number } from './weld.js';
 import { HOUSES2, parts2 } from './house2.js';
 import { HOUSES3, parts3 } from './house3.js';
 import { HOUSES4, parts4 } from './house4.js';
@@ -9,8 +9,8 @@ export const HOUSES = { basic: '네모 방', ...HOUSES4, ...HOUSES3, ...HOUSES2,
 export const houseOf = (r) => { const w = r && !r.salon && Array.isArray(r.items) ? r.items.find((d) => d && d.type === '_wear') : null; return w && HOUSES[w.hm] ? w.hm : 'basic'; };
 function kit() {
   const L = [], E = [], O = new THREE.Object3D(), C = new THREE.Color();
-  const put = (g, c, x, y, z, rx = 0, ry = 0, rz = 0, s = 1, glow = false) => { let q = g.index ? g.toNonIndexed() : g; if (q === g) q = g.clone(); g.dispose(); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); O.position.set(x, y, z); O.rotation.set(rx, ry, rz); if (Array.isArray(s)) O.scale.set(...s); else O.scale.setScalar(s); O.updateMatrix(); q.applyMatrix4(O.matrix); C.set(c); const n = q.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = C.r; a[i * 3 + 1] = C.g; a[i * 3 + 2] = C.b; } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); (glow ? E : L).push(q); };
-  return { put, box: (w, h, d, c, x, y, z, r = 0.08, rx = 0, ry = 0, rz = 0) => put(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2 - 0.002, h / 2 - 0.002, d / 2 - 0.002)), c, x, y, z, rx, ry, rz), ball: (r, c, x, y, z, s = 1, glow = false) => put(new THREE.SphereGeometry(r, 16, 12), c, x, y, z, 0, 0, 0, s, glow), cyl: (a, b, h, c, x, y, z, rx = 0, ry = 0, rz = 0, n = 14, glow = false) => put(new THREE.CylinderGeometry(a, b, h, n), c, x, y, z, rx, ry, rz, 1, glow),
+  const put = (g, c, x, y, z, rx = 0, ry = 0, rz = 0, s = 1, glow = false) => { const q = number(g); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); O.position.set(x, y, z); O.rotation.set(rx, ry, rz); if (Array.isArray(s)) O.scale.set(...s); else O.scale.setScalar(s); O.updateMatrix(); q.applyMatrix4(O.matrix); C.set(c); const n = q.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = C.r; a[i * 3 + 1] = C.g; a[i * 3 + 2] = C.b; } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); (glow ? E : L).push(q); };
+  return { put, box: (w, h, d, c, x, y, z, r = 0.08, rx = 0, ry = 0, rz = 0) => put(rbox(w, h, d, r > 0.15 ? 2 : 1, Math.min(r, w / 2 - 0.002, h / 2 - 0.002, d / 2 - 0.002)), c, x, y, z, rx, ry, rz), ball: (r, c, x, y, z, s = 1, glow = false) => put(new THREE.SphereGeometry(r, ...((v) => (v < 0.26 ? [9, 7] : v < 0.6 ? [12, 8] : [16, 12]))(r * (Array.isArray(s) ? Math.max(...s) : s))), c, x, y, z, 0, 0, 0, s, glow), cyl: (a, b, h, c, x, y, z, rx = 0, ry = 0, rz = 0, n = 14, glow = false) => put(new THREE.CylinderGeometry(a, b, h, Math.max(a, b) < 0.13 ? Math.min(n, 8) : n), c, x, y, z, rx, ry, rz, 1, glow),
     done: (rough = 0.8, metal = 0) => { const out = []; if (L.length) { const m = new THREE.Mesh(mergeGeometries(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal })); m.castShadow = m.receiveShadow = true; out.push(m); } if (E.length) out.push(new THREE.Mesh(mergeGeometries(E), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }))); for (const g of [...L, ...E]) g.dispose(); return out; } };
 }
 // A 안쪽 모서리, e 바깥 끝, H 벽 높이, T 벽 두께
