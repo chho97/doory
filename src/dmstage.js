@@ -1,0 +1,16 @@
+// Day 622: 1:1 대화 위 무대 — 친구 방에서 두 미니미가 마주 보고, 몸짓을 보내면 같이 움직여요
+let C = null, T = 0, R = new Map(), last = ''; export const initStage = (c) => { C = c; };
+export const GEST = [['hug', '안아 주기', '꼭 안아 줬어요', 'love', 1, '꼭 안아 줬어요'], ['five', '하이파이브', '하이파이브!', 'five', 1, '하이파이브를 했어요'], ['bow', '인사하기', '꾸벅, 인사했어요', 'bow', 0, '꾸벅 인사했어요'], ['dance', '같이 춤추기', '같이 춤추자!', 'dance', 1, '같이 춤추자고 했어요'], ['cheer', '응원하기', '힘내라고 응원했어요', 'jump', 0, '힘내라고 응원했어요']];
+export const gest = (t) => GEST.find((g) => g[2] === t);
+export const html = (id, name) => `<div class="dmS" id="dmS"><img id="dmR" alt="" hidden><canvas id="dmL" width="220" height="280" aria-hidden="true"></canvas><canvas id="dmM" width="220" height="280" aria-hidden="true"></canvas><p class="dmBu l" id="dmBl" hidden></p><p class="dmBu r" id="dmBr" hidden></p><button type="button" id="dmGo">${C.esc(name)}네 가기</button></div>`;
+export const row = () => `<div class="dmG" role="group" aria-label="몸짓 보내기">${GEST.map((g) => `<button type="button" data-dg2="${g[0]}">${g[1]}</button>`).join('')}</div>`;
+const $ = (i) => document.getElementById(i), put = (cv, src, i) => { const x = cv.getContext('2d'); x.clearRect(0, 0, 220, 280); if (src) x.drawImage(src, i * 220, 0, 220, 280, 0, 0, 220, 280); };
+export function open(other, go) { clearInterval(T); R = new Map(); last = ''; const L = $('dmL'), M = $('dmM'); if (!L) return; $('dmGo').onclick = go; const me = C.me();
+  const draw = (o) => { if (!$('dmS') || $('dmL') !== L) return; if (o) { put(L, C.reel(o, 'hi', 0.5, 1), 0); L.r = o; } put(M, C.reel(me, 'hi', -0.5, 1), 0); M.r = me; };
+  const o = C.room(other); if (o) draw(o); else { draw(null); C.get(other).then(draw).catch(() => {}); }
+  (o ? Promise.resolve(o) : C.get(other)).then((r) => r && C.shot(r)).then((u) => { const i = $('dmR'); if (i && u && $('dmL') === L) { i.src = u; i.hidden = false; } }).catch(() => {}); }
+function play(act, who) { clearInterval(T); const L = $('dmL'), M = $('dmM'), Q = [[L, 0.5], [M, -0.5]].filter(([c], i) => c && c.r && (who === 2 || who === i)); if (!Q.length || C.calm()) return; const N = 12; for (const q of Q) { const k = act + q[1]; if (!R.has(k)) R.set(k, C.reel(q[0].r, act, q[1], N)); q[2] = R.get(k); }
+  let f = 0; T = setInterval(() => { if (!L.isConnected || f >= N * 3) { clearInterval(T); if (L.isConnected) for (const q of Q) { const k = 'hi' + q[1]; if (!R.has(k)) R.set(k, C.reel(q[0].r, 'hi', q[1], 1)); put(q[0], R.get(k), 0); } return; } for (const q of Q) put(q[0], q[2], f % N); f++; }, 95); }
+// 새 말이 오면 말한 사람 머리 위에 말풍선, 몸짓이면 같이 움직여요
+export function tell(msgs, me) { const S = $('dmS'); if (!S) return; const cut = (t) => (t.length > 10 ? t.slice(0, 9) + '…' : t); let a = null, b = null; for (const m of msgs) { if (m.by === me) b = m; else a = m; } for (const [e, m] of [['dmBl', a], ['dmBr', b]]) { const q = $(e); q.hidden = !m; if (m) q.textContent = cut(m.text); }
+  const z = msgs[msgs.length - 1]; if (!z) return; const first = !last, id = String(z.id); if (id === last) return; last = id; if (first && z.by === me) return; const g = gest(z.text), who = z.by === me ? 1 : 0; for (const [e, m] of [['dmBl', a], ['dmBr', b]]) if (m === z) { const q = $(e); q.classList.remove('pop'); void q.offsetWidth; q.classList.add('pop'); } if (g) { play(g[3], g[4] ? 2 : who); C.sound(); } else if (!first || !z.seen) play('hi', who); }
